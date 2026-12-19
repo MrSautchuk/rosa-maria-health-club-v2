@@ -1,6 +1,6 @@
 # ADR-0002: Sincronização offline por fila de operações e versão por registro (revisado para a nuvem)
 
-**Status:** PROPOSTO (revisão de 19/12/2026, aguarda o OK do Allan). A versão de 29/11/2026 sincronizava o
+**Status:** ACEITO (revisão de 19/12/2026; Allan decidiu confiar na tela de bloqueio do aparelho). A versão de 29/11/2026 sincronizava o
 celular com o computador da academia pela rede local; ela está no histórico do Git. ·
 **Requisitos:** RF-11, RF-12, RN-01, RN-02, RN-03, RNF-04, RNF-05, RNF-08, RNF-09, RNF-10 ·
 **Relacionados:** ADR-0001, ADR-0008, ADR-0012 (login), ADR-0013 (subida para a Oracle)
@@ -138,9 +138,8 @@ A cópia guarda nome de aluno, presença e treino, que são **dados pessoais** (
 - Nada além da janela de `hoje − 30` a `hoje + 14` e nenhum dado de saúde detalhado (anamnese, avaliações
   antigas, restrições) fica no celular.
 - Ao **sair da conta** ou trocar de usuário, a cópia local é apagada (depois de a fila ter sido enviada).
-- A proteção contra quem pega o celular é a **tela de bloqueio do próprio aparelho**. Criptografar o
-  IndexedDB com chave derivada da senha fica **em aberto** (ver "Decisões pendentes"), porque a chave teria de
-  ficar guardada no próprio aparelho para abrir o app sem internet.
+- **Decisão do Allan (19/12/2026):** a proteção contra quem pega o celular é a **tela de bloqueio do próprio
+  aparelho**. Os dados não são criptografados pelo app.
 
 ## Opções consideradas
 
@@ -171,8 +170,7 @@ já foi estudado vale. Funciona na Oracle sem Docker, porque é só Node e SQLit
 
 ## Decisões pendentes (do Allan)
 
-1. Criptografar a cópia do celular com chave derivada da senha, ou confiar na tela de bloqueio do aparelho?
-2. A janela `hoje − 30` a `hoje + 14` basta, ou a Rosa quer ver mais para trás no celular?
+1. A janela `hoje − 30` a `hoje + 14` basta, ou a Rosa quer ver mais para trás no celular?
 
 ## O que muda no resto do projeto quando isto for implementado
 
