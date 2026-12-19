@@ -168,9 +168,10 @@ já foi estudado vale. Funciona na Oracle sem Docker, porque é só Node e SQLit
 - O celular guarda sozinho as marcações pendentes: se for perdido antes de sincronizar, elas se perdem.
   Mitigação: o app mostra "N marcações pendentes" bem visível.
 
-## Decisões pendentes (do Allan)
+## Decisões tomadas pelo Allan (19/12/2026)
 
-1. A janela `hoje − 30` a `hoje + 14` basta, ou a Rosa quer ver mais para trás no celular?
+1. Sem criptografia no app: vale a tela de bloqueio do aparelho.
+2. A janela fica em `hoje − 30` a `hoje + 14` dias.
 
 ## O que muda no resto do projeto quando isto for implementado
 

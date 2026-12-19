@@ -1,6 +1,6 @@
 # ADR-0009: Desbloqueio no celular em até 3 s e trava imediata ao sair do app
 
-**Status:** Aceito · **Data:** 29/11/2026 · **Requisitos:** RNF-07 (revisado em 29/11/2026), CA-13.2,
+**Status:** SUPERADO em 19/12/2026 pelo ADR-0012 (login e senha); desbloqueio rápido do celular pode virar um ADR novo · **Data:** 29/11/2026 · **Requisitos:** RNF-07 (revisado em 29/11/2026), CA-13.2,
 CA-13.3, CA-13.7, RN-11, RNF-SEG-03 · **Cards:** #27, #28, #32 · **Revisa:** ADR-0004 §5 (bloqueio e
 custo do PBKDF2) · **Base:** `docs/design/pacote-front.md` §6
 

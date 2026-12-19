@@ -1,6 +1,6 @@
 # ADR-0004: Código de acesso, sessões, aparelhos, criptografia no celular e digital
 
-**Status:** Aceito, revisado pelo ADR-0009 (bloqueio e PBKDF2) e pelo ADR-0011 (nome do celular) em
+**Status:** SUPERADO em 19/12/2026 pelo ADR-0012 (login e senha) e pela revisão do ADR-0002 (sem criptografia no app)
 29/11/2026, depois da aprovação 3 · **Data:** 29/11/2026 · **Requisitos:** RF-13 (CA-13.1 a 13.8), RN-04, RN-05,
 RN-11, RNF-SEG-01, RNF-SEG-02, RNF-SEG-03, RNF-SEG-05 · **Cards:** #27, #28, #32
 

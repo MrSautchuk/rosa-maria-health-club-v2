@@ -1,6 +1,6 @@
 # ADR-0006: Pacote de atualização por pendrive, assinado, com volta automática
 
-**Status:** Aceito · **Data:** 29/11/2026 · **Requisitos:** RF-15 (CA-15.1 a 15.5), RNF-11,
+**Status:** DESCARTADO em 19/12/2026 (o sistema roda na nuvem; não há atualização por pendrive na academia) · **Data:** 29/11/2026 · **Requisitos:** RF-15 (CA-15.1 a 15.5), RNF-11,
 RNF-SEG-07, RN-06 (`UPD-`) · **Card:** #36 (devops-engineer)
 
 ## Contexto
