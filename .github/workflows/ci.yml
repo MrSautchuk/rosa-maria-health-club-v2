@@ -1,0 +1,36 @@
+# Integração contínua: roda os testes e o gate da trava dos testes em cada pull request e push.
+# Se o gate "Testes intocados" reprovar, o PR não entra (o Allan decide mudanças em testes travados).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint (erros reprovam; avisos não)
+        run: npm run lint
+
+      - name: Rodar os testes
+        run: npx vitest run
+
+      - name: Conferir a trava dos testes
+        run: npm run test:lock

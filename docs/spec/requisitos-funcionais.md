@@ -1,0 +1,184 @@
+# Requisitos funcionais
+
+Prioridade MoSCoW. Verificação: **T** = teste automatizado, **D** = demonstração no roteiro de aceite,
+**I** = inspeção.
+
+## Já existentes (continuam valendo — Allan, 29/11/2026)
+
+Implementados no protótipo; os critérios estão em `prompt_rosa_maria_health_club.md` §5 e §11 e nos
+testes de `tests/`. Esta rodada não muda o comportamento deles, mas eles entram na matriz de ambientes
+(RNF-01 a RNF-06) e passam a funcionar sem o computador onde indicado em RF-11.
+
+| ID | Funcionalidade | Origem | Prioridade |
+| --- | --- | --- | --- |
+| RF-01 | Visão geral (dashboard) calculada dos dados | prompt §5.1 | Must |
+| RF-02 | Cadastro de alunos (criar, editar, inativar) | §5.2 | Must |
+| RF-03 | Biblioteca de exercícios com foto do aparelho | §5.3 | Must |
+| RF-04 | Treinos (ex-"blocos") reutilizáveis com parâmetros por exercício | §5.4 | Must |
+| RF-05 | Agenda e programação semanal com horários livres e capacidade | §5.5 | Must |
+| RF-06 | Consulta de treino no celular (modo atendimento) | §5.6 | Must |
+| RF-07 | Marcação de treino feito — **substituída por RF-19** (Allan, 29/11/2026) | §5.7 | Must |
+| RF-08 | Frequência, faltas e remarcações (com busca e paginação 25/50/75/100) | §5.8 | Must |
+| RF-09 | Avaliação física e evolução com medidas extensíveis | §5.9 | Must |
+| RF-10 | Histórico preservado | §5.10 | Must |
+
+## Novos nesta rodada
+
+### RF-11 — Celular funciona sem o computador (Must)
+
+Como Rosa, quero usar o celular no atendimento mesmo com o computador fora do estúdio, para não parar
+a aula.
+
+- **CA-11.1** Dado que o celular já sincronizou ao menos uma vez, quando o computador estiver
+  inacessível, então a Rosa vê a agenda e os treinos (com exercícios e parâmetros) do dia e dos
+  próximos 14 dias. (T, D)
+- **CA-11.2** Dado o computador inacessível, quando a Rosa marca presença, falta ou treino feito, então
+  a marcação aparece na hora na tela, com o indicador "aguardando envio". (T, D)
+- **CA-11.3** Dado marcações pendentes, quando o celular e o computador voltam a se enxergar na rede,
+  então as pendências são enviadas sem ação da Rosa, o indicador some e o computador mostra as
+  marcações. (T, D)
+- **CA-11.7** Dado o computador inacessível, quando a Rosa lança uma avaliação física nova no celular,
+  então ela fica pendente e é enviada na sincronização; depois de enviada, sai do celular. O celular
+  não mostra avaliações anteriores nem a evolução. (T)
+- **CA-11.4** Dado marcações pendentes, quando o celular é desligado, o app fechado ou passam-se 30
+  dias, então nada se perde (não há prazo de validade das pendências). (T)
+- **CA-11.5** Dado o computador inacessível, quando a Rosa tenta uma ação que só existe no computador
+  (cadastros, remarcação, editar programação), então a tela diz que aquilo exige o computador, sem
+  erro técnico. (T)
+- **CA-11.6** A Rosa vê em qualquer tela do celular se está **conectada ao computador** ou **sem o
+  computador**, e há quanto tempo foi a última sincronização. (D)
+
+### RF-12 — Conflito de alterações sinalizado (Must)
+
+Como Rosa, quero saber quando a mesma informação foi mudada em dois lugares, para conferir qual vale.
+
+- **CA-12.1** Dado que a mesma marcação foi alterada no celular (offline) e no computador, quando
+  sincroniza, então vale a alteração mais recente (RN-01) e o registro fica sinalizado "conflito". (T)
+- **CA-12.2** Dado um conflito, quando a Rosa abre o aviso, então vê as duas versões (valor, onde e
+  quando foi feita) e pode manter a que valeu ou trocar pela outra; ao escolher, o aviso some. (T, D)
+- **CA-12.3** Enquanto houver conflito sem conferência, a Visão geral mostra um aviso com a quantidade.
+  (D)
+
+### RF-13 — Código de acesso (Must)
+
+Como Rosa, quero que só eu abra o sistema, para proteger os dados dos alunos.
+
+- **CA-13.1** Na primeira configuração, o sistema **gera** o código de acesso no formato `RM-` + 6
+  números aleatórios (ex.: `RM-482915`) e o código de recuperação longo (ex.:
+  `RM-7KQ2-X9MB-4TJP-8WHN`), e mostra os dois uma única vez, cada um com botão **Copiar**, com a
+  orientação de entregá-los ao Allan (Allan, 29/11/2026). (T, D)
+- **CA-13.2** O sistema bloqueia conforme RN-11: no computador após 15 min sem uso; no celular sempre
+  que o app é fechado, vai para segundo plano ou a tela do aparelho é bloqueada, e após 5 min sem uso.
+  O aviso "Continuar usando" aparece só antes do bloqueio por falta de uso (60 s antes no computador,
+  30 s no celular). (T)
+- **CA-13.3** A conferência funciona no celular sem o computador (offline). (T)
+- **CA-13.4** Depois de 5 erros seguidos, cada nova tentativa exige uma espera crescente (RN-04). (T)
+- **CA-13.5** No computador, com o código de recuperação, a Rosa gera um novo código de acesso; o
+  antigo deixa de valer, inclusive no celular na próxima sincronização. (T, D)
+- **CA-13.7** No celular, depois de configurado, a Rosa desbloqueia com a **digital/biometria do
+  aparelho**; o código de acesso continua valendo como alternativa (aparelho sem biometria, digital
+  falhando). Funciona sem o computador. (T, D)
+- **CA-13.8** Quando a Rosa troca o código no computador, o celular passa a pedir o novo na próxima
+  sincronização; até lá, o antigo continua abrindo o celular (Allan, 29/11/2026). (T)
+- **CA-13.6** A Rosa pode gerar um novo código de acesso nas Configurações informando o atual. (T)
+
+### RF-14 — Backup automático por e-mail (Must)
+
+Como Rosa, quero uma cópia dos dados fora do computador todo dia, para não perder nada se o computador
+quebrar ou sumir.
+
+- **CA-14.1** Nas Configurações, a Rosa informa o e-mail de backup e o horário (sugestão 05:00) e pode
+  enviar um backup de teste. (D)
+- **CA-14.2** No horário escolhido, o sistema envia em segundo plano, em anexo, uma cópia dos dados
+  **sem fotos**, criptografada com o código de recuperação (RNF-SEG-04). (T)
+- **CA-14.3** Se o computador estava desligado no horário, o backup é feito ao ligar. (T)
+- **CA-14.4** Desde a primeira falha, aparece no computador o alerta "Alerta, estamos enfrentando
+  problemas ao realizar o backup | Cód. de erro <código>", com código da lista de RN-06. (T, D)
+- **CA-14.5** As Configurações mostram data e hora do último backup que deu certo. (D)
+- **CA-14.6** Com o arquivo do e-mail e o código de recuperação, o sistema restaura os dados num
+  computador novo (fotos ficam em branco). (T, D)
+
+### RF-15 — Atualização segura por pendrive (Must)
+
+Como Allan, quero atualizar o sistema no estúdio com um pendrive sem risco, para manter o suporte
+presencial.
+
+- **CA-15.1** A atualização faz uma cópia dos dados antes de mexer em qualquer arquivo. (T)
+- **CA-15.2** Dados, fotos, certificado e configurações são preservados. (T)
+- **CA-15.3** Se qualquer passo falhar, o sistema volta sozinho à versão anterior e continua abrindo
+  com os dados de antes. (T)
+- **CA-15.4** Ao final, mostra a versão instalada e se deu certo, em português simples. (D)
+- **CA-15.5** O celular percebe a versão nova sozinho na próxima conexão, sem desinstalar o app. (D)
+
+### RF-16 — Avisos de ambiente (Should)
+
+Como Rosa, quero entender o que está errado quando algo do ambiente falha, para saber se ligo para o
+Allan.
+
+- **CA-16.1** Se o computador mudou de endereço na rede, o celular volta a achá-lo sozinho, sem
+  reconfiguração manual. (T, D)
+- **CA-16.4** Se o celular não achar o computador por 2 minutos estando na mesma rede, mostra o passo
+  exato para reconectar, com código `NET-`. (T)
+- **CA-16.2** Se o espaço em disco do computador estiver abaixo de 1 GB, aparece aviso nas
+  Configurações e na Visão geral. (T)
+- **CA-16.3** Toda falha de ambiente exibida à Rosa tem mensagem em português e código de erro da lista
+  de RN-06. (I)
+
+### RF-17 — Central de notificações (Must)
+
+Como Rosa, quero um lugar único com os avisos do sistema, para não deixar nada passar.
+
+- **CA-17.1** No celular, a central mostra quantas marcações ainda não foram enviadas ao computador
+  ("Há X marcações neste celular que ainda não foram enviadas"). (T, D)
+- **CA-17.2** No computador, a central mostra avisos de backup, conflitos, disco, atualização e faltas
+  a remarcar, cada um com data e hora, e indica quantos não foram lidos. (T, D)
+- **CA-17.3** Ao abrir um aviso, ele vai para a tela onde se resolve o assunto. Avisos que dependem de
+  uma ação (backup falhando, conflito) só somem quando o assunto for resolvido. (T)
+- **CA-17.4** Se um celular passar **3 dias** sem sincronizar, o computador avisa "O celular
+  {nome} não sincroniza há 3 dias" e o celular avisa "Este celular não sincroniza há 3
+  dias"; os dois avisos somem na próxima sincronização (Allan, 29/11/2026). (T)
+- **CA-17.5** O nome do celular nos avisos e conflitos é "Android" ou "iPhone", conforme o aparelho,
+  e pode ser renomeado no computador (Allan, 29/11/2026). (T)
+
+### RF-18 — Falta com sugestão de remarcação (Must)
+
+Como Rosa, quero ser lembrada de remarcar cada falta e ver onde encaixar o aluno, para controlar faltas
+e remarcações.
+
+- **CA-18.1** Quando uma falta é registrada (no computador ou vinda do celular), aparece no computador
+  a notificação "<Aluno> faltou, remarcar?". (T)
+- **CA-18.2** Ao abrir, a agenda mostra os horários **lotados em vermelho** e os **com vaga em verde
+  sutil**, com os melhores horários (RN-09) destacados no topo. (T, D)
+- **CA-18.3** Escolher um horário cria a remarcação pelas regras existentes (RN-E1, RN-E3); a
+  notificação some. A Rosa também pode dispensar a notificação ("não vai remarcar"). (T)
+- **CA-18.4** As cores nunca são o único sinal: lotado/livre também aparece em texto ou ícone (WCAG). (T)
+
+### RF-19 — Marcar exercício por exercício (Must) — muda RF-07
+
+Como Rosa, quero marcar cada exercício feito durante a aula, para ver o que o aluno já fez e o que
+falta (Allan, 29/11/2026).
+
+- **CA-19.1** No modo atendimento, cada exercício do treino tem uma caixa de marcação; o botão
+  "Marcar treino como realizado" deixa de existir. (T, D)
+- **CA-19.2** Ao marcar, o nome e os parâmetros do exercício ficam riscados e esmaecidos, mas
+  continuam legíveis (contraste de pelo menos 4,5:1); o leitor de tela anuncia "feito". Desmarcar volta ao normal. (T, D)
+- **CA-19.3** Cada marcação grava data, hora, aluno, treino e exercício, com a fotografia da prescrição
+  daquele exercício (RN-E5). (T)
+- **CA-19.4** Quando todos os exercícios do treino estão marcados, o treino conta como realizado
+  (RN-12); o selo mostra o andamento, ex.: "1/2 exercícios". (T)
+- **CA-19.5** Funciona sem o computador, como as outras marcações do celular (RF-11). (T)
+- **CA-19.6** A caixa de marcação tem área de toque de pelo menos 24 px e funciona pelo teclado. (T)
+
+### Primeiro card da implementação
+
+A lista `docs/suporte/codigos-de-erro.md` (RN-06) é feita antes de RF-14, RF-15 e RF-16, porque os
+testes desses requisitos dependem dela.
+
+## Fora do escopo (Won't, nesta rodada)
+
+- Planilha/CRM do Léo (assinaturas, pagamentos) — ideia para o futuro.
+- Acesso pela internet, nuvem ou qualquer serviço com custo recorrente.
+- Cadastros, remarcações e edição de programação pelo celular sem o computador.
+- Backup das fotos.
+- Novas funcionalidades de negócio além das listadas.
+- Perfis de usuário e contas de aluno.

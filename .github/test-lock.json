@@ -1,0 +1,18 @@
+{
+  "tests_dir": "tests",
+  "files": {
+    "api-contract.test.js": "a3fc27937f70ff8ce74d54cec42ef53edb55d1f12be81865c54cf76e81814585",
+    "auth.test.js": "a55c92638e4b6a7e472e234924bbcf701e85d41e754da9d8ddbef2be8e8fd5e1",
+    "contrast-tokens.test.js": "1697af3d1d8c3b3e87e7f3670102b7a6aa36dc250b8b3263167cb27f986cd269",
+    "domain.test.js": "8c89af88a754632f97742f71165c87128708d49d8396c571ac210e69e85f2d06",
+    "error-codes.test.js": "9a5f2aa43dbb6be854bfa7612fb9d2980c527e571b2a327c01099dbbf49d1ac9",
+    "first-login.test.js": "46024d1e4083f8dbac5faebec3c1be2ae50372ba4612fea3986e56e4a36019c3",
+    "password-rules.test.js": "707f5ecd3d0a0c614dda7e21b06244dcf0f1585731255ccf71ab2599cd33d393",
+    "permissions.test.js": "0d272c55060d4c48048fd2e10caa3cb1e12af058003a0f412cc284cbbf07f4c0",
+    "require-role.test.js": "1ce97b1dd0fa4ff69aaaf85ffe7072e9b8610645fda35aa03be289e6fec40647",
+    "roles.test.js": "843b03f28c7baceea1c53fabec5635e57c604ca82bad721a662b48a77a6b0fad",
+    "security-headers.test.js": "c3f0e97205bd44d16530b5779d2b87c81dca1733dd26ee39986dbe03f31a2a3f",
+    "services.test.js": "4cae1b405e53193358322663d6ddc4130fccc79a7bd8bcffa2c0848139ee3d56",
+    "uploads-access.test.js": "fdcd2c0613bdd0da39e9468fdf7c8800801dee53b57ff34354eb19bcd67caf1c"
+  }
+}

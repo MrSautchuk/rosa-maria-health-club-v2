@@ -1,0 +1,11 @@
+* text=auto
+*.pdf binary
+*.pptx binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff2 binary
+tests/** text eol=lf
+.github/test-lock.json text eol=lf

@@ -1,0 +1,128 @@
+/* =====================================================================
+   Rosa Maria Health Club — Tokens de design (fonte única de verdade)
+   Direção v3: "Estúdio Obsidian & Ouro" — fundo obsidian profundo,
+   painel flutuante em camadas escuras, dourado quente para ações e
+   hierarquia, cantos suaves e contraste WCAG 2.2 AA verificado.
+   ===================================================================== */
+:root {
+  color-scheme: dark;
+
+  /* ---------- Superfícies (camadas escuras inspiradas nos painéis) ---------- */
+  --bg: #09090b;              /* moldura externa e sidebar */
+  --ink: #0d0d0f;             /* cabeçalhos escuros e barra mobile */
+  --graphite: #18181b;        /* hover de navegação, botões secundários */
+  --graphite-2: #27272a;      /* superfícies elevadas e botões ativos */
+  --paper: #101012;           /* área principal de trabalho (painel interno) */
+  --surface: #141417;         /* cartões, painéis e modais */
+  --surface-card: linear-gradient(180deg, #191815 0%, #131316 100%);
+  --surface-elevated: #1c1b18; /* destaque de item ativo e cartões elevados */
+  --surface-sunken: #0c0c0e;  /* inputs, áreas recuadas e linhas aninhadas */
+
+  /* ---------- Traços ---------- */
+  --line: #232220;
+  --line-strong: #32302b;
+
+  /* ---------- Texto ---------- */
+  --text: #f4f1ea;            /* marfim claro: 16,5:1+ sobre surface/paper */
+  --text-muted: #a19b90;      /* 6,7:1 sobre surface · 7,3:1 sobre paper */
+  --text-subtle: #857f75;     /* 4,7:1 sobre bg — rótulos de seção e dicas */
+  --text-on-dark: #f4f1ea;
+  --text-on-dark-muted: #a19b90;
+  --on-dark-strong: #ffffff;  /* branco puro: títulos e números KPI */
+
+  /* ---------- Dourado — assinatura de marca e decisões ---------- */
+  --gold: #d4af62;            /* ação principal, realces de gráfico e anéis */
+  --gold-hover: #e1be74;      /* hover do botão primário */
+  --gold-press: #be984a;      /* estado pressionado */
+  --gold-ink: #e0be76;        /* dourado para TEXTO e links sobre escuro (10,8:1) */
+  --gold-soft: rgba(212, 175, 98, 0.14);
+  --gold-faint: rgba(212, 175, 98, 0.07);
+  --gold-on-dark: #e0be76;
+  --gold-dim: rgba(212, 175, 98, 0.28);
+  --on-gold: #11100c;         /* 9,2:1 sobre --gold */
+
+  /* ---------- Estados — cor + ícone + texto (zero roxo) ---------- */
+  --success: #4ade80;
+  --success-solid: #176a44;   /* 6,1:1 com --on-success */
+  --success-soft: rgba(74, 222, 128, 0.13);
+  --success-line: rgba(74, 222, 128, 0.28);
+  --danger: #f87171;
+  --danger-solid: #a6231d;    /* 7,3:1 com --on-danger */
+  --danger-soft: rgba(248, 113, 113, 0.13);
+  --danger-line: rgba(248, 113, 113, 0.28);
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.13);
+  --info-line: rgba(96, 165, 250, 0.28);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.13);
+  --warning-line: rgba(251, 191, 36, 0.28);
+  --on-success: #ffffff;
+  --on-danger: #ffffff;
+
+  /* ---------- Tipografia ---------- */
+  --font-display: 'Montserrat Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Manrope Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-monogram: 'Cormorant Garamond', Georgia, serif;
+
+  --fs-xs: 0.75rem;     /* 12 */
+  --fs-sm: 0.8125rem;   /* 13 */
+  --fs-md: 0.9375rem;   /* 15 */
+  --fs-base: 1rem;      /* 16 */
+  --fs-lg: 1.1875rem;   /* 19 */
+  --fs-xl: 1.4375rem;   /* 23 */
+  --fs-2xl: 1.75rem;    /* 28 */
+  --fs-hero: 2.5rem;    /* 40 — horário-herói do celular */
+
+  --track-tight: -0.02em;
+  --track-label: 0.06em;
+  --track-wide: 0.1em;
+  --track-brand: 0.2em;
+
+  /* ---------- Espaço ---------- */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 28px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-14: 56px;
+  --s-18: 72px;
+
+  /* ---------- Raios suaves e consistentes ---------- */
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 14px;
+  --r-pill: 999px;
+
+  /* ---------- Profundidade ---------- */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --shadow-raised: 0 24px 56px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-toast: 0 12px 32px rgba(0, 0, 0, 0.55);
+
+  /* ---------- Movimento ---------- */
+  --t-fast: 120ms;
+  --t-med: 180ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ---------- Foco ---------- */
+  --focus: 0 0 0 2px #101012, 0 0 0 4px #e0be76;
+  --focus-dark: 0 0 0 2px #09090b, 0 0 0 4px #e0be76;
+  --focus-inset: inset 0 0 0 2px #101012, inset 0 0 0 4px #e0be76;
+  --backdrop: rgba(0, 0, 0, 0.72);
+
+  /* ---------- Esqueleto e marca d'água ---------- */
+  --skeleton-a: #1a1a1d;
+  --skeleton-b: #242429;
+  --watermark: rgba(212, 175, 98, 0.06);
+  --fs-watermark: 9rem;
+
+  /* ---------- Estrutura ---------- */
+  --sidebar-w: 252px;
+  --content-max: 1260px;
+  --touch: 48px;
+}

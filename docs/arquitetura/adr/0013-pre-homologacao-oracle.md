@@ -1,0 +1,21 @@
+# ADR-0013: Lista do que trocar antes de subir para a Oracle (TEMPORÁRIO)
+
+**Status:** TEMPORÁRIO. Apagar este arquivo depois da homologação na Oracle. · **Data:** 19/12/2026
+
+Hoje o desenvolvimento e os testes usam **localhost**. A hospedagem final é uma máquina na Oracle.
+Tudo o que muda na subida fica nesta lista. Conferir item por item antes de homologar.
+
+| # | O que trocar | Hoje (teste) | Na Oracle | Onde |
+| --- | --- | --- | --- | --- |
+| 1 | URL padrão do app Android | `http://localhost:3000` (ou `--url http://IP:porta` no build) | `https://rosamaria.204.216.176.48.sslip.io` (valor que estava no repositório antigo; confirmar se ainda é este) | `android/src/br/com/rosamaria/atendimento/ServerConfig.java`, gerado por `npm run build:apk -- --url <URL>` |
+| 2 | Gerar e reinstalar o APK | APK de teste | APK novo com a URL da Oracle; desinstalar o de teste antes | `npm run build:apk`, `data/rosa-maria-mobile.apk` |
+| 3 | Senha do keystore | `.env` local | `.env` do build, nunca no servidor; guardar keystore e senha em lugar seguro | `APK_KEYSTORE_PASSWORD` |
+| 4 | HTTPS | certificado da rede local (`server/certs.js`) | Caddy/Nginx com Let's Encrypt; `HTTPS_PORT=0` | `deploy/Caddyfile`, variável `HTTPS_PORT` |
+| 5 | Pasta de dados e backup | `./data` | `DATA_DIR` fora do código, com backup do `rosamaria.db` e de `uploads/` | variável `DATA_DIR` |
+| 6 | Contas de acesso | senha provisória do terminal, dados de demonstração | apagar demonstração, criar usuários reais, trocar senhas provisórias | `npm run users`, Configurações |
+| 7 | Contrato da API | `servers:` do `openapi.yaml` aponta para o local | acrescentar a URL da Oracle | `docs/arquitetura/openapi.yaml` |
+| 8 | Integrações (e-mail etc.) | dublês nos testes | contas e chaves reais, todas juntas no fim | `.env` do servidor |
+| 9 | Firewall e porta | liberação da rede local do Windows | regras de segurança da Oracle (portas 80 e 443) | painel da Oracle |
+| 10 | Pentest | não rodar | só com a autorização assinada | `docs/seguranca/autorizacao-pentest.md` |
+
+Itens novos que aparecerem durante o desenvolvimento entram aqui na mesma hora.

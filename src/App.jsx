@@ -1,0 +1,110 @@
+import { Navigate, Route, Routes, Link } from 'react-router-dom';
+import { MonitorSmartphone } from 'lucide-react';
+import { ToastProvider } from './components/Toast.jsx';
+import { AuthProvider, useAuth } from './lib/auth.jsx';
+import { SettingsProvider } from './lib/settings.jsx';
+import { useMediaQuery } from './lib/hooks.js';
+import { DesktopShell } from './features/shell/DesktopShell.jsx';
+import { Dashboard } from './features/dashboard/Dashboard.jsx';
+import { StudentsList } from './features/students/StudentsList.jsx';
+import { StudentNew } from './features/students/StudentForm.jsx';
+import { StudentDetail } from './features/students/StudentDetail.jsx';
+import { ExercisesList } from './features/exercises/ExercisesList.jsx';
+import { ExerciseEditor } from './features/exercises/ExerciseEditor.jsx';
+import { BlocksList } from './features/blocks/BlocksList.jsx';
+import { BlockEditor } from './features/blocks/BlockEditor.jsx';
+import { AgendaPage } from './features/agenda/AgendaPage.jsx';
+import { AttendancePage } from './features/attendance/AttendancePage.jsx';
+import { EvolutionPage } from './features/evolution/EvolutionPage.jsx';
+import { SettingsPage } from './features/settings/SettingsPage.jsx';
+import { Atendimento } from './features/mobile/Atendimento.jsx';
+import { LoginPage } from './features/auth/LoginPage.jsx';
+import { FirstLoginPage } from './features/auth/FirstLoginPage.jsx';
+import { PublicAnamnesisPage } from './features/public/PublicAnamnesisPage.jsx';
+import { EmptyState, Brand, Monogram } from './components/ui.jsx';
+
+/** No celular só existe a experiência de consulta; o resto fica no computador. */
+function MobileOnlyNotice() {
+  return (
+    <div className="m-app">
+      <header className="m-head"><Brand to="/atendimento" /></header>
+      <main className="m-body">
+        <EmptyState icon={MonitorSmartphone} title="Esta área é usada no computador"
+          action={<Link className="btn btn-primary btn-lg" to="/atendimento">Ir para o atendimento</Link>}>
+          Cadastros, treinos e relatórios ficam na versão para computador. No celular você consulta os horários e registra o atendimento.
+        </EmptyState>
+      </main>
+    </div>
+  );
+}
+
+function AuthenticatedApp() {
+  const isMobile = useMediaQuery('(max-width: 760px)');
+  return (
+    <SettingsProvider>
+      <Routes>
+        <Route path="/atendimento" element={<Atendimento framed={!isMobile} />} />
+        <Route path="/atendimento/:id" element={<Atendimento framed={!isMobile} />} />
+        {isMobile ? (
+          <>
+            <Route index element={<Navigate to="/atendimento" replace />} />
+            <Route path="*" element={<MobileOnlyNotice />} />
+          </>
+        ) : (
+          <Route element={<DesktopShell />}>
+            <Route index element={<Dashboard />} />
+            <Route path="alunos" element={<StudentsList />} />
+            <Route path="alunos/novo" element={<StudentNew />} />
+            <Route path="alunos/:id" element={<StudentDetail />} />
+            <Route path="exercicios" element={<ExercisesList />} />
+            <Route path="exercicios/novo" element={<ExerciseEditor />} />
+            <Route path="exercicios/:id" element={<ExerciseEditor />} />
+            <Route path="treinos" element={<BlocksList />} />
+            <Route path="treinos/novo" element={<BlockEditor />} />
+            <Route path="treinos/:id" element={<BlockEditor />} />
+            <Route path="blocos/*" element={<Navigate to="/treinos" replace />} />
+            <Route path="agenda" element={<AgendaPage />} />
+            <Route path="frequencia" element={<AttendancePage />} />
+            <Route path="evolucao" element={<EvolutionPage />} />
+            <Route path="configuracoes" element={<SettingsPage />} />
+            <Route path="*" element={<EmptyState title="Página não encontrada" action={<Link className="btn btn-secondary" to="/">Voltar à visão geral</Link>} />} />
+          </Route>
+        )}
+      </Routes>
+    </SettingsProvider>
+  );
+}
+
+function AuthGate() {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="auth-splash" role="status" aria-label="Verificando acesso">
+        <Monogram size={48} />
+        <span className="spinner" aria-hidden="true" />
+      </div>
+    );
+  }
+  if (!user) return <LoginPage />;
+  // Senha provisória: só a troca de senha aparece, antes de qualquer tela do sistema (AUTH-307).
+  if (user.must_change_password) return <FirstLoginPage />;
+  return <AuthenticatedApp />;
+}
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <Routes>
+        <Route path="/anamnese/:token" element={<PublicAnamnesisPage />} />
+        <Route
+          path="*"
+          element={(
+            <AuthProvider>
+              <AuthGate />
+            </AuthProvider>
+          )}
+        />
+      </Routes>
+    </ToastProvider>
+  );
+}

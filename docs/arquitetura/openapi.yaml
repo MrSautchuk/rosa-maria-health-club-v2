@@ -1,0 +1,4320 @@
+# NOTA DO ARQUITETO (17/12/2026): este contrato passa a refletir o que o app faz hoje. As rotas de sessão,
+# anamnese, restrições, lembrete de avaliação, progressão e execução por item estão documentadas.
+# Convenções novas:
+#   x-roles: papéis que podem usar a rota (fonte: shared/domain/permissions.js, ROUTE_ROLES). Lista vazia = rota pública.
+#   x-status: planejado = a rota AINDA NÃO EXISTE no app (ADRs 0002 a 0011). Não usar como referência de implementação hoje.
+#   Toda rota da API, exceto as públicas, pode responder 403 AUTH-307 enquanto a senha for provisória (só a troca de senha passa).
+# DECISÃO (19/12/2026): o acesso é por usuário e senha (POST /auth/login, cookie rm_session; papéis personal,
+#   nutritionist e superuser). O modelo de código de acesso dos ADRs 0004 e 0009 foi abandonado e suas rotas
+#   (/auth/setup, /auth/unlock, /auth/lock, /auth/verify, /auth/status, /auth/access-code/rotate, /auth/recover)
+#   saíram do contrato. Ver ADR 0012 (aceito): docs/arquitetura/adr/0012-modelo-de-acesso-usuario-e-senha.md
+# Contrato da API — Rosa Maria Health Club. GERADO a partir do desenho da etapa 2 (29/11/2026).
+# Mudou um endpoint? Atualize este arquivo no mesmo PR e cite o RF. Revisão do Arquiteto confere.
+openapi: "3.1.0"
+info:
+  title: "Rosa Maria Health Club — API local"
+  version: "1.2.0-contrato"
+  description: |-
+    Contrato entre servidor (Express) e telas (React/PWA). Back e front ficam presos a ele.
+    Fonte: docs/spec/ (aprovação 1) e ADRs em docs/arquitetura/adr/ (aprovação 2, 29/11/2026).
+    Regras gerais: JSON com nomes em snake_case; datas-hora ISO 8601 UTC; erros sempre no formato AppError (docs/arquitetura/padroes.md).
+    Autenticação: computador por cookie rm_session (POST /auth/login); celular por Authorization Bearer device_token (POST /devices).
+    x-requirement: RF/CA/RN de origem. x-local-only: true = só aceita conexão da própria máquina (loopback); de outra origem responde 403 AUTH-.
+    Ajustes da aprovação 3 (29/11/2026): PATCH /devices/{deviceId}, POST /devices com platform, aviso device_stale, POST /backup/password (ADR-0010, ADR-0011).
+    Rotas sem x-requirement novo (RF-01..RF-10) mantêm o comportamento atual; o esquema Loose indica contrato existente não detalhado nesta rodada.
+servers:
+  - url: "http://localhost:3000/api"
+    description: Computador (só loopback)
+  - url: "https://rosamaria.local:3443/api"
+    description: Celular, nome por mDNS (ADR-0003)
+  - url: "https://rosamaria.home.arpa:3443/api"
+    description: Celular, nome pelo DNS do roteador (ADR-0003)
+security:
+  - cookieSession: []
+  - deviceToken: []
+tags:
+  - name: Sistema
+  - name: Acesso
+  - name: Aparelhos
+  - name: Sincronização
+  - name: Conflitos
+  - name: Notificações
+  - name: Backup
+  - name: Atendimentos
+  - name: Visão geral
+  - name: Configurações
+  - name: Alunos
+  - name: Avaliações
+  - name: Exercícios
+  - name: Treinos
+  - name: Programação
+paths:
+  "/auth/me":
+    get:
+      tags:
+        - Acesso
+      summary: "Quem está logado? Sempre responde 200"
+      operationId: getAuthMe
+      x-requirement: RF-13
+      x-roles: []
+      security: []
+      description: Rota pública. Sem sessão válida, responde 200 com authenticated false e user null (não é erro). Com sessão, devolve o usuário com role_code e must_change_password.
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AuthMe"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/auth/login":
+    post:
+      tags:
+        - Acesso
+      summary: "Entrar com usuário e senha (grava o cookie rm_session)"
+      operationId: login
+      x-requirement: RF-13
+      x-roles: []
+      security: []
+      description: "Confere o usuário (sem diferença de maiúsculas) e a senha. Cria sessão de 30 dias no cookie HttpOnly rm_session. Depois de 5 erros seguidos do mesmo usuário no mesmo IP, responde 429 por alguns minutos (janela de 15 min). Conta com senha provisória volta com must_change_password true: a próxima chamada útil é a troca de senha."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: OK. Grava o cookie rm_session.
+          content:
+            "application/json":
+              schema:
+                type: object
+                required:
+                  - user
+                properties:
+                  user:
+                    $ref: "#/components/schemas/AuthUser"
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "429":
+          $ref: "#/components/responses/TooManyAttempts"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/auth/logout":
+    post:
+      tags:
+        - Acesso
+      summary: "Sair (encerra a sessão e apaga o cookie)"
+      operationId: logout
+      x-requirement: RF-13
+      x-roles: []
+      security: []
+      description: Marca a sessão atual como encerrada no banco e apaga o cookie rm_session. Sem sessão, também responde ok.
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: object
+                required:
+                  - ok
+                properties:
+                  ok:
+                    type: boolean
+                    enum:
+                      - true
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/auth/change-password":
+    post:
+      tags:
+        - Acesso
+      summary: "Trocar a própria senha (também é a única rota liberada no primeiro acesso)"
+      operationId: changePassword
+      x-requirement: RF-13
+      x-roles: [personal, nutritionist, superuser]
+      description: "Confere a senha atual e grava a nova (regras em PasswordNew: 10 a 128 caracteres, sem senha comum, diferente do usuário e da senha atual). Zera must_change_password e encerra as outras sessões do usuário; a sessão atual continua valendo. Enquanto a senha for provisória, esta é a única rota que passa (AUTH-307)."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/ChangePasswordInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: object
+                required:
+                  - ok
+                properties:
+                  ok:
+                    type: boolean
+                    enum:
+                      - true
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/public/anamnesis/{token}":
+    get:
+      tags:
+        - Alunos
+      summary: "Abrir o link da anamnese enviado ao aluno (sem login)"
+      operationId: getPublicAnamnesis
+      x-requirement: RF-02
+      x-roles: []
+      security: []
+      description: "Acesso por token temporário de uso único (7 dias). Mostra só o primeiro nome do aluno e as perguntas ativas. Não mostra dado de outro aluno. Limite de 40 acessos por IP a cada 15 min."
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 128
+          description: Token do link, o mesmo gerado por POST /students/{id}/anamnesis-invite
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/PublicAnamnesis"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          $ref: "#/components/responses/LinkGone"
+        "429":
+          $ref: "#/components/responses/TooManyAttempts"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      tags:
+        - Alunos
+      summary: "Enviar a anamnese preenchida pelo aluno (sem login, uso único)"
+      operationId: submitPublicAnamnesis
+      x-requirement: RF-02
+      x-roles: []
+      security: []
+      description: "Grava a anamnese no cadastro do aluno e queima o link (não dá para enviar duas vezes). Exige a declaração de veracidade e as perguntas obrigatórias ativas."
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 128
+          description: Token do link, o mesmo do GET
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/PublicAnamnesisSubmission"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: object
+                required:
+                  - ok
+                  - submitted_at
+                  - first_name
+                properties:
+                  ok:
+                    type: boolean
+                  submitted_at:
+                    type: string
+                    format: date-time
+                  first_name:
+                    type: string
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          $ref: "#/components/responses/LinkGone"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyAttempts"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/anamnesis-schema":
+    get:
+      tags:
+        - Configurações
+      summary: "Ler a ficha de anamnese configurável"
+      operationId: getAnamnesisSchema
+      x-requirement: RF-02
+      x-roles: [personal]
+      description: Se nada foi salvo, devolve o modelo padrão.
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AnamnesisSchema"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    put:
+      tags:
+        - Configurações
+      summary: "Salvar a ficha de anamnese configurável"
+      operationId: saveAnamnesisSchema
+      x-requirement: RF-02
+      x-roles: [personal]
+      description: "Normaliza antes de gravar: chave do campo vira identificador (gerada do rótulo se vier vazia; repetida ganha sufixo), tipo desconhecido vira texto, seção desconhecida vira Personalizados. Mínimo 1 campo, máximo 60. Só options de tipo select são guardadas."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/AnamnesisSchema"
+      responses:
+        "200":
+          description: OK. Devolve o modelo já normalizado.
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AnamnesisSchema"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/anamnesis-schema/reset":
+    post:
+      tags:
+        - Configurações
+      summary: "Voltar a ficha de anamnese ao modelo padrão"
+      operationId: resetAnamnesisSchema
+      x-requirement: RF-02
+      x-roles: [personal]
+      description: Apaga a personalização e grava o modelo padrão. Não apaga anamneses já preenchidas.
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AnamnesisSchema"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/students/{id}/anamnesis":
+    put:
+      tags:
+        - Alunos
+      summary: "Salvar a anamnese do aluno (pela personal)"
+      operationId: saveAnamnesis
+      x-requirement: RF-02
+      x-roles: [personal]
+      description: "Mescla com o que já existe: respostas (answers) são somadas às antigas; campos que não vêm mantêm o valor. Se o PAR-Q tiver resposta positiva, a resposta traz o alerta (parq_alert)."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador do aluno
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/AnamnesisInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AnamnesisSaveResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/students/{id}/anamnesis-invite":
+    post:
+      tags:
+        - Alunos
+      summary: "Gerar o link da anamnese para o aluno preencher"
+      operationId: createAnamnesisInvite
+      x-requirement: RF-02
+      x-roles: [personal]
+      description: "Cria um link de uso único válido por 7 dias. Link pendente anterior do mesmo aluno é revogado. O token aparece só nesta resposta (no banco fica o hash). Não gravar o token em log."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador do aluno
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AnamnesisInvite"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/students/{id}/restrictions":
+    post:
+      tags:
+        - Alunos
+      summary: "Cadastrar restrição (lesão, dor, contraindicação) do aluno"
+      operationId: createRestriction
+      x-requirement: RF-02
+      x-roles: [personal]
+      description: "Restrição ativa é usada para avisar conflito entre o treino e os exercícios contraindicados (ver contraindicated_exercise_ids)."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador do aluno
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/RestrictionInput"
+      responses:
+        "200":
+          description: OK. Devolve a restrição criada.
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Restriction"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/restrictions/{id}":
+    put:
+      tags:
+        - Alunos
+      summary: "Editar restrição (também serve para ativar ou desativar)"
+      operationId: updateRestriction
+      x-requirement: RF-02
+      x-roles: [personal]
+      description: "Envie só os campos que mudam. Os exercícios contraindicados, se enviados, substituem a lista."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador da restrição
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/RestrictionInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Restriction"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      tags:
+        - Alunos
+      summary: "Excluir restrição"
+      operationId: deleteRestriction
+      x-requirement: RF-02
+      x-roles: [personal]
+      description: Apaga a restrição do banco (não há lixeira).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador da restrição
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: object
+                required:
+                  - ok
+                properties:
+                  ok:
+                    type: boolean
+                    enum:
+                      - true
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/students/{id}/assessment-reminder":
+    put:
+      tags:
+        - Avaliações
+      summary: "Definir quando a próxima avaliação física deve ser lembrada"
+      operationId: saveAssessmentReminder
+      x-requirement: RF-09
+      x-roles: [personal]
+      description: "Modo auto usa a periodicidade das configurações a partir da última avaliação; custom usa a data informada; none desliga o lembrete."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador do aluno
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/AssessmentReminderInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AssessmentReminderResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/students/{id}/progression":
+    get:
+      tags:
+        - Avaliações
+      summary: "Evolução de carga por exercício do aluno (leitura)"
+      operationId: getStudentProgression
+      x-requirement: RF-09
+      x-roles: [personal]
+      description: "Calcula a partir das execuções registradas (RF-19). Cargas que não são número ficam sem valor numérico (numeric_load não entra no gráfico)."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador do aluno
+      responses:
+        "200":
+          description: OK. Uma entrada por exercício, na ordem em que aparecem no histórico.
+          content:
+            "application/json":
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LoadProgression"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/appointments/{id}/executions/items":
+    put:
+      tags:
+        - Atendimentos
+      summary: "Marcar ou desmarcar um exercício feito no atendimento"
+      operationId: toggleExecutionItem
+      x-requirement: RF-19
+      x-roles: [personal]
+      description: "Marca (done true) ou desmarca (done false) um item do bloco previsto. Quando todos os itens do bloco ficam feitos, o bloco é registrado como execução feita. Não funciona com falta no atendimento."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador do atendimento
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/ExecutionItemToggleInput"
+      responses:
+        "200":
+          description: OK. Devolve o atendimento atualizado.
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AppointmentView"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/appointments/{id}/executions/items/adjust":
+    put:
+      tags:
+        - Atendimentos
+      summary: "Ajustar séries, repetições, carga ou descanso de um exercício só neste atendimento"
+      operationId: adjustExecutionItem
+      x-requirement: RF-19
+      x-roles: [personal]
+      description: "Grava um ajuste (override) só para este atendimento; o treino do bloco não muda. Pode trocar o exercício por um substituto. Não funciona com falta no atendimento."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador do atendimento
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/ExecutionItemAdjustInput"
+      responses:
+        "200":
+          description: OK. Devolve o atendimento atualizado.
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AppointmentView"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/appointments/{id}/feedback":
+    put:
+      tags:
+        - Atendimentos
+      summary: "Salvar RPE, dor e observação da sessão"
+      operationId: saveSessionFeedback
+      x-requirement: RF-19
+      x-roles: [personal]
+      description: "Se RPE for vazio, dor for nenhuma e não houver observação, o feedback da sessão é apagado. Não funciona com falta no atendimento. Obs.: os erros de RPE e dor vêm como 400 com uma mensagem, sem lista por campo."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador do atendimento
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/SessionFeedbackInput"
+      responses:
+        "200":
+          description: OK. Devolve o atendimento atualizado.
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AppointmentView"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/health":
+    get:
+      x-roles: []
+      tags:
+        - Sistema
+      summary: "O sistema está no ar? Qual versão?"
+      operationId: getHealth
+      x-requirement: RF-15, RF-16
+      description: Sem dado de aluno. Usado pelo atualizador (CA-15.3/15.4) e pelo celular para saber se acha o computador (CA-16.4). Responde também pela porta HTTP para quem vem da rede (ADR-0003).
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Health"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/info":
+    get:
+      x-roles: [personal]
+      tags:
+        - Sistema
+      summary: Endereços para abrir pelo celular e link do certificado
+      operationId: getInfo
+      x-requirement: RF-16
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Info"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/system/status":
+    get:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Sistema
+      summary: Versão, espaço em disco, nome na rede e aparelhos
+      operationId: getSystemStatus
+      x-requirement: RF-16, RF-15, CA-16.2
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/SystemStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/system/lan-hostname":
+    put:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Sistema
+      summary: Escolhe o nome do computador na rede (dia da instalação, ADR-0003)
+      operationId: setLanHostname
+      x-requirement: RF-16, CA-13.7
+      x-local-only: true
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required:
+                - lan_hostname
+              properties:
+                lan_hostname:
+                  type: string
+                  enum:
+                    - ""
+                    - rosamaria.local
+                    - rosamaria.home.arpa
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Info"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/devices":
+    get:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Aparelhos
+      summary: Aparelhos registrados (celulares)
+      operationId: listDevices
+      x-requirement: RF-13, RF-16
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Device"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Aparelhos
+      summary: Registra este celular (exige sessão aberta pelo código)
+      operationId: registerDevice
+      x-requirement: RF-11, RF-13
+      description: "O device_token aparece só nesta resposta; o celular guarda cifrado (ADR-0004). No banco fica só o resumo. Nome automático (CA-17.5, ADR-0011): o celular manda só o tipo do aparelho; o servidor dá o nome \"Android\" ou \"iPhone\" e, se já houver um celular ativo com esse nome, acrescenta \" 2\", \" 3\"… (T-12.23). Não se lê o modelo do aparelho."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required:
+                - platform
+              properties:
+                platform:
+                  type: string
+                  enum:
+                    - android
+                    - iphone
+                  description: "android quando o navegador diz Android; iphone nos demais (iPhone/iPad)"
+      responses:
+        "201":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: object
+                required:
+                  - device_id
+                  - device_token
+                  - name
+                properties:
+                  device_id:
+                    type: string
+                    format: uuid
+                  device_token:
+                    type: string
+                    minLength: 43
+                  name:
+                    type: string
+                    minLength: 1
+                    maxLength: 30
+                    example: Android
+                    description: "1 a 30 caracteres, sem espaço no começo/fim (CA-17.5, T-12.25)"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/devices/{deviceId}":
+    patch:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Aparelhos
+      summary: "Renomeia um celular (Configurações › Celular)"
+      operationId: renameDevice
+      x-requirement: CA-17.5, RF-13
+      description: "O servidor tira os espaços do começo e do fim. Regras (ADR-0011): 1 a 30 caracteres; sem repetir o nome de outro celular ativo (sem diferenciar maiúsculas). Erros em errors.name (422): vazio, longo ou repetido (T-12.25). Celular revogado ou inexistente: 404. O nome novo vale na hora na lista, nos conflitos (device_name) e no título do aviso de 3 dias que estiver aberto."
+      security:
+        - cookieSession: []
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 30
+                  example: Android
+                  description: "1 a 30 caracteres, sem espaço no começo/fim (CA-17.5, T-12.25)"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Device"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Aparelhos
+      summary: Revoga um celular (perdido ou trocado). O token para de valer na hora
+      operationId: revokeDevice
+      x-requirement: RF-13
+      description: Também resolve o aviso de 3 dias (device_stale) desse celular, se houver.
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Revogado
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/sync/snapshot":
+    get:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Sincronização
+      summary: "Cópia para o celular: hoje−30 até hoje+14"
+      operationId: getSyncSnapshot
+      x-requirement: RF-11, CA-11.1, CA-11.6, RF-19, RNF-09
+      description: "Só com device token. Antes de montar, o servidor cria os atendimentos regulares da janela (ensureRange) para que tenham id estável. Não inclui avaliações (CA-11.7). Chamar sempre DEPOIS do push (ADR-0002 §3). É o último passo da sincronização: ao responder 200, grava devices.last_sync_at e resolve o aviso device_stale do aparelho (CA-17.4, ADR-0011)."
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Snapshot"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/sync/push":
+    post:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Sincronização
+      summary: Envia um lote de até 100 operações da fila do celular
+      operationId: pushSyncOps
+      x-requirement: RF-11, CA-11.3, CA-11.7, RF-12, RF-19, CA-19.5, RNF-05, RNF-08, RNF-10
+      description: "O lote inteiro roda numa transação. Operação repetida (mesmo op_uid) devolve o resultado guardado, sem aplicar de novo (duplicate=true). Toda operação recebe resultado final: applied, conflict ou rejected; o celular tira da fila. Formato desconhecido de uma operação → 400 SYNC- no lote inteiro e nada é gravado."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required:
+                - device_id
+                - ops
+              properties:
+                device_id:
+                  type: string
+                  format: uuid
+                ops:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    $ref: "#/components/schemas/SyncOp"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/PushResult"
+        "400":
+          $ref: "#/components/responses/SyncFormatError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/conflicts":
+    get:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Conflitos
+      summary: Conflitos com as duas versões
+      operationId: listConflicts
+      x-requirement: RF-12, CA-12.2, CA-12.3
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - open
+              - resolved
+              - all
+            default: open
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: object
+                required:
+                  - items
+                  - open_count
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Conflict"
+                  open_count:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/conflicts/{id}/resolve":
+    post:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Conflitos
+      summary: "Rosa confere: mantém a que valeu ou troca pela outra"
+      operationId: resolveConflict
+      x-requirement: RF-12, CA-12.2, RN-01, CA-17.3
+      description: "swap passa pelas regras normais. Se a regra não deixa (ex.: falta com remarcação, RN-E3) responde 409 e o conflito continua aberto. Resolver fecha o aviso da central."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required:
+                - choice
+              properties:
+                choice:
+                  type: string
+                  enum:
+                    - keep
+                    - swap
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/notifications":
+    get:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Notificações
+      summary: Central de avisos do computador
+      operationId: listNotifications
+      x-requirement: RF-17, CA-17.2, RF-18, CA-18.1
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - open
+              - all
+            default: open
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: object
+                required:
+                  - items
+                  - unread_count
+                  - open_count
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Notification"
+                  unread_count:
+                    type: integer
+                  open_count:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/notifications/{id}/read":
+    post:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Notificações
+      summary: Marca como lido (não resolve o assunto)
+      operationId: markNotificationRead
+      x-requirement: RF-17, CA-17.2
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Notification"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/notifications/{id}/dismiss":
+    post:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Notificações
+      summary: "Dispensa um aviso que não exige ação (ex.: \"não vai remarcar\")"
+      operationId: dismissNotification
+      x-requirement: RF-17, CA-17.3, CA-18.3
+      description: "Aviso com requires_action=true (backup falhando, conflito, celular 3 dias sem sincronizar) não pode ser dispensado: 409."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Notification"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/backup":
+    get:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Backup
+      summary: Configuração e situação do backup
+      operationId: getBackupStatus
+      x-requirement: RF-14, CA-14.1, CA-14.4, CA-14.5
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/BackupStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/backup/settings":
+    put:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Backup
+      summary: E-mail e horário do backup
+      operationId: updateBackupSettings
+      x-requirement: RF-14, CA-14.1
+      description: "A senha do e-mail NÃO passa por aqui (ADR-0010): campo a mais no corpo (inclusive app_password) responde 422. Para gravar ou trocar a senha, POST /backup/password."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required:
+                - backup_email
+                - backup_time
+              properties:
+                backup_email:
+                  type: string
+                  format: email
+                backup_time:
+                  type: string
+                  pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  example: "07:30"
+              additionalProperties: false
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/BackupStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/backup/password":
+    post:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Backup
+      summary: Grava ou troca a senha do e-mail do backup, só com o código de recuperação (só o Allan)
+      operationId: setBackupMailPassword
+      x-requirement: RF-14, RNF-SEG-05, RN-04
+      description: "Mesmo contador de espera do código de recuperação (auth_lockout scope=recovery, RN-04), compartilhado com /auth/recover e /backup/restore. Dois usos (ADR-0010): (1) passo 1 do diálogo: manda só recovery_code; confere o código e não muda nada; (2) passo 2: manda recovery_code de novo + app_password; confere e grava. Acertar zera o contador. A senha vai só para dados/segredos/email.json (fora do banco e do Git) e nunca é devolvida; a resposta traz app_password_configured. O servidor também tira espaços da senha antes de validar (16 letras, T-12.21)."
+      x-local-only: true
+      security:
+        - cookieSession: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required:
+                - recovery_code
+              properties:
+                recovery_code:
+                  $ref: "#/components/schemas/RecoveryCode"
+                app_password:
+                  type: string
+                  writeOnly: true
+                  pattern: "^[A-Za-z]{16}$"
+                  description: "Senha de app do Google, 16 letras, sem espaços (o front tira). Ausente = só conferir o código"
+      responses:
+        "200":
+          description: "Código confere; senha gravada se veio app_password"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/BackupStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/backup/run":
+    post:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Backup
+      summary: Envia um backup agora (botão de teste)
+      operationId: runBackupNow
+      x-requirement: RF-14, CA-14.1, CA-14.2, RN-08
+      responses:
+        "200":
+          description: Terminou (ok ou failed com código BKP-)
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/BackupRun"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/backup/restore":
+    post:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Backup
+      summary: Restaura um arquivo .rmbackup com o código de recuperação (só no computador)
+      operationId: restoreBackup
+      x-requirement: RF-14, CA-14.6, RNF-SEG-04, RN-04
+      description: "Permitido sem sessão só se o sistema ainda não foi configurado (computador novo); senão exige sessão. Limite do corpo: 35 MB. Guarda o banco atual em copias\\ antes de trocar. Fotos ficam em branco."
+      x-local-only: true
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required:
+                - file_base64
+                - recovery_code
+              properties:
+                file_base64:
+                  type: string
+                  contentEncoding: base64
+                recovery_code:
+                  $ref: "#/components/schemas/RecoveryCode"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: object
+                required:
+                  - ok
+                  - schema_version
+                  - backup_created_at
+                  - photos_missing
+                properties:
+                  ok:
+                    type: boolean
+                  schema_version:
+                    type: integer
+                  backup_created_at:
+                    type: string
+                    format: date-time
+                  photos_missing:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/BackupFileError"
+        "429":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/appointments/{id}/exercise-marks":
+    post:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Atendimentos
+      summary: "Marca um exercício como feito (computador; o celular usa /sync/push)"
+      operationId: markExercise
+      x-requirement: RF-19, CA-19.1, CA-19.3, CA-19.4, RN-12
+      description: "Idempotente pelo uid. Se o exercício já tem marcação ativa, responde 200 sem criar outra. Com falta registrada: 409 (regra mantida, ADR-0008)."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required:
+                - uid
+                - block_id
+                - position
+                - exercise_id
+              properties:
+                uid:
+                  type: string
+                  format: uuid
+                block_id:
+                  type: integer
+                position:
+                  type: integer
+                  minimum: 0
+                exercise_id:
+                  type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AppointmentView"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/exercise-marks/{uid}/undo":
+    post:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Atendimentos
+      summary: "Desmarca (grava undone_at; não apaga)"
+      operationId: undoExerciseMark
+      x-requirement: RF-19, CA-19.2, RN-12, RN-E5
+      parameters:
+        - name: uid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AppointmentView"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/appointments/{id}/reschedule-suggestions":
+    get:
+      x-status: planejado
+      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      tags:
+        - Atendimentos
+      summary: Até 3 melhores horários e a agenda de 7 dias com lotado/livre
+      operationId: getRescheduleSuggestions
+      x-requirement: RF-18, CA-18.2, CA-18.4, RN-09
+      description: Só para atendimento com falta e ainda sem remarcação. Regra em shared/domain/reschedule-suggestions.js.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/RescheduleSuggestions"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/appointments/{id}/attendance":
+    put:
+      x-roles: [personal]
+      tags:
+        - Atendimentos
+      summary: "Presença/falta pelo computador (sobe a versão; falta cria aviso \"remarcar?\")"
+      operationId: setAttendance
+      x-requirement: RF-08, RF-12, RF-18, CA-18.1
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - pendente
+                    - presente
+                    - falta
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AppointmentView"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/appointments/{id}/reschedule":
+    post:
+      x-roles: [personal]
+      tags:
+        - Atendimentos
+      summary: "Remarca uma falta (resolve o aviso \"remarcar?\")"
+      operationId: rescheduleAppointment
+      x-requirement: RF-08, RF-18, CA-18.3, RN-E1, RN-E3
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required:
+                - date
+                - start_time
+                - duration_min
+              properties:
+                date:
+                  type: string
+                  format: date
+                start_time:
+                  type: string
+                  pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  example: "07:30"
+                duration_min:
+                  type: integer
+                force:
+                  type: boolean
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AppointmentView"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/appointments/{id}":
+    get:
+      x-roles: [personal]
+      tags:
+        - Atendimentos
+      summary: Atendimento com treinos, exercícios, marcações e andamento
+      operationId: getAppointment
+      x-requirement: RF-06, RF-19
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AppointmentView"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/day":
+    get:
+      x-roles: [personal]
+      tags:
+        - Atendimentos
+      summary: Agenda de um dia por horário, com ocupação
+      operationId: getDay
+      x-requirement: RF-05, RF-06, RF-18, CA-18.2
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Day"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/attendance":
+    get:
+      x-roles: [personal]
+      tags:
+        - Atendimentos
+      summary: Relatório de frequência
+      operationId: getAttendanceReport
+      x-requirement: RF-08
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/appointments/{id}/executions":
+    post:
+      x-roles: [personal]
+      tags:
+        - Atendimentos
+      summary: "LEGADO: marca o treino inteiro. Sai no card #30 (substituído por RF-19)"
+      operationId: markExecutionLegacy
+      x-requirement: RF-07
+      deprecated: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required:
+                - block_id
+              properties:
+                block_id:
+                  type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AppointmentView"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/executions/{id}/revert":
+    post:
+      x-roles: [personal]
+      tags:
+        - Atendimentos
+      summary: "LEGADO: desfaz treino inteiro. Sai no card #30"
+      operationId: revertExecutionLegacy
+      x-requirement: RF-07
+      deprecated: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AppointmentView"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/dashboard":
+    get:
+      x-roles: [personal]
+      tags:
+        - Visão geral
+      summary: Visão geral calculada
+      operationId: getDashboard
+      x-requirement: RF-01, CA-12.3, CA-14.4, CA-16.2, CA-17.2
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/settings":
+    get:
+      x-roles: [personal]
+      tags:
+        - Configurações
+      summary: Capacidade e duração padrão
+      operationId: getSettings
+      x-requirement: RF-05
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    put:
+      x-roles: [personal]
+      tags:
+        - Configurações
+      summary: Altera capacidade e duração padrão
+      operationId: updateSettings
+      x-requirement: RF-05
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Loose"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/demo/reset":
+    post:
+      x-roles: [personal]
+      tags:
+        - Configurações
+      summary: Recarrega a demonstração
+      operationId: resetDemo
+      x-requirement: RF-01
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/demo/clear":
+    post:
+      x-roles: [personal]
+      tags:
+        - Configurações
+      summary: Começa do zero
+      operationId: clearAll
+      x-requirement: RF-01
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/students":
+    get:
+      x-roles: [personal]
+      tags:
+        - Alunos
+      summary: Lista alunos
+      operationId: listStudents
+      x-requirement: RF-02
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      x-roles: [personal]
+      tags:
+        - Alunos
+      summary: Cria aluno
+      operationId: createStudent
+      x-requirement: RF-02
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Loose"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/students/{id}":
+    get:
+      x-roles: [personal]
+      tags:
+        - Alunos
+      summary: "Ficha do aluno com histórico (executions antigas + exercise_marks)"
+      operationId: getStudent
+      x-requirement: RF-02, RF-10, RF-19
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    put:
+      x-roles: [personal]
+      tags:
+        - Alunos
+      summary: Edita ou inativa aluno
+      operationId: updateStudent
+      x-requirement: RF-02
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Loose"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/students/{id}/assessments":
+    get:
+      x-roles: [personal]
+      tags:
+        - Avaliações
+      summary: Avaliações do aluno (só no computador, CA-11.7)
+      operationId: listAssessments
+      x-requirement: RF-09
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      x-roles: [personal]
+      tags:
+        - Avaliações
+      summary: Lança avaliação pelo computador (o celular usa /sync/push, assessment.create)
+      operationId: createAssessment
+      x-requirement: RF-09
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/AssessmentInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/assessments/{id}":
+    put:
+      x-roles: [personal]
+      tags:
+        - Avaliações
+      summary: Edita avaliação
+      operationId: updateAssessment
+      x-requirement: RF-09
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Loose"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/measurement-types":
+    get:
+      x-roles: [personal]
+      tags:
+        - Avaliações
+      summary: Tipos de medida
+      operationId: listMeasurementTypes
+      x-requirement: RF-09
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      x-roles: [personal]
+      tags:
+        - Avaliações
+      summary: Cria tipo de medida
+      operationId: createMeasurementType
+      x-requirement: RF-09
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Loose"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/measurement-types/{id}":
+    put:
+      x-roles: [personal]
+      tags:
+        - Avaliações
+      summary: Edita tipo de medida
+      operationId: updateMeasurementType
+      x-requirement: RF-09
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Loose"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/exercises":
+    get:
+      x-roles: [personal]
+      tags:
+        - Exercícios
+      summary: Biblioteca de exercícios
+      operationId: listExercises
+      x-requirement: RF-03
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      x-roles: [personal]
+      tags:
+        - Exercícios
+      summary: Cria exercício
+      operationId: createExercise
+      x-requirement: RF-03
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Loose"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/exercises/{id}":
+    put:
+      x-roles: [personal]
+      tags:
+        - Exercícios
+      summary: Edita exercício
+      operationId: updateExercise
+      x-requirement: RF-03
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Loose"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/exercises/{id}/photo":
+    put:
+      x-roles: [personal]
+      tags:
+        - Exercícios
+      summary: Envia foto do aparelho (até 5 MB)
+      operationId: setExercisePhoto
+      x-requirement: RF-03
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "image/jpeg":
+            schema:
+              type: string
+              format: binary
+          "image/png":
+            schema:
+              type: string
+              format: binary
+          "image/webp":
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      x-roles: [personal]
+      tags:
+        - Exercícios
+      summary: Remove a foto
+      operationId: removeExercisePhoto
+      x-requirement: RF-03
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/blocks":
+    get:
+      x-roles: [personal]
+      tags:
+        - Treinos
+      summary: Lista treinos
+      operationId: listBlocks
+      x-requirement: RF-04
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      x-roles: [personal]
+      tags:
+        - Treinos
+      summary: Cria treino
+      operationId: createBlock
+      x-requirement: RF-04
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Loose"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/blocks/{id}":
+    get:
+      x-roles: [personal]
+      tags:
+        - Treinos
+      summary: Treino com itens e uso
+      operationId: getBlock
+      x-requirement: RF-04
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    put:
+      x-roles: [personal]
+      tags:
+        - Treinos
+      summary: Edita treino (409 BLOCK_IN_USE pede escolha)
+      operationId: updateBlock
+      x-requirement: RF-04, RN-E4
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Loose"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/blocks/{id}/copy":
+    post:
+      x-roles: [personal]
+      tags:
+        - Treinos
+      summary: Salva como cópia independente
+      operationId: copyBlock
+      x-requirement: RF-04, RN-E4
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Loose"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/blocks/{id}/duplicate":
+    post:
+      x-roles: [personal]
+      tags:
+        - Treinos
+      summary: Duplica
+      operationId: duplicateBlock
+      x-requirement: RF-04
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/blocks/{id}/active":
+    put:
+      x-roles: [personal]
+      tags:
+        - Treinos
+      summary: Arquiva ou reativa
+      operationId: setBlockActive
+      x-requirement: RF-04, RN-E6
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Loose"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/schedules":
+    get:
+      x-roles: [personal]
+      tags:
+        - Programação
+      summary: Programação semanal
+      operationId: listSchedules
+      x-requirement: RF-05
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      x-roles: [personal]
+      tags:
+        - Programação
+      summary: Cria programação
+      operationId: createSchedule
+      x-requirement: RF-05, RN-E1
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Loose"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/schedules/{id}":
+    put:
+      x-roles: [personal]
+      tags:
+        - Programação
+      summary: Altera programação
+      operationId: updateSchedule
+      x-requirement: RF-05, RN-E1
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/Loose"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      x-roles: [personal]
+      tags:
+        - Programação
+      summary: Encerra programação (lógico)
+      operationId: endSchedule
+      x-requirement: RF-05, RN-E6
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Loose"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+components:
+  securitySchemes:
+    cookieSession:
+      type: apiKey
+      in: cookie
+      name: rm_session
+      description: "Sessão do computador; vence com 15 min sem uso (RN-11)"
+    deviceToken:
+      type: http
+      scheme: bearer
+      description: "Token do celular registrado (ADR-0004 §4); revogável"
+  responses:
+    Forbidden:
+      description: "Papel sem permissão para a rota (AUTH-306, 'Seu acesso não permite esta ação.') ou rota fora da tabela de permissões (fechado por padrão)"
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/AppError"
+    PasswordChangeRequired:
+      description: "Senha provisória ainda não trocada (AUTH-307, 'Troque sua senha para continuar.'). Vale para toda rota da API, exceto a de troca de senha e as públicas"
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/AppError"
+    InvalidCredentials:
+      description: "Usuário ou senha inválidos (AUTH-302, mensagem 'Usuário ou senha inválidos.'). Na troca de senha, senha atual errada vem com errors.current_password"
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/AppError"
+    TooManyAttempts:
+      description: "Muitas tentativas seguidas (429). Traz retry_after_seconds; o app ainda não envia o cabeçalho Retry-After"
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/AppError"
+    LinkGone:
+      description: "Link de anamnese já usado (code INVITE_USED) ou vencido/substituído (code INVITE_EXPIRED)"
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/AppError"
+    BadRequest:
+      description: Pedido inválido
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/AppError"
+    Unauthorized:
+      description: Sem sessão/token válido ou sessão vencida (15 min, RN-11). code AUTH-
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/AppError"
+    WrongCode:
+      description: "Código errado. code AUTH-, failures = erros seguidos"
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/AppError"
+    Locked:
+      description: Espera crescente ativa (RN-04). Cabeçalho Retry-After e retry_after_seconds
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/AppError"
+    NotFound:
+      description: Não encontrado
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/AppError"
+    Conflict:
+      description: Regra de negócio impede (mensagem em português)
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/AppError"
+    ValidationError:
+      description: Revise os campos destacados (errors por campo)
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/AppError"
+    SyncFormatError:
+      description: "Formato de operação não suportado; nada do lote foi gravado. code SYNC-"
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/AppError"
+    BackupFileError:
+      description: Arquivo de backup inválido ou corrompido. code BKP-
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/AppError"
+    ServerError:
+      description: "Erro inesperado. Mensagem genérica; detalhe só no log"
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/AppError"
+  schemas:
+    AuthUser:
+      type: object
+      description: Usuário logado. role_code decide o que ele pode usar (ver x-roles nas rotas); must_change_password true = senha provisória
+      required:
+        - id
+        - username
+        - name
+        - role
+        - role_code
+        - must_change_password
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          description: "Texto livre para a tela (ex.: Personal Trainer). Não usar para decidir permissão"
+        role_code:
+          type: string
+          enum:
+            - personal
+            - nutritionist
+            - superuser
+        must_change_password:
+          type: boolean
+    AuthMe:
+      type: object
+      required:
+        - authenticated
+        - user
+      properties:
+        authenticated:
+          type: boolean
+        user:
+          description: null quando não há sessão válida
+          oneOf:
+            - $ref: "#/components/schemas/AuthUser"
+            - type: "null"
+    LoginInput:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    PasswordNew:
+      type: string
+      minLength: 10
+      maxLength: 128
+      description: "Regras de senha (password-policy.js). Valem ao criar ou trocar senha; o login não confere. Recusa: menos de 10 ou mais de 128 caracteres; senha comum (lista curta, incluindo variações como 'senha2026'); senha igual ao nome de usuário. Na troca, também não pode ser igual à senha atual. Erro 422 com errors por campo"
+    ChangePasswordInput:
+      type: object
+      required:
+        - current_password
+        - new_password
+      properties:
+        current_password:
+          type: string
+        new_password:
+          $ref: "#/components/schemas/PasswordNew"
+    PublicAnamnesis:
+      type: object
+      required:
+        - first_name
+        - studio_name
+        - expires_at
+        - schema
+      properties:
+        first_name:
+          type: string
+          description: Só o primeiro nome (ou "Aluno(a)")
+        studio_name:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        schema:
+          type: object
+          required:
+            - include_parq
+            - fields
+          properties:
+            include_parq:
+              type: boolean
+            fields:
+              type: array
+              description: Só os campos ativos
+              items:
+                $ref: "#/components/schemas/AnamnesisField"
+    PublicAnamnesisSubmission:
+      type: object
+      required:
+        - declaration_accepted
+      properties:
+        declaration_accepted:
+          type: boolean
+          description: Tem de ser true
+        parq:
+          type: object
+          description: Respostas do PAR-Q (sim/não por pergunta), usadas só se include_parq estiver ligado
+          additionalProperties:
+            type: boolean
+        answers:
+          type: object
+          description: "Respostas por chave de campo (key). Campos obrigatórios ativos têm de vir preenchidos"
+          additionalProperties:
+            oneOf:
+              - type: string
+              - type: boolean
+    AnamnesisField:
+      type: object
+      required:
+        - key
+        - label
+        - section
+        - type
+      properties:
+        key:
+          type: string
+          description: "Identificador (a-z, 0-9, _)"
+        label:
+          type: string
+          description: "Pergunta mostrada ao aluno (2 a 120 caracteres)"
+        section:
+          type: string
+          enum:
+            - Dados pessoais
+            - Histórico clínico
+            - Rotina e objetivos
+            - Personalizados
+        type:
+          type: string
+          enum:
+            - text
+            - textarea
+            - date
+            - number
+            - yes_no
+            - select
+        options:
+          type: array
+          description: Só para type select (mínimo 2 opções)
+          items:
+            type: string
+        placeholder:
+          type: string
+        required:
+          type: boolean
+        active:
+          type: boolean
+        builtin:
+          type: boolean
+          description: true = campo do modelo padrão (não some ao salvar)
+    AnamnesisSchema:
+      type: object
+      required:
+        - include_parq
+        - fields
+      properties:
+        include_parq:
+          type: boolean
+        fields:
+          type: array
+          minItems: 1
+          maxItems: 60
+          items:
+            $ref: "#/components/schemas/AnamnesisField"
+    AnamnesisInput:
+      type: object
+      description: "Envie só o que mudou. answers é somado às respostas já salvas. renewal_date é obrigatória quando renewal_mode for custom"
+      properties:
+        parq:
+          type: object
+          additionalProperties:
+            type: boolean
+        parq_date:
+          type: string
+          format: date
+        answers:
+          type: object
+          additionalProperties:
+            oneOf:
+              - type: string
+              - type: boolean
+        renewal_mode:
+          type: string
+          enum:
+            - auto
+            - custom
+            - none
+        renewal_date:
+          type: string
+          format: date
+        declaration_accepted:
+          type: boolean
+    AnamnesisSaveResult:
+      type: object
+      required:
+        - anamnesis
+        - parq_positive_count
+        - parq_alert
+      properties:
+        anamnesis:
+          type: object
+          description: Anamnese já normalizada (parq, parq_date, medical_clearance, goals, medications, surgeries, clinical_notes, answers, renewal_mode, renewal_date, declaration_accepted, updated_at)
+          additionalProperties: true
+        parq_positive_count:
+          type: integer
+        parq_alert:
+          type: boolean
+    AnamnesisInvite:
+      type: object
+      description: O token aparece só nesta resposta. Guardar o link, não o token, em log
+      required:
+        - token
+        - path
+        - expires_at
+        - student_id
+        - student_name
+        - student_phone
+      properties:
+        token:
+          type: string
+        path:
+          type: string
+          description: "Caminho do link no app (exemplo: /anamnese/{token})"
+        expires_at:
+          type: string
+          format: date-time
+        student_id:
+          type: integer
+        student_name:
+          type: string
+        student_phone:
+          type: [string, "null"]
+    RestrictionInput:
+      type: object
+      description: "Na criação, title é obrigatório. Ao editar, todos os campos são opcionais"
+      properties:
+        title:
+          type: string
+          minLength: 2
+          maxLength: 80
+        region:
+          type: string
+          maxLength: 40
+        severity:
+          type: string
+          enum:
+            - atencao
+            - alta
+          default: atencao
+        notes:
+          type: string
+          maxLength: 500
+        contraindicated_exercise_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+        active:
+          type: boolean
+          description: Só na edição
+    Restriction:
+      type: object
+      required:
+        - id
+        - student_id
+        - title
+        - severity
+        - active
+      properties:
+        id:
+          type: integer
+        student_id:
+          type: integer
+        title:
+          type: string
+        region:
+          type: string
+        severity:
+          type: string
+          enum:
+            - atencao
+            - alta
+        notes:
+          type: string
+        contraindicated_exercise_ids:
+          type: array
+          items:
+            type: integer
+        contraindicated_exercises:
+          type: array
+          description: Nome dos exercícios da lista (só os que ainda existem)
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+        active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AssessmentReminderInput:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum:
+            - auto
+            - custom
+            - none
+          default: auto
+        date:
+          type: string
+          format: date
+          description: Obrigatória quando mode for custom
+    AssessmentReminderResult:
+      type: object
+      required:
+        - assessment_reminder
+        - assessment_status
+      properties:
+        assessment_reminder:
+          type: object
+          required:
+            - mode
+            - date
+          properties:
+            mode:
+              type: string
+              enum:
+                - auto
+                - custom
+                - none
+            date:
+              type: string
+              description: Vazio quando mode não é custom
+        assessment_status:
+          type: object
+          description: Situação calculada (próxima avaliação e dias restantes)
+          additionalProperties: true
+    LoadProgression:
+      type: object
+      required:
+        - exercise_id
+        - exercise_name
+        - sessions
+        - points
+      properties:
+        exercise_id:
+          type: integer
+        exercise_name:
+          type: string
+        category:
+          type: string
+        sessions:
+          type: integer
+          description: Quantas datas com execução deste exercício
+        first:
+          type: [object, "null"]
+          additionalProperties: true
+          description: Primeira sessão (date, sets, reps, load, numeric_load)
+        last:
+          type: [object, "null"]
+          additionalProperties: true
+          description: Última sessão (mesmos campos de first)
+        best_load:
+          type: [number, "null"]
+          description: Maior carga numérica (kg)
+        variation:
+          type: [number, "null"]
+          description: Variação entre a primeira e a última carga numérica; null com menos de 2 pontos
+        points:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                format: date
+              value:
+                type: number
+    ExecutionItemToggleInput:
+      type: object
+      required:
+        - block_id
+        - item_id
+        - done
+      properties:
+        block_id:
+          type: integer
+          minimum: 1
+        item_id:
+          type: integer
+          minimum: 1
+          description: Identificador do item do bloco (block_items)
+        done:
+          type: boolean
+    ExecutionItemAdjustInput:
+      type: object
+      description: "Ajuste só deste atendimento. Campos vazios voltam ao valor previsto no bloco"
+      required:
+        - block_id
+        - item_id
+        - reps
+      properties:
+        block_id:
+          type: integer
+          minimum: 1
+        item_id:
+          type: integer
+          minimum: 1
+        exercise_id:
+          type: integer
+          minimum: 1
+          description: Exercício substituto (opcional); tem de existir
+        sets:
+          type: integer
+          minimum: 1
+          maximum: 20
+        reps:
+          type: string
+          minLength: 1
+          maxLength: 40
+        load:
+          type: string
+          maxLength: 40
+        rest:
+          type: string
+          maxLength: 40
+    SessionFeedbackInput:
+      type: object
+      properties:
+        rpe:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 10
+          description: Esforço percebido (1 a 10). Vazio ou null não grava nota
+        pain_level:
+          type: string
+          enum:
+            - nenhuma
+            - leve
+            - moderada
+            - forte
+          default: nenhuma
+        pain_region:
+          type: string
+          maxLength: 80
+          description: Só quando há dor
+        notes:
+          type: string
+          maxLength: 500
+    AppError:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Mensagem em português, mostrada à Rosa
+        code:
+          type: string
+          description: "Código RN-06 (ex.: SYNC-101) para falha de ambiente/acesso, ou código de negócio (CAPACITY, BLOCK_IN_USE)"
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+          description: Erros por campo
+        retry_after_seconds:
+          type: integer
+          description: Só em 429 (RN-04)
+        failures:
+          type: integer
+          description: Erros seguidos (401 de código)
+    Loose:
+      type: object
+      additionalProperties: true
+      description: "Contrato já existente (RF-01..RF-10), sem mudança nesta rodada; ver server/services."
+    RecoveryCode:
+      type: string
+      pattern: "^RM-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$"
+      example: RM-7KQ2-X9MB-4TJP-8WHN
+    ErrorCode:
+      type: string
+      pattern: "^(BKP|SYNC|NET|DISK|UPD|AUTH)-\\d{3}$"
+      example: SYNC-101
+    Health:
+      type: object
+      required:
+        - ok
+        - version
+        - time
+      properties:
+        ok:
+          type: boolean
+        version:
+          type: string
+          example: "1.3.0"
+        time:
+          type: string
+          format: date-time
+    Info:
+      type: object
+      required:
+        - port
+        - lan_hostname
+        - lan
+      properties:
+        port:
+          type: integer
+        https_port:
+          type:
+            - integer
+            - "null"
+        lan_hostname:
+          type: string
+          enum:
+            - ""
+            - rosamaria.local
+            - rosamaria.home.arpa
+        phone_url:
+          type:
+            - string
+            - "null"
+          description: Endereço do app no celular (nome escolhido ou IP)
+        cert_url:
+          type:
+            - string
+            - "null"
+        lan:
+          type: array
+          items:
+            type: object
+            properties:
+              ip:
+                type: string
+              app_url:
+                type: string
+              cert_url:
+                type:
+                  - string
+                  - "null"
+    SystemStatus:
+      type: object
+      required:
+        - version
+        - schema_version
+        - disk_free_bytes
+        - disk_low
+        - lan_hostname
+        - mdns_active
+        - devices
+      properties:
+        version:
+          type: string
+        schema_version:
+          type: integer
+        disk_free_bytes:
+          type: integer
+        disk_low:
+          type: boolean
+          description: true abaixo de 1 GB (CA-16.2)
+        lan_hostname:
+          type: string
+        mdns_active:
+          type: boolean
+        mdns_error_code:
+          type:
+            - string
+            - "null"
+        devices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Device"
+    AuthStatus:
+      type: object
+      required:
+        - configured
+        - session_active
+        - locked_until
+      properties:
+        configured:
+          type: boolean
+        session_active:
+          type: boolean
+        locked_until:
+          type:
+            - string
+            - "null"
+          format: date-time
+        retry_after_seconds:
+          type: integer
+        access_code_version:
+          type:
+            - integer
+            - "null"
+    GeneratedCodes:
+      type: object
+      required:
+        - access_code
+        - recovery_code
+      properties:
+        access_code:
+          type: string
+          pattern: "^RM-\\d{6}$"
+          example: RM-482915
+        recovery_code:
+          $ref: "#/components/schemas/RecoveryCode"
+    Device:
+      type: object
+      required:
+        - id
+        - name
+        - created_at
+        - stale
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 30
+          example: Android
+          description: "1 a 30 caracteres, sem espaço no começo/fim (CA-17.5, T-12.25)"
+        created_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        last_sync_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Última sincronização completa (fim do GET /sync/snapshot)
+        stale:
+          type: boolean
+          description: "true = 72 h ou mais sem sincronizar (CA-17.4; regra em shared/domain/device-staleness.js)"
+        revoked_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+    Snapshot:
+      type: object
+      required:
+        - server_time
+        - access_code_version
+        - sync_format_min
+        - sync_format_max
+        - from
+        - to
+        - capacity
+        - students
+        - measurement_types
+        - days
+      properties:
+        server_time:
+          type: string
+          format: date-time
+        app_version:
+          type: string
+        access_code_version:
+          type: integer
+        sync_format_min:
+          type: integer
+        sync_format_max:
+          type: integer
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        capacity:
+          type: integer
+        students:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - name
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+          description: Só ativos, só nome (para a agenda e a avaliação offline)
+        measurement_types:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - name
+              - unit
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+              unit:
+                type: string
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/Day"
+    Day:
+      type: object
+      required:
+        - date
+        - capacity
+        - slots
+      properties:
+        date:
+          type: string
+          format: date
+        capacity:
+          type: integer
+        slots:
+          type: array
+          items:
+            type: object
+            required:
+              - start_time
+              - end_time
+              - occupancy
+              - capacity
+              - appointments
+            properties:
+              start_time:
+                type: string
+                pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+                example: "07:30"
+              end_time:
+                type: string
+                pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+                example: "07:30"
+              duration_min:
+                type: integer
+              occupancy:
+                type: integer
+              capacity:
+                type: integer
+              appointments:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AppointmentView"
+    AppointmentView:
+      type: object
+      required:
+        - id
+        - student_id
+        - student_name
+        - date
+        - start_time
+        - end_time
+        - kind
+        - attendance
+        - version
+        - has_open_conflict
+        - blocks
+      properties:
+        id:
+          type: integer
+        student_id:
+          type: integer
+        student_name:
+          type: string
+        date:
+          type: string
+          format: date
+        start_time:
+          type: string
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+          example: "07:30"
+        end_time:
+          type: string
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+          example: "07:30"
+        duration_min:
+          type: integer
+        kind:
+          type: string
+          enum:
+            - regular
+            - remarcacao
+        attendance:
+          type: string
+          enum:
+            - pendente
+            - presente
+            - falta
+        version:
+          type: integer
+          minimum: 1
+          description: "Vai como base_version em attendance.set (ADR-0002 §5)"
+        attendance_changed_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        origin_appointment_id:
+          type:
+            - integer
+            - "null"
+        rescheduled_id:
+          type:
+            - integer
+            - "null"
+        has_open_conflict:
+          type: boolean
+          description: "Selo \"conflito\" (CA-12.1)"
+        blocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/BlockProgress"
+        legacy_executions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Loose"
+          description: Histórico antigo de treino inteiro (somente leitura)
+    BlockProgress:
+      type: object
+      required:
+        - id
+        - name
+        - done_count
+        - total_count
+        - completed
+        - items
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        notes:
+          type: string
+        done_count:
+          type: integer
+        total_count:
+          type: integer
+        completed:
+          type: boolean
+          description: "RN-12: todos os exercícios marcados"
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - position
+              - exercise_id
+              - exercise_name
+              - mark
+            properties:
+              position:
+                type: integer
+                minimum: 0
+              exercise_id:
+                type: integer
+              exercise_name:
+                type: string
+              category:
+                type: string
+              photo:
+                type:
+                  - string
+                  - "null"
+              sets:
+                type:
+                  - integer
+                  - "null"
+              reps:
+                type: string
+              load:
+                type: string
+              rest:
+                type: string
+              notes:
+                type: string
+              mark:
+                oneOf:
+                  - type: "null"
+                  - $ref: "#/components/schemas/ExerciseMark"
+    ExerciseMark:
+      type: object
+      required:
+        - uid
+        - done_at
+        - origin
+        - snapshot
+      properties:
+        uid:
+          type: string
+          format: uuid
+        done_at:
+          type: string
+          format: date-time
+        origin:
+          type: string
+        snapshot:
+          $ref: "#/components/schemas/ExerciseSnapshot"
+    ExerciseSnapshot:
+      type: object
+      required:
+        - block_id
+        - block_name
+        - position
+        - exercise_id
+        - exercise_name
+        - sets
+        - reps
+      properties:
+        block_id:
+          type: integer
+        block_name:
+          type: string
+        position:
+          type: integer
+        exercise_id:
+          type: integer
+        exercise_name:
+          type: string
+        category:
+          type: string
+        sets:
+          type:
+            - integer
+            - "null"
+        reps:
+          type: string
+        load:
+          type: string
+        rest:
+          type: string
+        notes:
+          type: string
+    AssessmentInput:
+      type: object
+      required:
+        - date
+        - values
+      properties:
+        date:
+          type: string
+          format: date
+        notes:
+          type: string
+        values:
+          type: object
+          additionalProperties:
+            type:
+              - number
+              - string
+          description: "chave = id do tipo de medida"
+    SyncOp:
+      description: "Operação da fila do celular, formato 1 (ADR-0002 §2). created_at = relógio do celular."
+      oneOf:
+        - $ref: "#/components/schemas/OpAttendanceSet"
+        - $ref: "#/components/schemas/OpExerciseMarkSet"
+        - $ref: "#/components/schemas/OpExerciseMarkUndo"
+        - $ref: "#/components/schemas/OpAssessmentCreate"
+      discriminator:
+        propertyName: kind
+        mapping:
+          attendance.set: "#/components/schemas/OpAttendanceSet"
+          exercise_mark.set: "#/components/schemas/OpExerciseMarkSet"
+          exercise_mark.undo: "#/components/schemas/OpExerciseMarkUndo"
+          assessment.create: "#/components/schemas/OpAssessmentCreate"
+    OpBase:
+      type: object
+      required:
+        - op_uid
+        - format
+        - kind
+        - created_at
+      properties:
+        op_uid:
+          type: string
+          format: uuid
+        format:
+          type: integer
+          minimum: 1
+        kind:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    OpAttendanceSet:
+      allOf:
+        - $ref: "#/components/schemas/OpBase"
+        - type: object
+          required:
+            - base_version
+            - payload
+          properties:
+            kind:
+              const: attendance.set
+            base_version:
+              type: integer
+              minimum: 1
+            payload:
+              type: object
+              required:
+                - appointment_id
+                - status
+              properties:
+                appointment_id:
+                  type: integer
+                status:
+                  type: string
+                  enum:
+                    - pendente
+                    - presente
+                    - falta
+      x-requirement: RF-11, CA-11.2, RN-01
+    OpExerciseMarkSet:
+      allOf:
+        - $ref: "#/components/schemas/OpBase"
+        - type: object
+          required:
+            - payload
+          properties:
+            kind:
+              const: exercise_mark.set
+            payload:
+              type: object
+              required:
+                - mark_uid
+                - appointment_id
+                - block_id
+                - position
+                - exercise_id
+                - snapshot
+              properties:
+                mark_uid:
+                  type: string
+                  format: uuid
+                appointment_id:
+                  type: integer
+                block_id:
+                  type: integer
+                position:
+                  type: integer
+                  minimum: 0
+                exercise_id:
+                  type: integer
+                snapshot:
+                  $ref: "#/components/schemas/ExerciseSnapshot"
+      x-requirement: RF-19, CA-19.3, CA-19.5
+    OpExerciseMarkUndo:
+      allOf:
+        - $ref: "#/components/schemas/OpBase"
+        - type: object
+          required:
+            - payload
+          properties:
+            kind:
+              const: exercise_mark.undo
+            payload:
+              type: object
+              required:
+                - mark_uid
+              properties:
+                mark_uid:
+                  type: string
+                  format: uuid
+      x-requirement: RF-19, RN-E5
+    OpAssessmentCreate:
+      allOf:
+        - $ref: "#/components/schemas/OpBase"
+        - type: object
+          required:
+            - payload
+          properties:
+            kind:
+              const: assessment.create
+            payload:
+              allOf:
+                - type: object
+                  required:
+                    - assessment_uid
+                    - student_id
+                  properties:
+                    assessment_uid:
+                      type: string
+                      format: uuid
+                    student_id:
+                      type: integer
+                - $ref: "#/components/schemas/AssessmentInput"
+      x-requirement: CA-11.7, RN-02
+    PushResult:
+      type: object
+      required:
+        - server_time
+        - access_code_version
+        - results
+      properties:
+        server_time:
+          type: string
+          format: date-time
+        access_code_version:
+          type: integer
+          description: "Mudou? O celular pede o código novo uma vez (CA-13.8)"
+        results:
+          type: array
+          items:
+            type: object
+            required:
+              - op_uid
+              - result
+              - duplicate
+            properties:
+              op_uid:
+                type: string
+                format: uuid
+              result:
+                type: string
+                enum:
+                  - applied
+                  - conflict
+                  - rejected
+                description: "Sempre final: o celular tira da fila"
+              duplicate:
+                type: boolean
+                description: "true = já tinha recebido esse op_uid (RNF-05)"
+              target_type:
+                type:
+                  - string
+                  - "null"
+                enum:
+                  - appointment
+                  - exercise_mark
+                  - assessment
+                  - null
+              target_id:
+                type:
+                  - string
+                  - "null"
+              version:
+                type:
+                  - integer
+                  - "null"
+                description: Versão do atendimento depois da operação (o celular atualiza a cópia)
+              conflict_id:
+                type:
+                  - integer
+                  - "null"
+              error_code:
+                oneOf:
+                  - type: "null"
+                  - type: string
+                    pattern: "^(BKP|SYNC|NET|DISK|UPD|AUTH)-\\d{3}$"
+                    example: SYNC-101
+              message:
+                type:
+                  - string
+                  - "null"
+    Conflict:
+      type: object
+      required:
+        - id
+        - kind
+        - rule
+        - entity_type
+        - entity_id
+        - field
+        - winner
+        - server
+        - device
+        - can_swap
+        - status
+      properties:
+        id:
+          type: integer
+        kind:
+          type: string
+          enum:
+            - both_changed
+            - rejected
+        rule:
+          type: string
+          enum:
+            - latest_wins
+            - absence_rescheduled
+            - rule_violation
+            - target_missing
+        entity_type:
+          type: string
+          enum:
+            - appointment
+            - exercise_mark
+            - assessment
+        entity_id:
+          type: string
+        field:
+          type: string
+        student_name:
+          type:
+            - string
+            - "null"
+        appointment_date:
+          type:
+            - string
+            - "null"
+          format: date
+        appointment_time:
+          type:
+            - string
+            - "null"
+        winner:
+          type:
+            - string
+            - "null"
+          enum:
+            - server
+            - device
+            - null
+        server:
+          type: object
+          required:
+            - value
+          properties:
+            value:
+              type:
+                - string
+                - "null"
+            changed_at:
+              type:
+                - string
+                - "null"
+              format: date-time
+            changed_by:
+              type:
+                - string
+                - "null"
+            where:
+              type: string
+              example: Computador
+        device:
+          type: object
+          required:
+            - value
+            - changed_at
+            - received_at
+          properties:
+            value:
+              type:
+                - string
+                - "null"
+            changed_at:
+              type: string
+              format: date-time
+            device_id:
+              type: string
+              format: uuid
+            device_name:
+              type: string
+            received_at:
+              type: string
+              format: date-time
+            where:
+              type: string
+              example: Celular
+        error_code:
+          oneOf:
+            - type: "null"
+            - type: string
+              pattern: "^(BKP|SYNC|NET|DISK|UPD|AUTH)-\\d{3}$"
+              example: SYNC-101
+        can_swap:
+          type: boolean
+          description: "false quando a regra não deixa trocar (ex.: RN-E3)"
+        status:
+          type: string
+          enum:
+            - open
+            - resolved
+        resolution:
+          type:
+            - string
+            - "null"
+          enum:
+            - kept
+            - swapped
+            - null
+        resolved_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+    Notification:
+      type: object
+      required:
+        - id
+        - kind
+        - ref_type
+        - ref_id
+        - title
+        - requires_action
+        - target_route
+        - created_at
+      properties:
+        id:
+          type: integer
+        kind:
+          type: string
+          enum:
+            - backup_failed
+            - conflict
+            - disk_low
+            - update
+            - absence
+            - device_stale
+          description: "device_stale = celular 72 h sem sincronizar (CA-17.4): ref_type=device, ref_id=UUID do celular, requires_action=true, target_route=/configuracoes/celular?celular={id}"
+        ref_type:
+          type: string
+          description: "Texto; vazio quando não há alvo"
+        ref_id:
+          type: string
+          description: "Texto: número ou versão (ex.: 1.4.0)"
+        title:
+          type: string
+        body:
+          type: string
+        error_code:
+          oneOf:
+            - type: "null"
+            - type: string
+              pattern: "^(BKP|SYNC|NET|DISK|UPD|AUTH)-\\d{3}$"
+              example: SYNC-101
+        requires_action:
+          type: boolean
+          description: "true = só some quando o assunto é resolvido (CA-17.3)"
+        target_route:
+          type: string
+          description: "Tela que resolve o assunto (ex.: /conflitos/12, /remarcar/345, /configuracoes/celular?celular={id})"
+          example: "/remarcar/345"
+        created_at:
+          type: string
+          format: date-time
+        read_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        resolved_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        dismissed_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+    BackupStatus:
+      type: object
+      required:
+        - backup_email
+        - backup_time
+        - app_password_configured
+        - last_success_at
+        - alert
+      properties:
+        backup_email:
+          type: string
+        backup_time:
+          type: string
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+          example: "07:30"
+        app_password_configured:
+          type: boolean
+        last_success_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        last_run:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/BackupRun"
+        alert:
+          oneOf:
+            - type: "null"
+            - type: object
+              required:
+                - message
+                - error_code
+              properties:
+                message:
+                  type: string
+                error_code:
+                  type: string
+                  pattern: "^(BKP|SYNC|NET|DISK|UPD|AUTH)-\\d{3}$"
+                  example: SYNC-101
+          description: "RN-08: presente desde a 1ª falha até um backup ok"
+    BackupRun:
+      type: object
+      required:
+        - id
+        - started_at
+        - status
+        - trigger
+      properties:
+        id:
+          type: integer
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        status:
+          type: string
+          enum:
+            - running
+            - ok
+            - failed
+        trigger:
+          type: string
+          enum:
+            - schedule
+            - catch_up
+            - manual
+        error_code:
+          oneOf:
+            - type: "null"
+            - type: string
+              pattern: "^(BKP|SYNC|NET|DISK|UPD|AUTH)-\\d{3}$"
+              example: SYNC-101
+        size_bytes:
+          type:
+            - integer
+            - "null"
+    RescheduleSuggestions:
+      type: object
+      required:
+        - appointment_id
+        - suggestions
+        - days
+      properties:
+        appointment_id:
+          type: integer
+        suggestions:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required:
+              - date
+              - start_time
+              - duration_min
+              - occupancy
+              - capacity
+              - reason
+            properties:
+              date:
+                type: string
+                format: date
+              start_time:
+                type: string
+                pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+                example: "07:30"
+              duration_min:
+                type: integer
+              occupancy:
+                type: integer
+              capacity:
+                type: integer
+              reason:
+                type: string
+                enum:
+                  - same_regular_time
+                  - nearest_time
+        days:
+          type: array
+          items:
+            type: object
+            required:
+              - date
+              - slots
+            properties:
+              date:
+                type: string
+                format: date
+              slots:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - start_time
+                    - occupancy
+                    - capacity
+                    - status
+                  properties:
+                    start_time:
+                      type: string
+                      pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      example: "07:30"
+                    end_time:
+                      type: string
+                      pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      example: "07:30"
+                    occupancy:
+                      type: integer
+                    capacity:
+                      type: integer
+                    status:
+                      type: string
+                      enum:
+                        - full
+                        - free
+                      description: "Cor + texto/ícone na tela (CA-18.4)"
+    Dashboard:
+      allOf:
+        - $ref: "#/components/schemas/Loose"
+        - type: object
+          required:
+            - conflicts_open
+            - notifications_unread
+            - backup_alert
+            - disk_low
+          properties:
+            conflicts_open:
+              type: integer
+              description: CA-12.3
+            notifications_unread:
+              type: integer
+              description: CA-17.2
+            backup_alert:
+              oneOf:
+                - type: "null"
+                - type: object
+                  required:
+                    - message
+                    - error_code
+                  properties:
+                    message:
+                      type: string
+                    error_code:
+                      type: string
+                      pattern: "^(BKP|SYNC|NET|DISK|UPD|AUTH)-\\d{3}$"
+                      example: SYNC-101
+              description: CA-14.4
+            disk_low:
+              type: boolean
+              description: CA-16.2

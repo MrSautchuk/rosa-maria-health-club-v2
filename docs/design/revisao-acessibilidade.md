@@ -1,0 +1,121 @@
+# Revisão de acessibilidade — WCAG 2.2 AA (rodada 2, 29/11/2026)
+
+Escopo: telas novas e alteradas desta rodada (W01–W17 em `wireframes/telas-rodada-2.md`), no
+celular (360 px, Android/Chrome e iPhone/Safari) e no computador (1366 px, Chrome/Edge). Requisitos:
+RNF-13 (WCAG 2.2 AA), RNF-03 (animações desligadas, zoom 200%, alto contraste), RNF-14 (português,
+código de erro visível). Base: `prototipo/index.html` + skill `accessibility-compliance-accessibility-audit`.
+
+**Como foi verificado:** contraste calculado pela fórmula do WCAG (script local) para todo par de cor
+novo; capturas do protótipo a 360 px (dentro de moldura de 360 px reais) e 1366 px, sem rolagem
+horizontal; leitura do HTML para nomes, papéis e estados; checagem manual da ordem de foco no código.
+**Não feito ainda:** teste com leitor de tela real (TalkBack/VoiceOver/NVDA) e axe — fica para o QA
+na tela implementada (etapa 4).
+
+## Resultado por critério
+
+| Critério | Resultado | Evidência / requisito para o front |
+| --- | --- | --- |
+| 1.1.1 Conteúdo não textual | passa | Ícones com `aria-hidden` sempre ao lado de texto; sino com nome "Avisos, 3 não lidos"; "aguardando envio" tem texto visível |
+| 1.3.1 Informações e relações | passa | Exercícios em `fieldset` + `legend` com o nome do treino; campos com `label`; conflito com `dl` (Onde/Quando); seções com títulos; abas com `role="tablist"` |
+| 1.3.5 Propósito do campo | passa | Código: `autocomplete="current-password"` + campo `username` oculto; e-mail do backup `autocomplete="off"` (não é o e-mail da Rosa) |
+| 1.4.1 Uso de cor | passa | Vaga/Lotado = ícone ✓/✕ + palavra + número; conectado/sem computador = ícones diferentes + texto; feito = caixa marcada + risco + "feito" para o leitor; não lido = "Novo" + negrito |
+| 1.4.3 Contraste (texto) | passa | Tabela abaixo: menor par novo 5,26:1 |
+| 1.4.4 Redimensionar texto / 1.4.10 Reflow | passa | Unidades rem; conflito, sugestões e agenda empilham abaixo de 720 px (= 1366 px com zoom 200%); a 360 px nenhuma rolagem horizontal |
+| 1.4.11 Contraste não textual | passa (corrigido) | Borda da caixa era `line-strong` 1,71:1 → **`text-muted` 2 px, 7,04:1**; borda dos campos `text-muted` 7,04:1; horário com vaga/lotado com borda `success`/`danger` (5,35 / 5,64:1 sobre o fundo suave); anel de foco 6,2:1 |
+| 1.4.12 Espaçamento de texto | passa | Só `min-height`, nenhuma altura fixa em texto; selos com `white-space: nowrap` curtos |
+| 1.4.13 Conteúdo em foco/hover | passa | Nenhuma explicação depende de tooltip: motivo de botão desabilitado aparece visível abaixo dele |
+| 2.1.1 Teclado | passa | Só controles nativos (`button`, `input type=checkbox`, `dialog`); Espaço marca exercício; Enter abre |
+| 2.1.2 Sem armadilha | passa | Diálogos nativos fecham com Esc (exceto W16, que fecha com "Continuar usando" ou ao travar) |
+| 2.2.1 Tempo ajustável | passa (corrigido) | Bloqueio por inatividade (RN-11) ganhou aviso **antes**: W16 com 60 s no computador e 30 s no celular e "Continuar usando" (≥ 20 s pedidos pelo critério). O rascunho é guardado e volta após desbloquear. Espera de RN-04 é segurança, não prazo para concluir tarefa |
+| 2.2.2 Pausar, parar, ocultar | passa | Contagem da espera é essencial (diz quando tentar). Recomendação: mostrar também a hora fixa ("às 08:42") |
+| 2.3.1 Três flashes | passa | Sem piscadas; spinner gira sem flash |
+| 2.4.3 Ordem do foco | passa | Ordem do DOM = ordem visual; ao concluir conflito/remarcação o foco vai para o botão da tela final; diálogo devolve o foco a quem abriu |
+| 2.4.6 Títulos e rótulos | passa | Títulos de letreiro descrevem a tela ("Marcação para conferir", "Ana Souza faltou, remarcar?") |
+| 2.4.7 Foco visível | passa | `--focus` (anel dourado-tinta 6,2:1) no claro; `--focus-dark` (9,3:1) no preto; foco da caixa aparece na caixa visual |
+| **2.4.11 Foco não encoberto (2.2)** | passa com requisito | Cabeçalho preto fixo do celular e rodapé fixo "Salvar avaliação" podem cobrir o campo focado. **Front:** `scroll-padding-top` = altura do cabeçalho e `scroll-padding-bottom` = altura do rodapé fixo |
+| 2.5.3 Rótulo no nome | passa (corrigido) | Nome acessível do horário começa pelo texto visível: "07:30 Lotado, 4 de 4 ocupados, Seg 30/11" |
+| **2.5.7 Movimento de arrastar (2.2)** | passa | Restaurar: "Arraste o arquivo" tem o botão "Escolher arquivo"; o deslizar entre horários já tinha setas |
+| **2.5.8 Tamanho do alvo (2.2)** | passa | Todos os alvos ≥ 44 px (caixa de exercício: linha inteira ≥ 64 px; CA-19.6 pede 24 px); links "Trocar", "Esqueci o código" com 44 px de altura |
+| 3.1.1 Idioma | passa | `lang="pt-BR"` |
+| **3.2.6 Ajuda consistente (2.2)** | passa | Toda falha de ambiente termina igual: o que fazer + "avise o Allan" + "Cód. de erro XXX-000" no mesmo lugar |
+| 3.3.1 / 3.3.3 Erro e sugestão | passa | Mensagens junto ao campo com `aria-describedby` e `aria-invalid`; dizem como corrigir (ex.: "Use só números, com vírgula se precisar. Ex.: 64,5") |
+| 3.3.4 Prevenção de erro | passa | Restaurar (substitui dados) tem passo de confirmação; desconectar celular e dispensar falta pedem confirmação; lotado pede confirmação |
+| **3.3.7 Entrada redundante (2.2)** | passa | Nada é pedido duas vezes no mesmo fluxo; o código novo no celular é pedido uma vez só |
+| **3.3.8 Autenticação acessível (2.2)** | passa com requisito | Código de acesso é teste de memória: permitido porque **colar e gerenciador de senhas funcionam** e há "Mostrar". **Front:** um único campo (não 6 caixinhas), sem bloquear colar, `autocomplete="current-password"`, campo `username` oculto. No celular a digital é a alternativa. Código de recuperação: aceita colar, sem distinção de maiúsculas |
+| 4.1.2 Nome, papel, valor | passa | Presente/Falta com `aria-pressed`; indicador de conexão com `aria-expanded`; botão indisponível com `aria-disabled` + `aria-describedby` (continua focável e lê o motivo); abas com `aria-selected` (**front:** setas ← → entre abas) |
+| 4.1.3 Mensagens de status | passa (corrigido) | Região `aria-live="polite"` para avisos curtos, resultado do teste de backup e "Supino reto feito. 2 de 4 exercícios." A contagem da espera **era anunciada a cada segundo** → agora só no início ("Tente de novo em 30 segundos") e no fim ("Pode tentar de novo") |
+
+## RNF-03 — preferências do sistema
+
+| Item | Resultado | Evidência |
+| --- | --- | --- |
+| Animações desligadas | passa | `prefers-reduced-motion: reduce` desliga transições e o giro do spinner; nada aparece só por animação |
+| Zoom 200% e fonte grande | passa | Reflow acima; botões com `min-height` e quebra de linha |
+| Alto contraste do Windows | passa | `forced-colors: active`: bordas em `CanvasText`, foco em `Highlight`, caixa marcada em `Highlight` |
+| Modo escuro | n.a. | O sistema não tem tema escuro; mantém as próprias cores (já com cabeçalho preto) |
+
+## Contraste dos pares novos (calculado)
+
+| Par (texto/elemento → fundo) | Razão | Uso |
+| --- | --- | --- |
+| `text-muted` #5F584B → `surface-sunken` #F2EDE3 | 6,03:1 | Exercício feito (riscado + esmaecido), "aguardando envio" — CA-19.2 pede ≥ 4,5:1 |
+| `text-muted` → branco | 7,04:1 | Token de prescrição, borda da caixa, borda dos campos |
+| `success` #2E6B4E → `success-soft` #E4EFE7 | 5,35:1 | "Vaga", "Treino realizado" |
+| `danger` #B22317 → `danger-soft` #FAE8E5 | 5,64:1 | "Lotado", "Falta · remarcada" |
+| branco → `danger` | 6,68:1 | Faixa "Alerta, estamos enfrentando problemas…" |
+| `warning` #85590B → `warning-soft` #FBF1DB | 5,45:1 | "Não estou achando o computador", "Anote agora" |
+| `info` #2C5A85 → `info-soft` #E3EDF5 | 6,09:1 | Ícone de falta a remarcar |
+| `gold-ink` #7B5C1E → `gold-soft` #F4ECDA | 5,26:1 | Rótulos dourados sobre fundo dourado claro |
+| `gold-on-dark` #D6B36C → `graphite` #26231E | 7,84:1 | "Sem o computador" no cabeçalho |
+| `text-on-dark-muted` #B7AC99 → `graphite` | 6,99:1 | "Mostrar", prefixo `RM-` no escuro |
+| `gold` #B8924A → `ink` (não textual) | 6,40:1 | Contador do sino |
+| `gold-ink` foco → `surface-sunken` | 5,31:1 | Anel de foco sobre linhas feitas |
+
+## Requisitos de acessibilidade para o front (resumo)
+
+1. Caixa de exercício: `input type="checkbox"` nativo dentro do `label` da linha inteira; borda
+   `text-muted` 2 px; feito = `line-through` (2 px no nome, 1 px no token) + `text-muted`, **sem opacidade**.
+2. Anunciar "{nome} feito. X de Y exercícios." numa região `aria-live` única do app.
+3. Aviso antes de travar (W16) com 60 s/30 s e rascunho preservado.
+4. Campo de código único, colar liberado, gerenciador de senhas, "Mostrar".
+5. Contagem da espera: visual a cada segundo, leitor de tela só início e fim.
+6. `scroll-padding` para cabeçalho e rodapé fixos.
+7. Botão indisponível = `aria-disabled` + motivo visível ligado por `aria-describedby` (não `disabled`, que tira do Tab).
+8. Nenhuma informação só por cor; nenhum aviso só em tooltip.
+
+## Resumo
+
+| Resultado | Quantidade |
+| --- | --- |
+| Passa | 32 (29 critérios + 3 itens do RNF-03; 4 depois de corrigidos; 2 com requisito para o front) |
+| Falha | 0 |
+| Não se aplica | 1 (modo escuro) |
+
+**Nenhuma tela reprovada.** O QA repete na tela implementada com axe, teclado e leitor de tela real.
+
+---
+
+## Ajustes da aprovação 3 (29/11/2026)
+
+Telas alteradas: W02 (Copiar), W04/W05/W16 (travar na hora no celular), W06 (novo wireframe),
+W07b/W07c (3 dias), W12b (Trocar senha protegido), W13 (Celular e renomear). Verificado no protótipo
+com o script de auditoria (contraste, nome acessível, alvo ≥ 24 px): **sem falhas** nas partes novas.
+
+| Critério | Resultado | Evidência / requisito para o front |
+| --- | --- | --- |
+| 1.4.1 Uso de cor | passa | "Copiado ✓": verde + ícone + palavra; "Não envia há 3 dias": ícone + texto + fundo de aviso |
+| 1.4.3 Contraste | passa | `success` sobre `success-soft` 5,35:1 (Copiado); `warning` sobre `warning-soft` 5,45:1 (3 dias); nada de cor nova |
+| 1.4.11 Contraste não textual | passa | Borda do botão Copiar copiado em `success` (5,35:1 sobre o fundo suave); campo inválido com borda `danger` |
+| 2.1.1 Teclado | passa | Copiar, Trocar e Renomear são `button`; abas com ← → Home End (feito no protótipo) |
+| 2.2.1 Tempo ajustável | passa | Aviso de 30 s/60 s mantido para a falta de uso. Travar ao bloquear a tela ou sair do app não é limite de tempo (é ação da própria Rosa) e o que estava marcado é guardado |
+| 2.4.3 Ordem do foco | passa | Diálogos de senha e renomear focam o campo ao abrir; ao fechar com sucesso o foco vai para "Enviar backup de teste" / "Renomear" |
+| 2.5.3 Rótulo no nome | passa | "Copiar código de acesso" / "Copiar código de recuperação" / "Renomear {nome}" começam pelo texto visível |
+| 2.5.8 Tamanho do alvo | passa | Copiar e Renomear com 44 px de altura |
+| 3.3.1 / 3.3.3 Erro e sugestão | passa | Código de recuperação, senha nova e nome com erro junto ao campo (`aria-invalid` + `aria-describedby`) |
+| 3.3.7 Entrada redundante | passa | Código de recuperação pedido uma vez por troca de senha |
+| 3.3.8 Autenticação acessível | passa com requisito | Campo do código de recuperação e da senha aceitam colar; senha com "Mostrar"; `autocomplete="new-password"` + campo `username` oculto com o e-mail do backup. Copiar o código (W02) ajuda a guardar no gerenciador de senhas |
+| 4.1.2 Nome, papel, valor | passa | Abas com `aria-selected`/`aria-controls`/`tabpanel`; "Trocar" com `aria-haspopup="dialog"` |
+| 4.1.3 Mensagens de status | passa | "Código copiado.", "Nome do celular salvo.", "Senha do e-mail trocada…" pela região `aria-live` única; o texto do botão muda, mas o nome acessível começa igual (sem anúncio duplicado) |
+
+**Resumo dos ajustes:** 13 passa, 0 falha. Total da rodada 2: **45 passa, 0 falha, 1 n.a.**
+Requisitos novos para o front estão em `pacote-front.md` §8.

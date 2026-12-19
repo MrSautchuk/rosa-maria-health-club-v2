@@ -1,0 +1,26 @@
+# VPS: docker compose -f deploy/docker-compose.yml up -d --build
+# Troque "treinos.seudominio.com.br" no Caddyfile pelo domínio real (DNS apontando para a VPS).
+services:
+  app:
+    build: ..
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      HTTPS_PORT: 0
+      DATA_DIR: /data
+    volumes:
+      - dados:/data
+  caddy:
+    image: caddy:2.8
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - app
+volumes:
+  dados:
+  caddy_data:

@@ -1,0 +1,5 @@
+# Caddy obtém e renova o certificado HTTPS (Let's Encrypt) automaticamente.
+treinos.seudominio.com.br {
+	encode gzip
+	reverse_proxy app:3000
+}

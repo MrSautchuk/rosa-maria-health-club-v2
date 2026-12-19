@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo — telas novas · Rosa Maria Health Club</title>
+<!-- Fontes e tokens do próprio projeto (sem internet). -->
+<link rel="stylesheet" href="../../../node_modules/@fontsource-variable/montserrat/index.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource-variable/manrope/index.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/cormorant-garamond/500.css">
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<link rel="stylesheet" href="prototipo.css">
+</head>
+<body>
+<a class="skip" href="#palco">Pular para a tela</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-mon-ok" viewBox="0 0 24 24"><path d="m9 10 2 2 4-4"/><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M12 17v4"/><path d="M8 21h8"/></symbol>
+    <symbol id="i-mon-off" viewBox="0 0 24 24"><path d="M17 17H4a2 2 0 0 1-2-2V5c0-1.5 1-2 1-2"/><path d="M22 15V5a2 2 0 0 0-2-2H9"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="m2 2 20 20"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-finger" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+  </defs>
+</svg>
+
+<header class="proto-head">
+  <p class="proto-eyebrow">Protótipo de aprovação 3 · rodada 2 · 29/11/2026</p>
+  <h1>Telas novas — Rosa Maria Health Club</h1>
+  <p class="proto-note">Dados fictícios. Os botões de cor cinza-clara em "Simular" não fazem parte do sistema: só ajudam a mostrar os estados. Código de acesso da demonstração: <strong>RM-482915</strong>.</p>
+</header>
+
+<div class="proto-layout">
+  <nav class="proto-nav" aria-label="Telas do protótipo">
+    <h2>Celular</h2>
+    <ul>
+      <li><a href="#cel-travado">1. Abrir: digital ou código</a></li>
+      <li><a href="#cel-atendimento">2. Atendimento por exercício</a></li>
+      <li><a href="#cel-avisos">3. Avisos do celular</a></li>
+      <li><a href="#cel-avaliacao">4. Lançar avaliação</a></li>
+    </ul>
+    <h2>Computador</h2>
+    <ul>
+      <li><a href="#pc-inicio">5. Primeira configuração</a></li>
+      <li><a href="#pc-travado">6. Sistema travado</a></li>
+      <li><a href="#pc-avisos">7. Central de avisos</a></li>
+      <li><a href="#pc-conflito">8. Marcação para conferir</a></li>
+      <li><a href="#pc-remarcar">9. Faltou, remarcar?</a></li>
+      <li><a href="#pc-backup">10. Configurações · backup e celular</a></li>
+    </ul>
+  </nav>
+
+  <main id="palco" tabindex="-1">
+
+  <!-- ================= CELULAR 1: travado ================= -->
+  <section class="screen" id="cel-travado" aria-labelledby="t-cel-travado" hidden>
+    <h2 class="proto-title" id="t-cel-travado">Celular · abrir com digital ou código (W04, W05)</h2>
+    <div class="sim" role="group" aria-label="Simular">
+      <span>Simular:</span>
+      <button type="button" class="sim-btn" data-act="cel-lock-reset">Voltar ao início</button>
+      <button type="button" class="sim-btn" data-act="cel-ip">Endereço por IP (sem digital)</button>
+    </div>
+    <div class="phone">
+      <div class="m-lock">
+        <div class="lock-brand"><span class="monogram mono-lg" aria-hidden="true">R</span><span class="brand-name">ROSA MARIA</span></div>
+        <div class="lock-body" id="cel-lock-finger">
+          <span class="finger-plate" aria-hidden="true"><svg class="ic"><use href="#i-finger"/></svg></span>
+          <h3 class="h-sign">Toque no leitor de digital</h3>
+          <p class="muted on-dark small" id="cel-idle-note" hidden>Travou sozinho por segurança depois de 5 minutos sem uso.</p>
+          <p class="muted">O leitor do celular já abriu.</p>
+          <div class="stack-btn">
+            <button type="button" class="btn btn-primary btn-lg btn-block" data-act="cel-finger-ok"><svg class="ic"><use href="#i-finger"/></svg>Usar a digital</button>
+            <button type="button" class="btn btn-on-dark btn-lg btn-block" data-act="cel-use-code">Usar o código</button>
+          </div>
+        </div>
+        <form class="lock-body code-form" id="cel-lock-code" hidden novalidate data-ctx="cel">
+          <h3 class="h-sign">Código de acesso</h3>
+          <p class="muted on-dark" id="cel-ip-note" hidden>Neste endereço o celular só abre com o código de acesso.</p>
+          <input type="text" name="username" autocomplete="username" value="rosa" hidden>
+          <label class="field-label on-dark" for="cel-code">Código de acesso</label>
+          <div class="code-field dark">
+            <span class="prefix" aria-hidden="true">RM-</span>
+            <input id="cel-code" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" aria-describedby="cel-code-msg">
+            <button type="button" class="show-btn" data-show="cel-code" aria-pressed="false"><svg class="ic"><use href="#i-eye"/></svg><span>Mostrar</span></button>
+          </div>
+          <p class="field-msg on-dark" id="cel-code-msg" aria-live="polite">Os 6 números depois de RM-</p>
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Abrir</button>
+          <button type="button" class="link on-dark" data-act="cel-use-finger" id="cel-back-finger">Usar a digital</button>
+          <button type="button" class="link on-dark" data-act="cel-forgot">Esqueci o código</button>
+          <p class="muted on-dark small" id="cel-forgot-msg" hidden>Para criar um código novo, use o computador com o código de recuperação, que fica com o Allan. Até lá, se tiver a digital cadastrada, ela continua abrindo o celular.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CELULAR 2: atendimento ================= -->
+  <section class="screen" id="cel-atendimento" aria-labelledby="t-cel-at" hidden>
+    <h2 class="proto-title" id="t-cel-at">Celular · atendimento, exercício por exercício (W07, W08)</h2>
+    <div class="sim" role="group" aria-label="Simular">
+      <span>Simular:</span>
+      <button type="button" class="sim-btn" data-act="toggle-online" aria-pressed="false" id="sim-online">Computador saiu do estúdio</button>
+      <button type="button" class="sim-btn" data-act="net-warn">2 min sem achar o computador</button>
+      <button type="button" class="sim-btn" data-act="cel-screen-off">Bloquear a tela do celular</button>
+      <button type="button" class="sim-btn" data-act="cel-idle">4 min 30 s sem toque</button>
+    </div>
+    <div class="phone">
+      <div class="m-head">
+        <div class="m-topbar">
+          <button type="button" class="m-icon-btn" aria-label="Voltar ao horário"><svg class="ic"><use href="#i-back"/></svg></button>
+          <span class="m-sub-title">Ana Souza</span>
+          <a class="m-icon-btn bell" href="#cel-avisos"><svg class="ic"><use href="#i-bell"/></svg><span class="badge num" id="bell-count" hidden>0</span><span class="sr" id="bell-sr">Avisos</span></a>
+        </div>
+        <button type="button" class="conn" id="conn" aria-expanded="false" aria-controls="conn-sheet">
+          <svg class="ic" id="conn-ic"><use href="#i-mon-ok"/></svg>
+          <span id="conn-txt">Conectado ao computador · agora</span>
+        </button>
+      </div>
+      <div class="m-body">
+        <div class="sheet" id="conn-sheet" hidden>
+          <p>Sem o computador, você continua vendo a agenda e os treinos e marcando presença, falta e exercícios. Tudo fica guardado neste celular e vai sozinho para o computador quando ele aparecer no Wi-Fi do estúdio.</p>
+          <p class="num" id="sheet-pending">Nenhuma marcação aguardando envio.</p>
+        </div>
+        <div class="notice notice-warning" id="net-warn" hidden>
+          <svg class="ic"><use href="#i-alert"/></svg>
+          <div>
+            <strong class="up">Não estou achando o computador</strong>
+            <ol class="steps"><li>Confira se o computador está ligado e com o Rosa Maria aberto.</li><li>Confira se o celular está no Wi-Fi do estúdio.</li></ol>
+            <button type="button" class="btn btn-secondary btn-lg" data-act="net-retry"><svg class="ic"><use href="#i-redo"/></svg>Procurar de novo</button>
+            <p class="err-code">Cód. de erro NET-102</p>
+            <p class="small">Você pode continuar marcando normalmente.</p>
+          </div>
+        </div>
+
+        <div class="m-section">
+          <p class="eyebrow">Presença</p>
+          <div class="m-attendance">
+            <button type="button" class="m-toggle present" aria-pressed="true" data-pres="presente"><svg class="ic"><use href="#i-check"/></svg>Presente</button>
+            <button type="button" class="m-toggle absent" aria-pressed="false" data-pres="falta"><svg class="ic"><use href="#i-x"/></svg>Falta</button>
+          </div>
+          <p class="pend-line" id="pres-pend" hidden><svg class="ic"><use href="#i-clock"/></svg>aguardando envio</p>
+        </div>
+
+        <div class="m-section">
+          <p class="eyebrow">Treinos</p>
+          <div class="notice notice-danger" id="absent-lock" hidden><svg class="ic"><use href="#i-lock"/></svg><span>Falta registrada: os exercícios ficam travados. Para marcar, mude para Presente.</span></div>
+          <div class="m-block" id="blk">
+            <div class="m-block-head">
+              <span class="grow"><span class="m-block-name">Treino A — Superiores</span></span>
+              <span class="tag tag-outline num" id="selo">0/4 exercícios</span>
+            </div>
+            <fieldset class="ex-list" id="ex-list">
+              <legend class="sr">Exercícios do Treino A — Superiores</legend>
+              <label class="ex"><input type="checkbox" data-name="Supino reto"><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span class="ex-txt"><span class="ex-name">Supino reto</span><span class="token num">3 × 12 · 24 kg · 60 s</span><span class="sr done-sr"> feito</span><span class="ex-pend" hidden><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>aguardando envio</span></span></label>
+              <label class="ex"><input type="checkbox" data-name="Remada baixa"><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span class="ex-txt"><span class="ex-name">Remada baixa</span><span class="token num">3 × 12 · 30 kg · 60 s</span><span class="sr done-sr"> feito</span><span class="ex-pend" hidden><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>aguardando envio</span></span></label>
+              <label class="ex"><input type="checkbox" data-name="Desenvolvimento"><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span class="ex-txt"><span class="ex-name">Desenvolvimento</span><span class="token num">3 × 10 · 8 kg · 60 s</span><span class="sr done-sr"> feito</span><span class="ex-pend" hidden><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>aguardando envio</span></span></label>
+              <label class="ex"><input type="checkbox" data-name="Tríceps corda"><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span class="ex-txt"><span class="ex-name">Tríceps corda</span><span class="token num">3 × 15 · 15 kg · 45 s</span><span class="sr done-sr"> feito</span><span class="ex-pend" hidden><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>aguardando envio</span></span></label>
+            </fieldset>
+          </div>
+        </div>
+        <div class="m-section">
+          <a class="btn btn-secondary btn-lg btn-block" href="#cel-avaliacao"><svg class="ic"><use href="#i-plus"/></svg>Lançar avaliação</a>
+        </div>
+      </div>
+      <div class="toast-zone" data-toast></div>
+    </div>
+    <dialog class="dialog" id="dlg-idle-cel" aria-labelledby="dlg-idle-cel-h">
+      <div class="dialog-head"><h2 id="dlg-idle-cel-h">Vai travar por segurança</h2></div>
+      <div class="dialog-body"><p>O app trava em <strong class="num" id="idle-cel-left">0:30</strong> por falta de uso. O que você marcou fica guardado.</p></div>
+      <div class="dialog-foot"><button type="button" class="btn btn-primary btn-lg btn-block" data-act="idle-cel-continue" autofocus>Continuar usando</button></div>
+    </dialog>
+  </section>
+
+  <!-- ================= CELULAR 3: avisos ================= -->
+  <section class="screen" id="cel-avisos" aria-labelledby="t-cel-av" hidden>
+    <h2 class="proto-title" id="t-cel-av">Celular · avisos (W07b)</h2>
+    <p class="proto-hint">O número reflete as marcações feitas na tela 2 com o computador fora.</p>
+    <div class="sim" role="group" aria-label="Simular">
+      <span>Simular:</span>
+      <button type="button" class="sim-btn" data-act="stale" aria-pressed="false">3 dias sem enviar ao computador</button>
+    </div>
+    <div class="phone">
+      <div class="m-head">
+        <div class="m-topbar">
+          <a class="m-icon-btn" href="#cel-atendimento" aria-label="Voltar ao atendimento"><svg class="ic"><use href="#i-back"/></svg></a>
+          <span class="m-sub-title">Avisos</span><span style="width:44px"></span>
+        </div>
+      </div>
+      <div class="m-body" id="cel-avisos-body"></div>
+    </div>
+  </section>
+
+  <!-- ================= CELULAR 4: avaliação ================= -->
+  <section class="screen" id="cel-avaliacao" aria-labelledby="t-cel-aval" hidden>
+    <h2 class="proto-title" id="t-cel-aval">Celular · lançar avaliação (W09)</h2>
+    <div class="phone">
+      <div class="m-head">
+        <div class="m-topbar">
+          <a class="m-icon-btn" href="#cel-atendimento" aria-label="Voltar ao atendimento"><svg class="ic"><use href="#i-back"/></svg></a>
+          <span class="m-sub-title">Nova avaliação</span><span style="width:44px"></span>
+        </div>
+        <p class="m-head-sub">Ana Souza</p>
+      </div>
+      <form class="m-body form" id="aval-form" novalidate>
+        <div class="field"><label class="field-label" for="av-data">Data</label><input class="input" id="av-data" type="date" value="2026-11-27"></div>
+        <div class="field"><label class="field-label" for="av-peso">Peso (kg)</label><input class="input num" id="av-peso" inputmode="decimal" autocomplete="off" aria-describedby="av-msg"></div>
+        <div class="field"><label class="field-label" for="av-cint">Cintura (cm)</label><input class="input num" id="av-cint" inputmode="decimal" autocomplete="off"></div>
+        <div class="field"><label class="field-label" for="av-quad">Quadril (cm)</label><input class="input num" id="av-quad" inputmode="decimal" autocomplete="off"></div>
+        <div class="field"><label class="field-label" for="av-obs">Observações <span class="opt">(opcional)</span></label><textarea class="input" id="av-obs" rows="2"></textarea></div>
+        <p class="hint-line"><svg class="ic"><use href="#i-info"/></svg>As avaliações anteriores e a evolução ficam no computador.</p>
+        <p class="field-error" id="av-msg" aria-live="polite"></p>
+        <div class="sticky-foot"><button type="submit" class="btn btn-primary btn-lg btn-block">Salvar avaliação</button></div>
+      </form>
+      <div class="toast-zone" data-toast></div>
+    </div>
+  </section>
+
+  <!-- ================= PC 5: primeira configuração ================= -->
+  <section class="screen" id="pc-inicio" aria-labelledby="t-pc-ini" hidden>
+    <h2 class="proto-title" id="t-pc-ini">Computador · primeira configuração (W01, W02)</h2>
+    <div class="desk">
+      <div class="band"><span class="monogram" aria-hidden="true">R</span><div><p class="band-eyebrow">Primeira configuração</p><p class="band-h" id="ini-h">Vamos deixar o sistema pronto</p></div></div>
+      <div class="desk-body narrow">
+        <div id="ini-escolha" class="choice-grid">
+          <button type="button" class="choice" data-act="ini-zero"><span class="choice-h">Começar do zero</span><span>O sistema cria seus códigos de acesso agora.</span></button>
+          <button type="button" class="choice" data-act="ini-restore"><span class="choice-h">Restaurar de um backup</span><span>Use o arquivo do e-mail e o código de recuperação.</span></button>
+        </div>
+        <p class="proto-hint" id="ini-restore-note" hidden>Restauração: ver W14 nos wireframes (passo 1 arquivo, passo 2 código de recuperação).</p>
+        <div id="ini-codigos" hidden>
+          <div class="notice notice-warning"><svg class="ic"><use href="#i-alert"/></svg><span>Anote agora. Estes códigos aparecem só desta vez.</span></div>
+          <div class="codes">
+            <div class="code-card">
+              <p class="eyebrow">Código de acesso — para você</p>
+              <div class="code-row">
+                <p class="code-big num">RM-482<span class="gap"> </span>915</p>
+                <button type="button" class="btn btn-secondary btn-copy" data-copy="RM-482915" aria-label="Copiar código de acesso"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button>
+              </div>
+              <p class="muted">Você usa todo dia para abrir o sistema no computador e no celular.</p>
+            </div>
+            <div class="code-card">
+              <p class="eyebrow">Código de recuperação — entregue ao Allan</p>
+              <div class="code-row">
+                <p class="code-rec num">RM-7KQ2-X9MB-4TJP-8WHN</p>
+                <button type="button" class="btn btn-secondary btn-copy" data-copy="RM-7KQ2-X9MB-4TJP-8WHN" aria-label="Copiar código de recuperação"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button>
+              </div>
+              <p class="muted">Serve para criar um código novo se você esquecer e para abrir os backups. Guarde em papel, longe do computador.</p>
+            </div>
+          </div>
+          <label class="check-line"><input type="checkbox" id="ini-ok"><span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><span>Anotei os dois códigos e vou entregar o de recuperação ao Allan.</span></label>
+          <button type="button" class="btn btn-primary btn-lg" id="ini-cont" aria-disabled="true" aria-describedby="ini-why">Continuar</button>
+          <p class="small muted" id="ini-why">Marque a caixa acima para continuar.</p>
+        </div>
+        <div id="ini-fim" hidden class="end">
+          <span class="plate-ok" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+          <h3 class="h-sign">Tudo pronto</h3>
+          <p>Próximo passo: configurar o backup por e-mail.</p>
+          <a class="btn btn-primary btn-lg" href="#pc-backup">Configurar backup</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PC 6: travado ================= -->
+  <section class="screen" id="pc-travado" aria-labelledby="t-pc-tr" hidden>
+    <h2 class="proto-title" id="t-pc-tr">Computador · sistema travado e espera (W03, W03b, W16)</h2>
+    <div class="sim" role="group" aria-label="Simular">
+      <span>Simular:</span>
+      <button type="button" class="sim-btn" data-act="pc-idle">Aviso antes de travar</button>
+      <button type="button" class="sim-btn" data-act="pc-lock-reset">Zerar tentativas</button>
+    </div>
+    <div class="desk lockdesk">
+      <div class="lock-card">
+        <div class="band center"><span class="monogram mono-lg" aria-hidden="true">R</span><p class="band-h">Rosa Maria Health Club</p></div>
+        <form class="code-form desk-body" novalidate data-ctx="pc">
+          <h3 class="h-sign">Sistema travado</h3>
+          <p class="muted">Travou sozinho por segurança depois de 15 minutos sem uso.</p>
+          <input type="text" name="username" autocomplete="username" value="rosa" hidden>
+          <label class="field-label" for="pc-code">Código de acesso</label>
+          <div class="code-field">
+            <span class="prefix" aria-hidden="true">RM-</span>
+            <input id="pc-code" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" aria-describedby="pc-code-msg">
+            <button type="button" class="show-btn" data-show="pc-code" aria-pressed="false"><svg class="ic"><use href="#i-eye"/></svg><span>Mostrar</span></button>
+          </div>
+          <p class="field-msg" id="pc-code-msg" aria-live="polite">Os 6 números depois de RM-</p>
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Abrir</button>
+          <button type="button" class="link" data-act="pc-forgot">Esqueci o código</button>
+          <p class="small muted" id="pc-forgot-msg" hidden>Próxima tela (W06): digitar o código de recuperação que está com o Allan e receber um código de acesso novo.</p>
+        </form>
+      </div>
+    </div>
+    <dialog class="dialog" id="dlg-idle" aria-labelledby="dlg-idle-h">
+      <div class="dialog-head"><h2 id="dlg-idle-h">Vai travar por segurança</h2></div>
+      <div class="dialog-body"><p>O sistema trava em <strong class="num" id="idle-left">1:00</strong> por falta de uso. O que você digitou fica guardado.</p></div>
+      <div class="dialog-foot"><button type="button" class="btn btn-primary btn-lg" data-act="idle-continue" autofocus>Continuar usando</button></div>
+    </dialog>
+  </section>
+
+  <!-- ================= PC 7: avisos ================= -->
+  <section class="screen" id="pc-avisos" aria-labelledby="t-pc-av" hidden>
+    <h2 class="proto-title" id="t-pc-av">Computador · central de avisos (W07c)</h2>
+    <div class="sim" role="group" aria-label="Simular">
+      <span>Simular:</span>
+      <button type="button" class="sim-btn" data-act="stale" aria-pressed="false">Celular 3 dias sem enviar</button>
+    </div>
+    <div class="desk">
+      <div class="alert-band" data-backup-alert hidden></div>
+      <div class="band"><div><p class="band-eyebrow">Central</p><p class="band-h">Avisos</p></div><span class="band-side num" id="pc-unread">3 não lidos</span></div>
+      <div class="desk-body">
+        <h3 class="sec-h">Para resolver</h3>
+        <ul class="notif-list">
+          <li class="notif unread" data-backup-notif hidden>
+            <span class="n-ic danger" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></span>
+            <div class="grow"><p class="n-title"><span class="sr">Novo: </span>Alerta de backup · <span class="num">BKP-101</span></p><p class="n-body">O backup de hoje não foi enviado.</p></div>
+            <time class="n-time num">27/11 05:02</time>
+            <a class="btn btn-secondary" href="#pc-backup">Resolver</a>
+          </li>
+          <li class="notif unread">
+            <span class="n-ic warn" aria-hidden="true"><svg class="ic"><use href="#i-swap"/></svg></span>
+            <div class="grow"><p class="n-title"><span class="sr">Novo: </span>Marcação para conferir</p><p class="n-body">Ana Souza · sex 27/11 às 07:30 · Presença</p></div>
+            <time class="n-time num">27/11 08:20</time>
+            <a class="btn btn-secondary" href="#pc-conflito">Resolver</a>
+          </li>
+          <li class="notif unread">
+            <span class="n-ic info" aria-hidden="true"><svg class="ic"><use href="#i-undo"/></svg></span>
+            <div class="grow"><p class="n-title"><span class="sr">Novo: </span>Ana Souza faltou, remarcar?</p><p class="n-body">Falta de sex 27/11 às 07:30</p></div>
+            <time class="n-time num">27/11 07:41</time>
+            <a class="btn btn-secondary" href="#pc-remarcar">Remarcar</a>
+          </li>
+          <li class="notif unread" data-stale-notif hidden>
+            <span class="n-ic warn" aria-hidden="true"><svg class="ic"><use href="#i-mon-off"/></svg></span>
+            <div class="grow"><p class="n-title"><span class="sr">Novo: </span>O celular <span data-dev-name>Android</span> não sincroniza há 3 dias</p><p class="n-body">As marcações feitas nele desde 26/11 ainda não chegaram aqui. Abra o Rosa Maria nesse celular, no Wi-Fi do estúdio, com o computador ligado.</p></div>
+            <time class="n-time num">29/11 08:00</time>
+            <a class="btn btn-secondary" href="#pc-backup" data-act="go-cel-tab">Ver celulares</a>
+          </li>
+        </ul>
+        <h3 class="sec-h">Outros avisos</h3>
+        <ul class="notif-list">
+          <li class="notif unread" id="n-upd">
+            <span class="n-ic" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <div class="grow"><p class="n-title"><span class="sr" id="n-upd-new">Novo: </span>Sistema atualizado · versão <span class="num">1.4.0</span></p><p class="n-body">Seus dados foram preservados.</p></div>
+            <time class="n-time num">26/11 18:00</time>
+            <button type="button" class="btn btn-ghost" data-act="mark-read">Marcar como lido</button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PC 8: conflito ================= -->
+  <section class="screen" id="pc-conflito" aria-labelledby="t-pc-cf" hidden>
+    <h2 class="proto-title" id="t-pc-cf">Computador · marcação para conferir (W10)</h2>
+    <div class="sim" role="group" aria-label="Simular">
+      <span>Simular:</span>
+      <button type="button" class="sim-btn" data-act="cf-noswap" aria-pressed="false">Falta já remarcada (não dá para trocar)</button>
+    </div>
+    <div class="desk">
+      <div class="band"><div><a class="back-link" href="#pc-avisos"><svg class="ic"><use href="#i-back"/></svg>Avisos</a><p class="band-h">Marcação para conferir</p><p class="band-sub">Ana Souza · sex 27/11 às 07:30 · Presença</p></div></div>
+      <div class="desk-body" id="cf-body">
+        <p>Esta marcação foi mudada no celular e no computador antes de eles se falarem. Ficou valendo a mais recente. Confira se está certo.</p>
+        <div class="versions">
+          <article class="version winner" aria-labelledby="v1h">
+            <p class="eyebrow" id="v1h"><svg class="ic"><use href="#i-check"/></svg>Valendo agora</p>
+            <p id="v1val"><span class="tag tag-success tag-lg"><svg class="ic"><use href="#i-check"/></svg>Presente</span></p>
+            <dl><dt>Onde</dt><dd id="v1where">Feita no celular (Galaxy da Rosa)</dd><dt>Quando</dt><dd class="num" id="v1when">27/11 às 08:12</dd></dl>
+          </article>
+          <article class="version" aria-labelledby="v2h">
+            <p class="eyebrow" id="v2h">Outra versão</p>
+            <p id="v2val"><span class="tag tag-danger tag-lg"><svg class="ic"><use href="#i-x"/></svg>Falta</span></p>
+            <dl><dt>Onde</dt><dd id="v2where">Feita no computador</dd><dt>Quando</dt><dd class="num" id="v2when">27/11 às 08:05</dd></dl>
+          </article>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn-primary btn-lg" data-act="cf-keep">Manter como está</button>
+          <button type="button" class="btn btn-secondary btn-lg" data-act="cf-swap" id="cf-swap" aria-describedby="cf-why">Trocar pela outra versão</button>
+        </div>
+        <p class="why" id="cf-why" hidden><svg class="ic"><use href="#i-info"/></svg>Não dá para trocar: essa falta já foi remarcada para 30/11 às 07:30. Para valer a presença, desfaça a remarcação na agenda primeiro.</p>
+      </div>
+      <div class="desk-body end" id="cf-fim" hidden>
+        <span class="plate-ok" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+        <h3 class="h-sign">Conferido</h3>
+        <p id="cf-fim-txt"></p>
+        <a class="btn btn-primary btn-lg" href="#pc-avisos">Voltar aos avisos</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PC 9: remarcar ================= -->
+  <section class="screen" id="pc-remarcar" aria-labelledby="t-pc-rm" hidden>
+    <h2 class="proto-title" id="t-pc-rm">Computador · faltou, remarcar? (W11)</h2>
+    <div class="desk">
+      <div class="band"><div><a class="back-link" href="#pc-avisos"><svg class="ic"><use href="#i-back"/></svg>Avisos</a><p class="band-h">Ana Souza faltou, remarcar?</p><p class="band-sub">Falta de sex 27/11 às 07:30</p></div></div>
+      <div class="desk-body" id="rm-body">
+        <h3 class="sec-h">Melhores horários</h3>
+        <ol class="sugg">
+          <li class="sug"><p class="sug-day">Seg 30/11</p><p class="sug-time num">07:30</p><p class="sug-why">Mesmo horário de sempre</p><p class="occ free"><svg class="ic"><use href="#i-check"/></svg><span>Vaga</span><span class="num">2/4</span><span class="sr">ocupados</span></p><button type="button" class="btn btn-primary btn-lg btn-block" data-rm="seg 30/11|07:30|2">Remarcar aqui</button></li>
+          <li class="sug"><p class="sug-day">Qua 02/12</p><p class="sug-time num">07:30</p><p class="sug-why">Mesmo horário de sempre</p><p class="occ free"><svg class="ic"><use href="#i-check"/></svg><span>Vaga</span><span class="num">3/4</span><span class="sr">ocupados</span></p><button type="button" class="btn btn-secondary btn-lg btn-block" data-rm="qua 02/12|07:30|3">Remarcar aqui</button></li>
+          <li class="sug"><p class="sug-day">Seg 30/11</p><p class="sug-time num">08:30</p><p class="sug-why">Mais perto do horário de sempre</p><p class="occ free"><svg class="ic"><use href="#i-check"/></svg><span>Vaga</span><span class="num">1/4</span><span class="sr">ocupados</span></p><button type="button" class="btn btn-secondary btn-lg btn-block" data-rm="seg 30/11|08:30|1">Remarcar aqui</button></li>
+        </ol>
+        <h3 class="sec-h">Ou escolha na agenda dos próximos 7 dias</h3>
+        <div class="week" id="week"></div>
+        <p class="legend"><span class="occ free"><svg class="ic"><use href="#i-check"/></svg>Vaga</span> tem lugar · <span class="occ full"><svg class="ic"><use href="#i-x"/></svg>Lotado</span> já tem 4 alunos (dá para remarcar com confirmação)</p>
+        <div class="foot-right"><button type="button" class="link" data-act="rm-dismiss">Não vai remarcar</button></div>
+      </div>
+      <div class="desk-body end" id="rm-fim" hidden>
+        <span class="plate-ok" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+        <h3 class="h-sign">Remarcação criada</h3>
+        <p id="rm-fim-txt"></p>
+        <a class="btn btn-primary btn-lg" href="#pc-avisos">Voltar aos avisos</a>
+      </div>
+      <div class="toast-zone desk-toast" data-toast></div>
+    </div>
+    <dialog class="dialog" id="dlg-full" aria-labelledby="dlg-full-h">
+      <div class="dialog-head"><h2 id="dlg-full-h">Horário lotado</h2></div>
+      <div class="dialog-body"><p id="dlg-full-txt"></p></div>
+      <div class="dialog-foot"><button type="button" class="btn btn-secondary" data-close>Escolher outro</button><button type="button" class="btn btn-primary" data-act="full-ok">Remarcar mesmo assim</button></div>
+    </dialog>
+    <dialog class="dialog" id="dlg-dismiss" aria-labelledby="dlg-dis-h">
+      <div class="dialog-head"><h2 id="dlg-dis-h">Dispensar este aviso?</h2></div>
+      <div class="dialog-body"><p>A falta continua no histórico.</p></div>
+      <div class="dialog-foot"><button type="button" class="btn btn-secondary" data-close>Voltar</button><button type="button" class="btn btn-primary" data-act="dismiss-ok">Dispensar</button></div>
+    </dialog>
+  </section>
+
+  <!-- ================= PC 10: backup ================= -->
+  <section class="screen" id="pc-backup" aria-labelledby="t-pc-bk" hidden>
+    <h2 class="proto-title" id="t-pc-bk">Computador · configurações: backup e celular (W12, W12b, W13)</h2>
+    <div class="sim" role="group" aria-label="Simular">
+      <span>Simular resultado do teste:</span>
+      <button type="button" class="sim-btn" data-act="bk-mode" data-mode="ok" aria-pressed="true">Dá certo</button>
+      <button type="button" class="sim-btn" data-act="bk-mode" data-mode="fail" aria-pressed="false">Falha (BKP-101)</button>
+    </div>
+    <div class="desk">
+      <div class="alert-band" data-backup-alert hidden></div>
+      <div class="band"><div><p class="band-eyebrow">Sistema</p><p class="band-h">Configurações</p></div></div>
+      <div class="desk-body">
+        <div class="tabs" role="tablist" aria-label="Seções das configurações">
+          <button type="button" class="tab" role="tab" id="tab-acesso" aria-controls="pn-acesso" aria-selected="false" tabindex="-1">Acesso</button>
+          <button type="button" class="tab" role="tab" id="tab-backup" aria-controls="pn-backup" aria-selected="true">Backup</button>
+          <button type="button" class="tab" role="tab" id="tab-celular" aria-controls="pn-celular" aria-selected="false" tabindex="-1">Celular</button>
+          <button type="button" class="tab" role="tab" id="tab-sistema" aria-controls="pn-sistema" aria-selected="false" tabindex="-1">Sistema</button>
+        </div>
+        <div role="tabpanel" id="pn-acesso" aria-labelledby="tab-acesso" hidden>
+          <p class="proto-hint">Acesso: "Trocar código de acesso" (diálogo com o código atual → código novo com Copiar). Ver W12 e W02 nos wireframes.</p>
+        </div>
+        <div role="tabpanel" id="pn-sistema" aria-labelledby="tab-sistema" hidden>
+          <p class="proto-hint">Sistema: versão, espaço livre e aviso DISK. Ver W12 nos wireframes.</p>
+        </div>
+        <div role="tabpanel" id="pn-celular" aria-labelledby="tab-celular" hidden>
+          <section class="panel" aria-labelledby="cel-end-h">
+            <h3 class="sec-h" id="cel-end-h">Endereço para o celular</h3>
+            <p class="num"><strong>https://rosamaria.local:3443</strong></p>
+            <p class="ok-line"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Certificado instalado</p>
+          </section>
+          <section class="panel" aria-labelledby="cel-list-h">
+            <h3 class="sec-h" id="cel-list-h">Celulares conectados</h3>
+            <ul class="dev-list">
+              <li class="dev">
+                <div class="dev-top"><p class="dev-name" id="dev1-name">Android</p><button type="button" class="btn btn-secondary" data-act="rename" data-dev="dev1" aria-label="Renomear Android"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg>Renomear</button></div>
+                <p class="muted num" data-dev-fresh>Última conexão: hoje às 08:15</p>
+                <p class="warn-line num" data-dev-stale hidden><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Não envia há 3 dias · última: 26/11 às 18:02</p>
+                <div class="dev-foot"><button type="button" class="link" data-act="dev-revoke">Desconectar este celular</button></div>
+              </li>
+            </ul>
+          </section>
+        </div>
+        <div role="tabpanel" id="pn-backup" aria-labelledby="tab-backup">
+        <form class="form panel" id="bk-form" novalidate>
+          <h3 class="sec-h">Backup por e-mail</h3>
+          <div class="field"><label class="field-label" for="bk-mail">E-mail que recebe o backup</label><input class="input" id="bk-mail" type="email" autocomplete="off" value="backup.rosamaria@gmail.com" aria-describedby="bk-mail-msg"><p class="field-error" id="bk-mail-msg" aria-live="polite"></p></div>
+          <div class="field"><label class="field-label" for="bk-hora">Horário do backup</label><input class="input num short" id="bk-hora" type="time" value="05:00" aria-describedby="bk-hora-hint"><p class="field-hint" id="bk-hora-hint">O computador precisa estar ligado. Se estiver desligado, o backup sai quando ligar.</p></div>
+          <div class="field"><span class="field-label" id="bk-pw-l">Senha do e-mail</span><p class="ok-line" aria-labelledby="bk-pw-l"><svg class="ic"><use href="#i-check"/></svg>Configurada pelo Allan <button type="button" class="link" data-act="pw-open" aria-haspopup="dialog">Trocar</button></p></div>
+          <button type="submit" class="btn btn-primary btn-lg">Salvar</button>
+        </form>
+        <section class="panel" aria-labelledby="bk-last-h">
+          <h3 class="sec-h" id="bk-last-h">Último backup que deu certo</h3>
+          <p class="ok-line num" id="bk-last"><svg class="ic"><use href="#i-check"/></svg>Hoje, 27/11 às 05:00 (há 5 horas)</p>
+          <button type="button" class="btn btn-secondary btn-lg" data-act="bk-test" id="bk-test"><svg class="ic"><use href="#i-mail"/></svg><span>Enviar backup de teste</span></button>
+          <div id="bk-result" aria-live="polite"></div>
+        </section>
+        </div>
+      </div>
+      <div class="toast-zone desk-toast" data-toast></div>
+    </div>
+    <dialog class="dialog" id="dlg-pw" aria-labelledby="dlg-pw-h">
+      <div class="dialog-head"><h2 id="dlg-pw-h">Trocar a senha do e-mail</h2></div>
+      <form id="pw-step1" novalidate>
+        <div class="dialog-body">
+          <p>Só o Allan troca esta senha. Para continuar, digite o código de recuperação.</p>
+          <div class="field"><label class="field-label" for="pw-rec">Código de recuperação</label>
+            <input class="input num up-input" id="pw-rec" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="pw-rec-msg pw-rec-hint">
+            <p class="field-hint" id="pw-rec-hint">Na demonstração: RM-7KQ2-X9MB-4TJP-8WHN</p>
+            <p class="field-error" id="pw-rec-msg" aria-live="polite"></p></div>
+        </div>
+        <div class="dialog-foot"><button type="button" class="btn btn-secondary" data-close>Voltar</button><button type="submit" class="btn btn-primary">Continuar</button></div>
+      </form>
+      <form id="pw-step2" novalidate hidden>
+        <div class="dialog-body">
+          <input type="text" name="username" autocomplete="username" value="backup.rosamaria@gmail.com" hidden>
+          <div class="field"><label class="field-label" for="pw-new">Senha nova do e-mail</label>
+            <div class="code-field"><input id="pw-new" type="password" autocomplete="new-password" spellcheck="false" aria-describedby="pw-new-hint pw-new-msg"><button type="button" class="show-btn" data-show="pw-new" aria-pressed="false"><svg class="ic"><use href="#i-eye"/></svg><span>Mostrar</span></button></div>
+            <p class="field-hint" id="pw-new-hint">A senha de 16 letras criada pelo Allan na conta Google do backup.</p>
+            <p class="field-error" id="pw-new-msg" aria-live="polite"></p></div>
+        </div>
+        <div class="dialog-foot"><button type="button" class="btn btn-secondary" data-close>Voltar</button><button type="submit" class="btn btn-primary">Salvar senha</button></div>
+      </form>
+    </dialog>
+    <dialog class="dialog" id="dlg-rename" aria-labelledby="dlg-rename-h">
+      <div class="dialog-head"><h2 id="dlg-rename-h">Renomear celular</h2></div>
+      <form id="rename-form" novalidate>
+        <div class="dialog-body">
+          <div class="field"><label class="field-label" for="rn-name">Nome do celular</label>
+            <input class="input" id="rn-name" autocomplete="off" aria-describedby="rn-hint rn-msg">
+            <p class="field-hint" id="rn-hint">Aparece nos avisos e nas marcações para conferir.</p>
+            <p class="field-error" id="rn-msg" aria-live="polite"></p></div>
+        </div>
+        <div class="dialog-foot"><button type="button" class="btn btn-secondary" data-close>Voltar</button><button type="submit" class="btn btn-primary">Salvar nome</button></div>
+      </form>
+    </dialog>
+    <dialog class="dialog" id="dlg-revoke" aria-labelledby="dlg-revoke-h">
+      <div class="dialog-head"><h2 id="dlg-revoke-h">Desconectar <span data-dev-name>Android</span>?</h2></div>
+      <div class="dialog-body"><p>Ele para de receber e enviar dados na hora. Marcações ainda não enviadas por ele ficam só nele.</p></div>
+      <div class="dialog-foot"><button type="button" class="btn btn-secondary" data-close autofocus>Voltar</button><button type="button" class="btn btn-primary" data-close>Desconectar</button></div>
+    </dialog>
+  </section>
+
+  </main>
+</div>
+
+<div class="sr" aria-live="polite" id="live"></div>
+<script src="prototipo.js"></script>
+</body>
+</html>

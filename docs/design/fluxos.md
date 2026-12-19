@@ -1,0 +1,244 @@
+# Fluxos de usuário — rodada "robustez" (29/11/2026)
+
+Etapa 3 · base: `DESIGN.md` (identidade existente, preto e dourado), `docs/spec/` (RF-11 a RF-19,
+RN-01 a RN-12) e `docs/arquitetura/openapi.yaml`. Cada passo aponta o requisito de origem.
+Telas: `wireframes/telas-rodada-2.md` (W01…W17). Textos: `textos-da-interface.md` (T-xx).
+
+Princípios aplicados já no fluxo:
+
+- **Hick:** uma decisão por tela; no máximo 2 botões com peso (principal + secundário).
+- **Tesler:** o sistema faz o trabalho — gera os códigos, envia as pendências sozinho, sugere os 3
+  melhores horários, recalcula o "treino realizado", tenta o backup de novo, reencontra o computador.
+- **Celular sem rede não é erro** (`padroes.md` §1): a marcação aparece na hora com "aguardando envio".
+
+---
+
+## F1 — Primeira configuração (computador) · RF-13 CA-13.1, CA-14.6
+
+```mermaid
+flowchart TD
+  A[Abre o sistema pela 1ª vez<br/>GET /auth/status configured=false] --> B{W01 Como começar?}
+  B -->|Começar do zero| C[POST /auth/setup<br/>sistema gera os 2 códigos]
+  B -->|Restaurar de um backup| R[F5 Restaurar]
+  C --> D[W02 Seus códigos — mostrados uma única vez]
+  D --> E{Marcou 'Anotei os dois códigos'?}
+  E -->|não| D
+  E -->|sim| F[Continuar → Visão geral<br/>sessão já aberta]
+  F --> G[Aviso na Visão geral: configurar backup<br/>RF-14 CA-14.1]
+```
+
+- Os códigos **não** são digitados nem escolhidos pela Rosa (RN-05): Tesler.
+- "Continuar" só habilita depois da caixa "Anotei os dois códigos e vou entregar o de recuperação ao
+  Allan" (prevenção de erro, N5). Sair da tela sem marcar pede confirmação (T-02.6).
+- Cada código tem botão "Copiar" ("Copiado ✓" por 2 s; leitor ouve "Código copiado") (Allan,
+  29/11/2026). Copiar não substitui a caixa: o Continuar segue preso a ela. Sem imprimir.
+
+## F2 — Desbloqueio no computador · RF-13 CA-13.2, CA-13.4, RN-04, RN-11
+
+```mermaid
+flowchart TD
+  A[15 min sem uso<br/>aviso 60 s antes: W16] -->|Continuar usando| Z[Segue a sessão]
+  A -->|não respondeu| B[W03 Tela travada]
+  B --> C[Digita RM- + 6 números<br/>POST /auth/unlock]
+  C -->|certo| D[Volta exatamente à tela e ao rascunho de antes]
+  C -->|errado, erros 1 a 5| E[Erro junto ao campo<br/>'Código não confere. Restam X tentativas antes da espera']
+  E --> C
+  C -->|6º erro em diante, 429| F[W03b Espera crescente<br/>30 s, 1 min, 2 min… até 15 min]
+  F -->|contagem chega a 0| C
+  B -->|Esqueci o código| G[F4 Redefinir com o código de recuperação]
+```
+
+- A espera é calculada pelo sistema (`retry_after_seconds`); a Rosa só vê "Tente de novo em 0:30"
+  e o campo fica desabilitado com o motivo ao lado (S5).
+- Depois de abrir, nada se perde: o rascunho do formulário que estava aberto volta preenchido.
+
+## F3 — Desbloqueio no celular (digital ou código) · CA-13.2, CA-13.3, CA-13.7, CA-13.8, RN-11
+
+```mermaid
+flowchart TD
+  BG[App em segundo plano, tela do aparelho bloqueada<br/>ou app fechado — CA-13.2] -->|trava na hora, sem aviso| A
+  IDLE[4 min 30 s sem toque] --> W16[W16 'Vai travar por segurança' · 0:30]
+  W16 -->|Continuar usando / toque| SEG[Segue onde estava]
+  W16 -->|não respondeu| A
+  A[Tela travada ao abrir ou voltar<br/>sem carregar agenda — RNF-07] --> B{Digital cadastrada?}
+  B -->|sim| C[W05 Abre o leitor de digital sozinho]
+  C -->|reconheceu| OK[Atendimento — horário atual]
+  C -->|falhou / cancelou| D[W04 Código de acesso]
+  B -->|não, ou endereço por IP| D
+  D -->|certo| OK
+  D -->|errado| E[Mesma regra de espera do F2<br/>contagem guardada no celular, sem computador]
+  OK --> F{1ª vez neste celular e<br/>aparelho tem digital?}
+  F -->|sim| G[W05b 'Quer abrir com a digital?'<br/>Usar a digital / Agora não]
+  F -->|não| H[Fim]
+  OK -.sincronizou e o código mudou no computador.-> I[W05c 'O código de acesso mudou'<br/>digita o novo uma vez]
+```
+
+- O leitor de digital abre sozinho (Tesler); "Usar o código" fica sempre visível como saída (N3,
+  e WCAG 3.3.8: alternativa que não depende de memória).
+- Endereço por IP (ADR-0003, último recurso): o botão de digital não aparece e uma linha explica
+  "Neste endereço o celular só abre com o código".
+- "Esqueci o código" no celular explica que a troca é feita no computador (CA-13.5).
+- **Ajuste da aprovação 3 (Allan, 29/11/2026):** o aviso "Continuar usando" (W16, 30 s) só existe
+  antes do bloqueio por falta de uso. No dia a dia a Rosa bloqueia a tela do celular entre um aluno e
+  outro: ao voltar, o leitor de digital já está aberto (um toque) e ela cai na mesma tela.
+- **RNF-07 (3 s do ícone ao atendimento, contando o desbloqueio):** a tela travada é leve e não
+  carrega dados; os dados do dia só são abertos depois da digital/código (`pacote-front.md` §6).
+
+## F4 — Redefinir o código com o código de recuperação (computador) · CA-13.5, CA-13.6, CA-13.8
+
+```mermaid
+flowchart TD
+  A[W03 Esqueci o código] --> B[W06 Digite o código de recuperação<br/>POST /auth/recover]
+  B -->|confere| C[W02 variante: novo código de acesso<br/>mostrado uma única vez]
+  B -->|não confere| D[Erro + mesma espera crescente<br/>contador próprio]
+  D --> B
+  C --> E[Marcou 'Anotei o código novo'] --> F[Visão geral]
+  F -.-> G[Celular continua abrindo com o antigo<br/>até sincronizar → F3 W05c]
+  S[Configurações › Acesso › Trocar código] --> S1[Diálogo: código atual<br/>POST /auth/access-code/rotate] --> C
+```
+
+## F5 — Restaurar um backup num computador novo · CA-14.6
+
+```mermaid
+flowchart TD
+  A[W01 Restaurar de um backup] --> B[W14 Passo 1: escolher o arquivo .rmbackup]
+  B --> C[Passo 2: código de recuperação]
+  C --> D[Restaurando… barra de passos]
+  D -->|deu certo| E[Fim: 'Dados de 26/11 às 05:00 restaurados.<br/>As fotos dos exercícios ficam em branco.']
+  D -->|falhou| F[Erro com o que fazer + Cód. de erro BKP-2xx<br/>nada foi alterado]
+  E --> G[Tela travada → código de acesso do backup]
+```
+
+## F6 — Marcar sem o computador e sincronizar · RF-11 CA-11.2, CA-11.3, CA-11.6, RF-17 CA-17.1
+
+```mermaid
+flowchart TD
+  A[Celular sem o computador<br/>indicador W07: 'Sem o computador · última vez 07:58'] --> B[Marca presença / falta / exercício]
+  B --> C[Aparece na hora + 'aguardando envio'<br/>contador no sino: 3]
+  C --> D{Computador apareceu na rede?}
+  D -->|não| E[Fica guardado sem prazo<br/>RN-03]
+  E --> D
+  D -->|sim| F[Envia sozinho POST /sync/push]
+  F --> G[Indicador: 'Conectado ao computador · agora'<br/>'aguardando envio' some]
+  F -->|houve conflito| H[F7 — aviso no computador]
+  A -->|2 min sem achar, mesma rede| N[W15 Faixa NET-: passo exato para reconectar]
+  A -->|tenta cadastro / remarcação / programação| X[Mensagem: 'Isso só dá para fazer no computador'<br/>CA-11.5]
+  E -->|72 h sem envio que deu certo| S3[Celular: 'Este celular não sincroniza há 3 dias'<br/>Computador: 'O celular Android não sincroniza há 3 dias' — CA-17.4]
+  S3 -->|próximo envio| G
+```
+
+- Os dois avisos de 3 dias somem sozinhos no próximo envio (não têm "dispensar"); no computador o
+  botão "Ver celulares" leva a Configurações › Celular (W13).
+
+## F7 — Conflito com as duas versões (computador) · RF-12, RN-01
+
+```mermaid
+flowchart TD
+  A[Sincronização encontra a mesma marcação<br/>mudada nos dois lugares] --> B[Vale a mais recente; registro sinalizado]
+  B --> C[Visão geral: '2 marcações para conferir' CA-12.3<br/>Central: aviso que exige ação]
+  C --> D[W10 Conflito: as duas versões lado a lado<br/>valor · onde · quando]
+  D -->|Manter como está| E[POST /conflicts/id/resolve kept]
+  D -->|Trocar pela outra versão<br/>can_swap=true| F[POST resolve swapped]
+  D -.can_swap=false.-> G[Botão desabilitado + motivo<br/>ex.: falta já remarcada, RN-01 exceção]
+  E --> H[Aviso some · 'Conferido' + próximo conflito, se houver]
+  F --> H
+```
+
+## F8 — Falta → "Aluno faltou, remarcar?" · RF-18, RN-09, RN-E1, RN-E3
+
+```mermaid
+flowchart TD
+  A[Falta registrada no computador<br/>ou vinda do celular] --> B[Central: 'Ana Souza faltou, remarcar?']
+  B --> C[W11 Remarcar: 3 melhores horários no topo<br/>GET /appointments/id/reschedule-suggestions]
+  C -->|toca 'Remarcar para este'| D[POST /appointments/id/reschedule]
+  C -->|outro horário na agenda de 7 dias| E{Horário lotado?}
+  E -->|com vaga| D
+  E -->|lotado| F[Confirmação RN-E1: 'Já tem 4 alunos. Remarcar mesmo assim?']
+  F -->|sim| D
+  D --> G[Fim: 'Remarcação criada: seg 30/11 às 07:30'<br/>aviso some]
+  C -->|Não vai remarcar| H[Confirma → aviso dispensado<br/>falta continua no histórico + Desfazer 5 s]
+```
+
+## F9 — Exercício por exercício no atendimento (celular) · RF-19, RN-12, RN-E5
+
+```mermaid
+flowchart TD
+  A[Atendimento › aluno W08] --> B[Abre o treino: lista de exercícios com caixa]
+  B --> C[Toca na linha do exercício]
+  C --> D[Riscado + esmaecido, leitor diz 'feito'<br/>selo '1/5 exercícios']
+  D -->|toca de novo| E[Volta ao normal; selo '0/5']
+  D --> F{Todos marcados?}
+  F -->|não| C
+  F -->|sim| G[Selo 'Treino realizado' + aviso curto<br/>RN-12]
+  G -.desmarca um.-> H[Volta para '4/5 exercícios' · em andamento]
+```
+
+- Não existe mais o botão "Marcar treino como realizado" (CA-19.1).
+- Falta registrada trava as caixas com o motivo à vista (mesma regra de antes).
+
+## F10 — Lançar avaliação pelo celular · CA-11.7, RN-02
+
+```mermaid
+flowchart TD
+  A[Ficha do aluno no atendimento W08] --> B[Lançar avaliação W09]
+  B --> C[Data = hoje; medidas da lista<br/>teclado numérico]
+  C --> D[Salvar avaliação]
+  D -->|sem o computador| E[Guardada · aguardando envio]
+  D -->|conectado| F[Enviada ao computador]
+  E --> G[Sincronizou → sai do celular]
+```
+
+- O celular não mostra avaliações anteriores nem evolução; a tela diz onde ver (N6).
+
+## F11 — Backup: configurar, testar e alerta · RF-14, RN-07, RN-08
+
+```mermaid
+flowchart TD
+  A[Configurações › Backup W12] --> B[E-mail + horário 05:00 sugerido]
+  B --> C[Salvar]
+  C --> D[Enviar backup de teste<br/>POST /backup/run]
+  D -->|deu certo| E['Backup de teste enviado às 10:42'<br/>último backup atualizado]
+  D -->|falhou| F[Mensagem + Cód. de erro BKP-xxx<br/>alerta vermelho em todas as telas]
+  G[Backup do dia falhou] --> F
+  F --> H[Faixa: 'Alerta, estamos enfrentando problemas ao realizar o backup<br/>Cód. de erro BKP-101' · Ver detalhes]
+  H --> A
+  F -.próximo backup que der certo.-> I[Alerta some sozinho RN-08]
+  A --> T[Senha do e-mail · Trocar]
+  T --> T1[W12b passo 1: código de recuperação<br/>'Só o Allan troca esta senha']
+  T1 -->|não confere| T1
+  T1 -->|confere| T2[W12b passo 2: senha nova do e-mail]
+  T2 --> T3['Senha do e-mail trocada. Envie um backup de teste para conferir.'] --> D
+```
+
+- **Ajuste da aprovação 3 (Allan, 29/11/2026):** a senha do e-mail de backup é só do Allan. O "Trocar"
+  continua na tela, mas pede o código de recuperação antes (que fica com o Allan). Erros seguem a
+  mesma espera crescente do código de recuperação (W06).
+
+## F12 — Avisos de ambiente · RF-16, RF-15 CA-15.4/15.5, RNF-06
+
+```mermaid
+flowchart TD
+  A[Disco abaixo de 1 GB] --> B[Faixa na Visão geral e em Configurações<br/>DISK-xxx · 'Avise o Allan']
+  C[Atualização por pendrive] --> D{Deu certo?}
+  D -->|sim| E[W17 'Atualização concluída · versão 1.4.0']
+  D -->|não| F[W17 'Voltamos para a versão 1.3.0. Seus dados estão como antes' · UPD-xxx]
+  G[Celular percebe versão nova] --> H[Aviso discreto: 'App atualizado para a versão 1.4.0']
+  I[Celular sem achar o computador 2 min] --> J[W15 passo a passo · NET-xxx]
+  K[Nome na rede falhou] --> L[Configurações › Celular: aviso + NET-xxx]
+```
+
+## F13 — Celulares conectados: nome e 3 dias sem enviar · CA-17.4, CA-17.5, RF-13
+
+```mermaid
+flowchart TD
+  A[Celular conecta pela 1ª vez<br/>POST /devices] --> B[Nome automático pelo modelo<br/>'Android' ou 'iPhone']
+  B --> C[Configurações › Celular W13<br/>lista com nome e última conexão]
+  C -->|Renomear| D[Diálogo 'Nome do celular'<br/>campo já preenchido]
+  D -->|Salvar nome| E['Nome do celular salvo.'<br/>vale nos avisos e conflitos]
+  D -->|vazio / repetido| D
+  C -->|Desconectar este celular| F[Confirmação T-12.14 → revoga]
+  G[Aviso 'O celular X não sincroniza há 3 dias'<br/>na central] -->|Ver celulares| C
+```
+
+- Tesler: o sistema dá o nome sozinho; renomear é opcional e fica só no computador.
+- O nome aparece em "Feita no celular ({nome})" no conflito (W10) e no aviso de 3 dias (W07c).
