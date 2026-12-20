@@ -1,4 +1,5 @@
 // Testes de aceite do card #26 (Taiga 9749179): lista de códigos de erro.
+// Revisado em 20/12/2026 (autorizado pelo Allan): códigos obsoletos da versão local removidos, ver ADR-0014.
 // Origem: RN-06, CA-16.3, RNF-14, padroes.md §1, openapi.yaml (schema ErrorCode), ADR-0002..0006,
 // ADR-0010 e modelo-de-dados.md (D4 e §6). Escritos antes do código (etapa 4); travados pelo test-lock.
 //
@@ -28,10 +29,9 @@ const RN06_CODE_IN_SOURCE = /['"`]((?:BKP|SYNC|NET|DISK|UPD|AUTH)-\d{3})['"`]/g;
 // (x-1xx conexão/envio, x-2xx dados/formato, x-3xx permissão/espaço, x-9xx inesperado) e
 // reaproveitam os códigos já usados nos textos da interface (textos-da-interface.md).
 const REQUIRED_CODES = [
-  ['BKP-101', 'could not connect to the e-mail server (RN-06 example, T-12.8)'],
+  ['BKP-101', 'could not send the backup to the backup host (ADR-0014)'],
   ['BKP-201', 'backup file cannot be opened on restore (openapi BackupFileError, T-12.17)'],
-  ['BKP-202', 'backup setup incomplete: no key to lock the file (modelo-de-dados §4.2)'],
-  ['BKP-301', 'backup file larger than 20 MB, not sent (ADR-0005 §2)'],
+  ['BKP-202', 'backup setup incomplete: no public key to lock the file (ADR-0014)'],
   ['BKP-901', 'backup left "running" was interrupted (modelo-de-dados D4)'],
   ['SYNC-201', 'unsupported operation format, whole batch refused (openapi SyncFormatError)'],
   ['SYNC-202', 'rejected op: appointment no longer exists (ADR-0002 §6)'],
@@ -39,19 +39,10 @@ const REQUIRED_CODES = [
   ['SYNC-204', 'rejected op: exercise marked on an appointment with absence (ADR-0002 §6)'],
   ['SYNC-205', 'rejected op: measurement type no longer exists (ADR-0002 §6)'],
   ['SYNC-301', 'phone storage above 40 MB (modelo-de-dados §6, RNF-09)'],
-  ['NET-101', 'mDNS blocked, name rosamaria.local not announced (ADR-0003 §1)'],
-  ['NET-102', 'phone cannot find the computer for 2 minutes (CA-16.4, T-15.1)'],
-  ['NET-301', 'firewall/antivirus blocking access on the local network (RNF-06, ADR-0003 §4)'],
+  ['NET-102', 'phone cannot reach the system for 2 minutes (CA-16.4)'],
   ['DISK-301', 'computer disk below 1 GB (CA-16.2, T-12.11)'],
-  ['DISK-302', 'not enough disk space to install the update (ADR-0006 step 2)'],
-  ['UPD-201', 'update failed and the previous version was restored (ADR-0006 step 7, T-17.2)'],
-  ['UPD-202', 'update package signature/integrity check failed, nothing changed (ADR-0006 step 1, RNF-SEG-07)'],
-  ['UPD-301', 'could not copy package or data before switching, old version kept (ADR-0006 steps 3-4)'],
-  ['UPD-901', 'rollback failed, manual step for Allan (ADR-0006 step 7)'],
   ['AUTH-301', 'no valid session or device token (ADR-0004 §3, openapi Unauthorized)'],
   ['AUTH-302', 'access code does not match (openapi WrongCode)'],
-  ['AUTH-303', 'recovery code does not match (ADR-0010 §1)'],
-  ['AUTH-304', 'computer-only route called from the network (openapi x-local-only, 403)'],
   ['AUTH-901', 'unexpected failure checking the code (T-03.7)'],
 ];
 
@@ -160,9 +151,9 @@ describe('error code catalog (RN-06)', () => {
   });
 
   // RN-06: "ex.: BKP-101 falha ao conectar no e-mail".
-  it('BKP-101 means a failure connecting to the e-mail (RN-06)', () => {
+  it('BKP-101 means a failure sending to the backup host (ADR-0014)', () => {
     const entry = catalog.getErrorCode('BKP-101');
-    expect(normalize(entry.meaning)).toMatch(/e-?mail/);
+    expect(normalize(entry.meaning)).toMatch(/hospedagem|destino/);
     expect(normalize(entry.meaning)).toMatch(/conect|conexao/);
   });
 });

@@ -9,40 +9,33 @@
 export const ERROR_CODE_FORMAT = /^(BKP|SYNC|NET|DISK|UPD|AUTH)-\d{3}$/;
 
 export const ERROR_CODES = [
-  // --- BKP: backup por e-mail (ADR-0005) ---
+  // --- BKP: backup na hospedagem de backup (ADR-0014) ---
   {
     code: 'BKP-101',
-    meaning: 'Falha ao conectar no e-mail do backup (SMTP do Gmail recusou a conexão ou a senha de app).',
-    message: 'Não deu para enviar o backup: o e-mail não aceitou a conexão.',
+    meaning: 'Não deu para enviar a cópia do banco para a hospedagem de backup (conexão recusada ou falhou) (ADR-0014).',
+    message: 'Não deu para enviar o backup agora: a conexão com a hospedagem não funcionou.',
     userAction: 'Confira a internet do computador e tente de novo. Se continuar, avise o Allan.',
-    supportAction: 'Testar a internet do computador e o envio pelo botão de teste; se a senha de app foi revogada no Google, gerar outra e trocar (T-12.19).',
+    supportAction: 'Testar a internet do computador e a conexão com a hospedagem de backup (ADR-0014); se as credenciais da hospedagem mudaram, atualizar e rodar um backup de teste.',
   },
   {
     code: 'BKP-201',
-    meaning: 'O arquivo de backup não abre na restauração (cabeçalho inválido, arquivo corrompido ou código de recuperação que não destranca).',
+    meaning: 'O arquivo de backup não abre na restauração (cabeçalho inválido, arquivo corrompido ou chave privada do Allan que não destranca).',
     message: 'Não deu para abrir este backup. Nada foi alterado.',
-    userAction: 'Confira se o código de recuperação está certo e se o arquivo veio do e-mail de backup. Se continuar, avise o Allan.',
-    supportAction: 'Conferir se o anexo veio completo do e-mail certo e tentar outro backup mais antigo com o código de recuperação.',
+    userAction: 'Confira se o arquivo veio da hospedagem de backup certa. Se continuar, avise o Allan.',
+    supportAction: 'Conferir se o arquivo baixado da hospedagem está completo e tentar outro backup mais antigo com a chave privada do Allan.',
   },
   {
     code: 'BKP-202',
-    meaning: 'Configuração do backup incompleta: falta a chave para trancar o arquivo ou a senha do e-mail ainda não foi configurada.',
+    meaning: 'Backup sem a chave pública configurada: não dá para trancar o arquivo (ADR-0014).',
     message: 'O backup ainda não está pronto para sair.',
     userAction: 'Avise o Allan para terminar a configuração do backup.',
-    supportAction: 'Gerar o código de recuperação (cria a chave) e/ou gravar a senha de app do e-mail; depois enviar um backup de teste.',
-  },
-  {
-    code: 'BKP-301',
-    meaning: 'O arquivo de backup passou de 20 MB e não foi enviado (limite do anexo, ADR-0005 §2).',
-    message: 'O backup ficou grande demais para ir por e-mail e não foi enviado.',
-    userAction: 'Avise o Allan.',
-    supportAction: 'Verificar o tamanho do banco e o que cresceu; combinar outra forma de cópia com o tech-lead.',
+    supportAction: 'Configurar a chave pública do backup (a chave privada fica só com o Allan); depois enviar um backup de teste para a hospedagem.',
   },
   {
     code: 'BKP-901',
-    meaning: 'Um backup ficou "running" e foi interrompido (computador desligado no meio); marcado como "failed" ao ligar.',
+    meaning: 'Um backup ficou "running" e foi interrompido (servidor reiniciado no meio); marcado como "failed" na subida.',
     message: 'O último backup foi interrompido antes de terminar.',
-    userAction: 'Deixe o computador ligado no horário do backup. Se acontecer de novo, avise o Allan.',
+    userAction: 'Avise o Allan se acontecer de novo.',
     supportAction: 'Conferir em backup_runs se o próximo backup saiu; se repetir, ver o log do backup.',
   },
   // --- SYNC: envio de marcações do celular (ADR-0002) ---
@@ -95,27 +88,13 @@ export const ERROR_CODES = [
     userAction: 'Avise o Allan.',
     supportAction: 'Conferir o que ocupa espaço no IndexedDB do celular e avaliar com o tech-lead a limpeza de dados antigos.',
   },
-  // --- NET: rede local (ADR-0003) ---
-  {
-    code: 'NET-101',
-    meaning: 'O anúncio mDNS (UDP 5353) está bloqueado: o nome rosamaria.local não aparece na rede; o sistema segue pelo IP.',
-    message: 'O nome do sistema não aparece na rede, mas ele continua funcionando pelo endereço com números.',
-    userAction: 'Pode continuar usando normalmente. Avise o Allan quando puder.',
-    supportAction: 'Liberar a porta UDP 5353 no firewall/antivírus do computador ou no roteador.',
-  },
+  // --- NET: rede (ADR-0003 e ADR-0014: sistema na nuvem) ---
   {
     code: 'NET-102',
-    meaning: 'O celular não acha o computador há 2 minutos estando na mesma rede (CA-16.4).',
-    message: 'Não estou achando o computador. Você pode continuar marcando normalmente.',
-    userAction: 'Confira se o computador está ligado e com o Rosa Maria aberto, e se o celular está no Wi-Fi do estúdio. Depois toque em Procurar de novo.',
-    supportAction: 'Conferir IP do computador, Wi-Fi do celular e se o processo está rodando; ver NET-301 se for bloqueio.',
-  },
-  {
-    code: 'NET-301',
-    meaning: 'Firewall ou antivírus está bloqueando o acesso ao computador pela rede local (RNF-06, ADR-0003 §4).',
-    message: 'Algum programa de proteção do computador está bloqueando o celular.',
-    userAction: 'Avise o Allan.',
-    supportAction: 'Criar a regra de entrada para a porta do sistema no firewall/antivírus, só para a rede privada.',
+    meaning: 'O celular ficou 2 minutos sem alcançar o sistema (sem internet ou sistema fora do ar).',
+    message: 'Estou sem conexão no momento. Você pode continuar marcando normalmente.',
+    userAction: 'Confira se o celular está com internet e toque em Tentar de novo. As marcações ficam guardadas e seguem sozinhas.',
+    supportAction: 'Conferir se o servidor está no ar (systemd/Caddy) e a rede do celular.',
   },
   // --- DISK: disco do computador ---
   {
@@ -124,42 +103,6 @@ export const ERROR_CODES = [
     message: 'Pouco espaço no computador.',
     userAction: 'Avise o Allan para liberar espaço.',
     supportAction: 'Liberar espaço no disco (lixeira, downloads, arquivos temporários) até passar de 1 GB.',
-  },
-  {
-    code: 'DISK-302',
-    meaning: 'Sem espaço no disco para instalar a atualização (ADR-0006 passo 2); nada foi alterado.',
-    message: 'Não tem espaço no computador para instalar a atualização. Nada foi alterado.',
-    userAction: 'Avise o Allan para liberar espaço.',
-    supportAction: 'Liberar espaço no disco e rodar a atualização de novo.',
-  },
-  // --- UPD: atualização (ADR-0006) ---
-  {
-    code: 'UPD-201',
-    meaning: 'A atualização falhou e o sistema voltou para a versão anterior (ADR-0006 passo 7).',
-    message: 'A atualização não deu certo. Voltamos para a versão anterior e seus dados estão como antes.',
-    userAction: 'Avise o Allan.',
-    supportAction: 'Ver o log do updater, corrigir a causa e mandar a atualização de novo.',
-  },
-  {
-    code: 'UPD-202',
-    meaning: 'O pacote de atualização não confere (assinatura ou integridade inválida); nada foi alterado (RNF-SEG-07).',
-    message: 'O arquivo da atualização não é confiável e não foi instalado. Nada foi alterado.',
-    userAction: 'Não use este arquivo. Avise o Allan.',
-    supportAction: 'Baixar de novo o pacote oficial e conferir a assinatura; se repetir, investigar a origem do arquivo.',
-  },
-  {
-    code: 'UPD-301',
-    meaning: 'Não deu para copiar o pacote ou os dados antes da troca de versão (ADR-0006 passos 3 e 4); a versão antiga continua.',
-    message: 'A atualização não foi instalada. O sistema continua na versão de antes.',
-    userAction: 'Avise o Allan.',
-    supportAction: 'Ver permissões e espaço da pasta do sistema e da pasta de dados; rodar a atualização de novo.',
-  },
-  {
-    code: 'UPD-901',
-    meaning: 'A volta para a versão anterior falhou (ADR-0006 passo 7): precisa de passo manual.',
-    message: 'A atualização não deu certo e o sistema não abriu.',
-    userAction: 'Não mexa no computador e avise o Allan.',
-    supportAction: 'Restaurar manualmente a pasta da versão anterior e a cópia dos dados feita antes da atualização.',
   },
   // --- AUTH: acesso (ADR-0004, ADR-0010) ---
   {
@@ -175,20 +118,6 @@ export const ERROR_CODES = [
     message: 'O código não confere.',
     userAction: 'Confira os números e tente de novo.',
     supportAction: 'Se a Rosa perdeu o código, redefinir o acesso com o código de recuperação.',
-  },
-  {
-    code: 'AUTH-303',
-    meaning: 'O código de recuperação digitado não confere (401, ADR-0010 §1).',
-    message: 'O código de recuperação não confere.',
-    userAction: 'Confira com o papel do Allan.',
-    supportAction: 'Conferir o código de recuperação no gerenciador de senhas.',
-  },
-  {
-    code: 'AUTH-304',
-    meaning: 'Rota só do computador chamada pela rede (403, x-local-only).',
-    message: 'Esta parte só pode ser usada no próprio computador do estúdio.',
-    userAction: 'Faça isso direto no computador.',
-    supportAction: 'Se a chamada veio do próprio computador, conferir se o acesso está sendo feito por localhost.',
   },
   {
     code: 'AUTH-305',

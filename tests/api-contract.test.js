@@ -16,7 +16,7 @@ const contractSource = fs.readFileSync(path.join(root, 'docs/arquitetura/openapi
 // sem contrato reprova o teste.
 const ROUTES_MISSING_FROM_CONTRACT = [];
 
-// Rotas que estão no yaml (ADRs 0002 a 0011: sync, dispositivos, backup, acesso) mas ainda não
+// Rotas que estão no yaml (ADRs 0002, 0011 e 0014: sync, dispositivos, backup, acesso) mas ainda não
 // foram implementadas no app. Trabalho futuro das próximas tarefas da spec.
 const ROUTES_MISSING_FROM_APP = [
   'GET /system/status',
@@ -33,10 +33,7 @@ const ROUTES_MISSING_FROM_APP = [
   'POST /notifications/{id}/read',
   'POST /notifications/{id}/dismiss',
   'GET /backup',
-  'PUT /backup/settings',
-  'POST /backup/password',
   'POST /backup/run',
-  'POST /backup/restore',
   'POST /appointments/{id}/exercise-marks',
   'POST /exercise-marks/{uid}/undo',
   'GET /appointments/{id}/reschedule-suggestions',

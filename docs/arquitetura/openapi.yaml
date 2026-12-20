@@ -1231,93 +1231,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "500":
           $ref: "#/components/responses/ServerError"
-  "/backup/settings":
-    put:
-      deprecated: true
-      x-status: planejado
-      x-status-nota: "Descartada pelo ADR-0014 (backup em outra hospedagem, sem e-mail nem código de recuperação). Remover do yaml junto com a lista ROUTES_MISSING_FROM_APP do teste travado quando o Allan autorizar."
-      tags:
-        - Backup
-      summary: "[DESCARTADA] E-mail e horário do backup"
-      operationId: updateBackupSettings
-      x-requirement: RF-14, CA-14.1
-      description: "Descartada pelo ADR-0014."
-      requestBody:
-        required: true
-        content:
-          "application/json":
-            schema:
-              type: object
-              required:
-                - backup_email
-                - backup_time
-              properties:
-                backup_email:
-                  type: string
-                  format: email
-                backup_time:
-                  type: string
-                  pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
-                  example: "07:30"
-              additionalProperties: false
-      responses:
-        "200":
-          description: OK
-          content:
-            "application/json":
-              schema:
-                $ref: "#/components/schemas/BackupStatus"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/ServerError"
-  "/backup/password":
-    post:
-      deprecated: true
-      x-status: planejado
-      x-status-nota: "Descartada pelo ADR-0014 (backup em outra hospedagem, sem e-mail nem código de recuperação). Remover do yaml junto com a lista ROUTES_MISSING_FROM_APP do teste travado quando o Allan autorizar."
-      tags:
-        - Backup
-      summary: "[DESCARTADA] Grava ou troca a senha do e-mail do backup"
-      operationId: setBackupMailPassword
-      x-requirement: RF-14, RNF-SEG-05, RN-04
-      description: "Descartada pelo ADR-0014."
-      x-local-only: true
-      security:
-        - cookieSession: []
-      requestBody:
-        required: true
-        content:
-          "application/json":
-            schema:
-              type: object
-              required:
-                - recovery_code
-              properties:
-                recovery_code:
-                  $ref: "#/components/schemas/RecoveryCode"
-                app_password:
-                  type: string
-                  writeOnly: true
-                  pattern: "^[A-Za-z]{16}$"
-                  description: "Senha de app do Google, 16 letras, sem espaços (o front tira). Ausente = só conferir o código"
-      responses:
-        "200":
-          description: "Código confere; senha gravada se veio app_password"
-          content:
-            "application/json":
-              schema:
-                $ref: "#/components/schemas/BackupStatus"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "429":
-          $ref: "#/components/responses/Locked"
-        "500":
-          $ref: "#/components/responses/ServerError"
   "/backup/run":
     post:
       x-status: planejado
@@ -1339,63 +1252,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "409":
           $ref: "#/components/responses/Conflict"
-        "500":
-          $ref: "#/components/responses/ServerError"
-  "/backup/restore":
-    post:
-      deprecated: true
-      x-status: planejado
-      x-status-nota: "Descartada pelo ADR-0014 (backup em outra hospedagem, sem e-mail nem código de recuperação). Remover do yaml junto com a lista ROUTES_MISSING_FROM_APP do teste travado quando o Allan autorizar."
-      tags:
-        - Backup
-      summary: "[DESCARTADA] Restaura um arquivo .rmbackup com o código de recuperação"
-      operationId: restoreBackup
-      x-requirement: RF-14, CA-14.6, RNF-SEG-04, RN-04
-      description: "Descartada pelo ADR-0014."
-      x-local-only: true
-      requestBody:
-        required: true
-        content:
-          "application/json":
-            schema:
-              type: object
-              required:
-                - file_base64
-                - recovery_code
-              properties:
-                file_base64:
-                  type: string
-                  contentEncoding: base64
-                recovery_code:
-                  $ref: "#/components/schemas/RecoveryCode"
-      responses:
-        "200":
-          description: OK
-          content:
-            "application/json":
-              schema:
-                type: object
-                required:
-                  - ok
-                  - schema_version
-                  - backup_created_at
-                  - photos_missing
-                properties:
-                  ok:
-                    type: boolean
-                  schema_version:
-                    type: integer
-                  backup_created_at:
-                    type: string
-                    format: date-time
-                  photos_missing:
-                    type: integer
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "422":
-          $ref: "#/components/responses/BackupFileError"
-        "429":
-          $ref: "#/components/responses/Locked"
         "500":
           $ref: "#/components/responses/ServerError"
   "/appointments/{id}/exercise-marks":
@@ -3246,11 +3102,6 @@ components:
       type: object
       additionalProperties: true
       description: "Contrato já existente (RF-01..RF-10), sem mudança nesta rodada; ver server/services."
-    RecoveryCode:
-      type: string
-      description: "Descartado pelo ADR-0014. Só é referenciado pelas rotas descartadas (POST /backup/password, POST /backup/restore)."
-      pattern: "^RM-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$"
-      example: RM-7KQ2-X9MB-4TJP-8WHN
     ErrorCode:
       type: string
       pattern: "^(BKP|SYNC|NET|DISK|UPD|AUTH)-\\d{3}$"
