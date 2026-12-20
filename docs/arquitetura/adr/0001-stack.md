@@ -62,3 +62,17 @@ Versão do Node fixada: **Node 22 LTS (≥ 22.13)**, levado em versão portátil
 | 0006 | Pacote de atualização por pendrive |
 | 0007 | Migrations versionadas no SQLite |
 | 0008 | Marcação por exercício (RF-19) |
+
+## Revisão (20/12/2026): sistema na nuvem, sem Docker
+
+A stack **continua a mesma** (Node.js + Express + SQLite + React/PWA). O que mudou é onde roda: na
+máquina da Oracle, não mais num computador da academia. Decisões do Allan:
+
+- **Sem Docker**, nem no notebook nem na Oracle (máquina fraca). O React só precisa de Node no
+  `npm run build`; em produção o Express entrega os arquivos prontos e a API.
+- Em produção: Node como serviço (systemd) + Caddy para HTTPS (certificado do Let's Encrypt) + SQLite
+  em arquivo. Detalhes na lista do ADR-0013.
+- A pasta `deploy/` é de Docker e **não é usada**. Ignorar até ser removida ou reescrita.
+- "Só rede local" e "R$ 0 por mês" (Contexto) deixam de valer: o sistema fica na internet e o backup
+  vai para outra hospedagem (ADR-0014).
+
