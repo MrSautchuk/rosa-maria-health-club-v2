@@ -9,3 +9,4 @@
 *.woff2 binary
 tests/** text eol=lf
 .github/test-lock.json text eol=lf
+.githooks/* text eol=lf

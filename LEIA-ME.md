@@ -152,3 +152,16 @@ data/               Banco e fotos (criado ao rodar; não versionar)
 - **Fotos**: guardadas no servidor (pasta `data/uploads`), reduzidas para até 1280 px no navegador antes do envio.
 - **Ilustrações de aparelhos** da demonstração são desenhos genéricos, não fotos reais.
 - **Logotipo**: monograma "R" e nome reconstruídos a partir do cartaz (não há arquivo vetorial oficial).
+
+## 12. Verificação antes do push
+
+O GitHub Actions está sem cota, então os gates rodam no seu computador antes de cada `git push`, por um gancho em `.githooks/pre-push`. Ele roda, nesta ordem, e para na primeira falha:
+
+1. `npm run lint`
+2. `npx vitest run`
+3. `npm run test:lock`
+4. `npm run build`
+
+Ativação (uma vez por clone): `npm run hooks:install`. O `npm install` também ativa sozinho (script `prepare`).
+
+Em emergência, para pular os gates: `SKIP_PREPUSH=1 git push`. O aviso aparece no terminal. Use com moderação e registre o motivo no PR.
