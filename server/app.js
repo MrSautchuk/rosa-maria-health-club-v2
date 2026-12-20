@@ -28,7 +28,7 @@ const id = (req, name = 'id') => {
   return n;
 };
 
-export function createApp(db, { uploadsDir, distDir, caCertFile, apkFile, info = () => ({}) } = {}) {
+export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
   const app = express();
   app.disable('x-powered-by');
   if (process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true') app.set('trust proxy', 1);
@@ -73,9 +73,6 @@ export function createApp(db, { uploadsDir, distDir, caCertFile, apkFile, info =
   // Papel por rota (tabela em shared/domain/permissions.js). Fechado por padrão: vale para tudo abaixo.
   api.use(requireRole());
   api.post('/auth/change-password', r((req) => auth.changePassword(db, req.user.id, req.sessionId, req.body ?? {})));
-
-  // Endereços para acessar pelo celular (exibidos em Configurações)
-  api.get('/info', r(() => info()));
 
   // Configurações
   api.get('/settings', r(() => ({
@@ -206,14 +203,6 @@ export function createApp(db, { uploadsDir, distDir, caCertFile, apkFile, info =
   // Fotos dos aparelhos: sessão (401) e papel personal (403 para os demais). RN-S4
   if (uploadsDir) {
     app.use('/uploads', requireAuth(db), requirePasswordChange(), requireAnyRole(UPLOAD_ROLES), express.static(uploadsDir, { maxAge: '30d', immutable: true, fallthrough: false }));
-  }
-
-  // Certificado da autoridade local (para instalar no celular)
-  if (caCertFile) {
-    app.get('/certificado.crt', (req, res) => {
-      if (!fs.existsSync(caCertFile)) return res.status(404).send('Certificado não gerado.');
-      res.type('application/x-x509-ca-cert').sendFile(caCertFile);
-    });
   }
 
   // APK Android do serviço de atendimento

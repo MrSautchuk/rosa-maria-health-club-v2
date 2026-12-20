@@ -43,18 +43,11 @@ const add = (p, method, o) => { (paths[p] ??= {})[method] = op(o); };
 // ---------------- Sistema ----------------
 add('/health', 'get', { id: 'getHealth', tag: 'Sistema', req: 'RF-15, RF-16', pub: true,
   summary: 'O sistema está no ar? Qual versão?',
-  description: 'Sem dado de aluno. Usado pelo atualizador (CA-15.3/15.4) e pelo celular para saber se acha o computador (CA-16.4). Responde também pela porta HTTP para quem vem da rede (ADR-0003).',
+  description: 'Sem dado de aluno. Usado pelo atualizador (CA-15.3/15.4).',
   res: { 200: json(ref('Health')) } });
-add('/info', 'get', { id: 'getInfo', tag: 'Sistema', req: 'RF-16',
-  summary: 'Endereços para abrir pelo celular e link do certificado',
-  res: { 200: json(ref('Info')) } });
 add('/system/status', 'get', { id: 'getSystemStatus', tag: 'Sistema', req: 'RF-16, RF-15, CA-16.2',
-  summary: 'Versão, espaço em disco, nome na rede e aparelhos',
+  summary: 'Versão, espaço em disco e aparelhos',
   res: { 200: json(ref('SystemStatus')) } });
-add('/system/lan-hostname', 'put', { id: 'setLanHostname', tag: 'Sistema', req: 'RF-16, CA-13.7', local: true,
-  summary: 'Escolhe o nome do computador na rede (dia da instalação, ADR-0003)',
-  reqBody: body(obj({ lan_hostname: { type: 'string', enum: ['', 'rosamaria.local', 'rosamaria.home.arpa'] } }, ['lan_hostname'])),
-  res: { 200: json(ref('Info')), 422: rref('ValidationError') } });
 
 // ---------------- Acesso ----------------
 add('/auth/status', 'get', { id: 'getAuthStatus', tag: 'Acesso', req: 'RF-13, CA-13.1, CA-13.4', pub: true,
@@ -259,18 +252,10 @@ const schemas = {
   RecoveryCode: { type: 'string', pattern: '^RM-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$', example: 'RM-7KQ2-X9MB-4TJP-8WHN' },
   ErrorCode: ERRCODE,
   Health: obj({ ok: B, version: { type: 'string', example: '1.3.0' }, time: DT }, ['ok', 'version', 'time']),
-  Info: obj({
-    port: I, https_port: { type: ['integer', 'null'] },
-    lan_hostname: { type: 'string', enum: ['', 'rosamaria.local', 'rosamaria.home.arpa'] },
-    phone_url: { type: ['string', 'null'], description: 'Endereço do app no celular (nome escolhido ou IP)' },
-    cert_url: { type: ['string', 'null'] },
-    lan: { type: 'array', items: obj({ ip: S, app_url: S, cert_url: { type: ['string', 'null'] } }) },
-  }, ['port', 'lan_hostname', 'lan']),
   SystemStatus: obj({
     version: S, schema_version: I, disk_free_bytes: I, disk_low: { type: 'boolean', description: 'true abaixo de 1 GB (CA-16.2)' },
-    lan_hostname: S, mdns_active: B, mdns_error_code: { type: ['string', 'null'] },
     devices: { type: 'array', items: ref('Device') },
-  }, ['version', 'schema_version', 'disk_free_bytes', 'disk_low', 'lan_hostname', 'mdns_active', 'devices']),
+  }, ['version', 'schema_version', 'disk_free_bytes', 'disk_low', 'devices']),
   AuthStatus: obj({ configured: B, session_active: B, locked_until: DTN, retry_after_seconds: I, access_code_version: { type: ['integer', 'null'] } }, ['configured', 'session_active', 'locked_until']),
   GeneratedCodes: obj({ access_code: { type: 'string', pattern: '^RM-\\d{6}$', example: 'RM-482915' }, recovery_code: ref('RecoveryCode') }, ['access_code', 'recovery_code']),
   Device: obj({ id: UUID, name: DEVNAME, created_at: DT, last_seen_at: DTN, last_sync_at: { ...DTN, description: 'Última sincronização completa (fim do GET /sync/snapshot)' }, stale: { type: 'boolean', description: 'true = 72 h ou mais sem sincronizar (CA-17.4; regra em shared/domain/device-staleness.js)' }, revoked_at: DTN }, ['id', 'name', 'created_at', 'stale']),
@@ -402,8 +387,6 @@ const doc = {
   },
   servers: [
     { url: 'http://localhost:3000/api', description: 'Computador (só loopback)' },
-    { url: 'https://rosamaria.local:3443/api', description: 'Celular, nome por mDNS (ADR-0003)' },
-    { url: 'https://rosamaria.home.arpa:3443/api', description: 'Celular, nome pelo DNS do roteador (ADR-0003)' },
   ],
   security: [{ cookieSession: [] }, { deviceToken: [] }],
   tags: ['Sistema', 'Acesso', 'Aparelhos', 'Sincronização', 'Conflitos', 'Notificações', 'Backup', 'Atendimentos', 'Visão geral', 'Configurações', 'Alunos', 'Avaliações', 'Exercícios', 'Treinos', 'Programação'].map((name) => ({ name })),

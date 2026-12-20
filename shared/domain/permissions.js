@@ -33,7 +33,6 @@ export const ROUTE_ROLES = Object.freeze({
   'POST /auth/change-password': EVERY_ROLE,
 
   // Configurações e demonstração (a Rosa).
-  'GET /info': PERSONAL,
   'GET /settings': PERSONAL,
   'PUT /settings': PERSONAL,
   'POST /demo/reset': PERSONAL,

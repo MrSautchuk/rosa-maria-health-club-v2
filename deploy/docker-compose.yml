@@ -6,7 +6,6 @@ services:
     restart: unless-stopped
     environment:
       PORT: 3000
-      HTTPS_PORT: 0
       DATA_DIR: /data
     volumes:
       - dados:/data

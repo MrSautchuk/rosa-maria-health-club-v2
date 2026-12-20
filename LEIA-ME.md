@@ -44,24 +44,17 @@ A senha nova deve ter de 10 a 128 caracteres e não pode ser uma senha comum nem
 | `npm run lint` | ESLint: erros reprovam, avisos são limpeza de código |
 | `npm run test:lock` | Confere se os testes travados continuam intactos |
 
-## 3. Acessar pelo celular (mesma rede Wi-Fi)
+## 3. Acessar pelo celular (na nuvem)
 
-O celular **não** usa `localhost` (isso apontaria para o próprio celular). Use o IP do computador,
-mostrado no terminal ao iniciar e em **Configurações → Instalar o aplicativo**. Exemplo: `192.168.3.9`.
+O sistema roda na nuvem (servidor Oracle). O celular acessa o **endereço público HTTPS** do sistema, que o Caddy
+publica com certificado Let's Encrypt. Não há rede local, IP do computador, certificado para instalar nem firewall a liberar.
+Para instalar como aplicativo (sem barra de endereços):
 
-Para instalar como aplicativo (sem barra de endereços), o navegador exige **HTTPS**. O sistema cria um
-certificado próprio para a rede local. Faça uma única vez:
-
-1. **Libere o firewall do Windows**: rode `scripts\windows\liberar-firewall.ps1` (pede permissão de administrador).
-   O Wi-Fi do computador precisa estar como **Rede privada**.
-2. **Instale o certificado no celular**: abra `http://IP-DO-COMPUTADOR:3000/certificado.crt`.
-   - *Android*: Configurações → Segurança → Criptografia e credenciais → Instalar certificado → **Certificado CA** → escolha o arquivo baixado.
-   - *iPhone*: abra o link no Safari → Ajustes → *Perfil baixado* → Instalar. Depois: Ajustes → Geral → Sobre → **Confiança em Certificados** → ative "Rosa Maria Health Club - CA local".
-3. Abra **`https://IP-DO-COMPUTADOR:3443`**.
-4. Instale: *Android/Chrome*: menu ⋮ → **Instalar app**. *iPhone/Safari*: Compartilhar → **Adicionar à Tela de Início**.
+- *Android/Chrome*: menu ⋮ → **Instalar app**.
+- *iPhone/Safari*: Compartilhar → **Adicionar à Tela de Início**.
 
 O app instalado abre direto no **Atendimento**, em tela cheia.
-Se o IP do computador mudar (outro Wi-Fi), o certificado do servidor é refeito sozinho; o do celular continua valendo.
+Para testar no próprio computador, use `http://localhost:3000` (seção 2).
 
 ## 4. Instalar no computador
 
@@ -121,13 +114,14 @@ docker compose -f deploy/docker-compose.yml up -d --build
 ```
 
 O Caddy emite o certificado HTTPS (Let's Encrypt) — então não é preciso instalar certificado no celular.
-Sem Docker: `npm ci && npm run build && HTTPS_PORT=0 DATA_DIR=/var/lib/rosamaria node server/index.js`
-atrás de Nginx/Caddy. **Backup**: copie a pasta de dados (`data/` ou o volume `dados`) — contém o banco
+Sem Docker: `npm ci && npm run build && DATA_DIR=/var/lib/rosamaria node server/index.js`
+atrás de Nginx/Caddy. O Node fala só HTTP simples na porta configurada; o HTTPS é do proxy.
+**Backup**: copie a pasta de dados (`data/` ou o volume `dados`) — contém o banco
 `rosamaria.db` e as fotos em `uploads/`.
 
-Variáveis: `PORT` (3000), `HTTPS_PORT` (3443 no computador; 0 desliga), `HOST` (0.0.0.0), `DATA_DIR` (./data).
+Variáveis: `PORT` (3000), `HOST` (0.0.0.0), `DATA_DIR` (./data).
 
-> O sistema tem login (usuário e senha, com papéis). Antes de publicar na internet, ainda é preciso revisar o que vai exposto (HTTPS pelo Caddy, firewall e backup).
+> O sistema tem login (usuário e senha, com papéis). Antes de publicar na internet, ainda é preciso revisar o que vai exposto (HTTPS pelo Caddy e backup).
 
 ## 10. Estrutura
 
@@ -136,13 +130,12 @@ shared/domain/      Regras puras, usadas no servidor e na interface (agenda, cap
 server/             API (Express) + SQLite nativo do Node (node:sqlite)
   services/         Regras de persistência por área (alunos, exercícios, blocos, programação, atendimentos, avaliações)
   seed.js           Dados de demonstração
-  certs.js          Certificado HTTPS da rede local
 src/                Interface React
   features/         Uma pasta por área (dashboard, students, exercises, blocks, agenda, attendance, evolution, settings, mobile)
   components/       Componentes de interface reutilizáveis
   styles/           Tokens (cores, tipografia, espaços) e estilos — ver DESIGN.md
 tests/              Testes (Vitest)
-scripts/windows/    Atalho, iniciar/parar, firewall
+scripts/windows/    Atalho e iniciar/parar
 deploy/             Docker Compose + Caddy para VPS
 data/               Banco e fotos (criado ao rodar; não versionar)
 ```
@@ -159,4 +152,3 @@ data/               Banco e fotos (criado ao rodar; não versionar)
 - **Fotos**: guardadas no servidor (pasta `data/uploads`), reduzidas para até 1280 px no navegador antes do envio.
 - **Ilustrações de aparelhos** da demonstração são desenhos genéricos, não fotos reais.
 - **Logotipo**: monograma "R" e nome reconstruídos a partir do cartaz (não há arquivo vetorial oficial).
-- **iPhone**: instalar o certificado exige ativar a confiança manualmente (passo 3.2).

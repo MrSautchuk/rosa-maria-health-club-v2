@@ -27,14 +27,14 @@ repositório do mesmo assunto.** Código novo já nasce nas três camadas.
 ```
 /
 ├── server/                         servidor (Node + Express), roda no computador
-│   ├── index.js            (muda)  liga HTTP (loopback) e HTTPS (rede), roda migrations, liga jobs
+│   ├── index.js            (muda)  liga HTTP na porta configurada (HTTPS só no Caddy), roda migrations, liga jobs
 │   ├── app.js              (muda)  monta o Express: middlewares, routes/, tratador de erros (fica < 120 linhas)
 │   ├── config.js           (muda)  variáveis de ambiente (DATA_DIR, portas, versão)
 │   ├── db.js               (muda)  abre o banco, tx(), settings; único lugar que importa node:sqlite
 │   ├── migrate.js          (novo)  aplica migrations em ordem, uma transação cada (ADR-0007)
 │   ├── migrations/         (novo)  0001-baseline.js … 0007-backup-runs.js, cada um com up/down
-│   ├── certs.js            (muda)  CA e certificado com rosamaria.local e rosamaria.home.arpa (ADR-0003)
-│   ├── mdns.js             (novo)  anuncia rosamaria.local na rede (multicast-dns)
+│   ├── certs.js            (removido em 20/12/2026: sem rede local; HTTPS é do Caddy na VPS, ADR-0003 substituído)
+│   ├── mdns.js             (removido em 20/12/2026: sem rede local, nome fixo não é usado)
 │   ├── lib/                (novo)  utilidades sem regra: log.js (padrão de logs), secrets-file.js (lê/grava segredos com icacls)
 │   ├── middleware/         (novo)  require-auth.js (sessão ou device token), local-only.js (só loopback), error-handler.js
 │   ├── routes/             (novo)  um arquivo por assunto, fino: auth.js, devices.js, sync.js, conflicts.js,
@@ -94,7 +94,7 @@ repositório do mesmo assunto.** Código novo já nasce nas três camadas.
 ├── updater/                (novo)  atualizador por pendrive, Node puro (ADR-0006):
 │                                   main.js, verify-package.js, install.js, rollback.js, messages.js
 ├── scripts/
-│   ├── windows/            (muda)  iniciar.ps1 lê versao-atual.txt; liberar-firewall.ps1 + UDP 5353
+│   ├── windows/            (muda)  iniciar.ps1 lê versao-atual.txt; liberar-firewall.ps1 removido em 20/12/2026 (sem rede local)
 │   └── release/            (novo)  montar-pacote.js (monta e assina; chave privada fora do repositório)
 │
 ├── tests/                          TRAVADA pelo QA (test-lock). Dev não altera, não apaga, não pula
@@ -120,7 +120,7 @@ C:\RosaMaria\
   versoes\<versão>\app\ + runtime\   código e Node portátil
   versao-atual.txt                    versão que o atalho abre
   atualizador\  chaves\               atualizador instalado e chave pública
-  dados\                              DATA_DIR: rosamaria.db, uploads\, certs\, segredos\ (icacls)
+  dados\                              DATA_DIR: rosamaria.db, uploads\, segredos\ (icacls); certs\ removido em 20/12/2026
   copias\                             cópias antes de cada atualização e restauração
 ```
 

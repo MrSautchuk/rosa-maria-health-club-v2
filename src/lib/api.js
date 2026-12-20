@@ -26,7 +26,7 @@ async function request(method, url, body, headers = {}) {
   } catch {
     throw new ApiError(0, navigator.onLine
       ? 'Não foi possível falar com o servidor. Verifique se o sistema está em execução.'
-      : 'Sem conexão. Esta ação precisa de internet ou da rede local.');
+      : 'Sem conexão. Esta ação precisa de internet.');
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

@@ -38,7 +38,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,ico,svg}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/certificado/, /\.apk$/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /\.apk$/],
         runtimeCaching: [
           {
             // Leitura da API: rede primeiro; sem conexão, usa a última resposta salva (exceto /api/auth).
@@ -64,7 +64,7 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
-    proxy: { '/api': API, '/uploads': API, '/certificado.crt': API, '/rosa-maria-mobile.apk': API },
+    proxy: { '/api': API, '/uploads': API, '/rosa-maria-mobile.apk': API },
   },
   build: { outDir: 'dist', sourcemap: false, assetsInlineLimit: 0 },
 });

@@ -25,10 +25,6 @@ info:
 servers:
   - url: "http://localhost:3000/api"
     description: Computador (só loopback)
-  - url: "https://rosamaria.local:3443/api"
-    description: Celular, nome por mDNS (ADR-0003)
-  - url: "https://rosamaria.home.arpa:3443/api"
-    description: Celular, nome pelo DNS do roteador (ADR-0003)
 security:
   - cookieSession: []
   - deviceToken: []
@@ -717,7 +713,7 @@ paths:
       summary: "O sistema está no ar? Qual versão?"
       operationId: getHealth
       x-requirement: RF-15, RF-16
-      description: Sem dado de aluno. Usado pelo atualizador (CA-15.3/15.4) e pelo celular para saber se acha o computador (CA-16.4). Responde também pela porta HTTP para quem vem da rede (ADR-0003).
+      description: Sem dado de aluno. Usado pelo atualizador (CA-15.3/15.4).
       security: []
       responses:
         "200":
@@ -728,32 +724,13 @@ paths:
                 $ref: "#/components/schemas/Health"
         "500":
           $ref: "#/components/responses/ServerError"
-  "/info":
-    get:
-      x-roles: [personal]
-      tags:
-        - Sistema
-      summary: Endereços para abrir pelo celular e link do certificado
-      operationId: getInfo
-      x-requirement: RF-16
-      responses:
-        "200":
-          description: OK
-          content:
-            "application/json":
-              schema:
-                $ref: "#/components/schemas/Info"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "500":
-          $ref: "#/components/responses/ServerError"
   "/system/status":
     get:
       x-status: planejado
       x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Sistema
-      summary: Versão, espaço em disco, nome na rede e aparelhos
+      summary: Versão, espaço em disco e aparelhos
       operationId: getSystemStatus
       x-requirement: RF-16, RF-15, CA-16.2
       responses:
@@ -765,44 +742,6 @@ paths:
                 $ref: "#/components/schemas/SystemStatus"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "500":
-          $ref: "#/components/responses/ServerError"
-  "/system/lan-hostname":
-    put:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
-      tags:
-        - Sistema
-      summary: Escolhe o nome do computador na rede (dia da instalação, ADR-0003)
-      operationId: setLanHostname
-      x-requirement: RF-16, CA-13.7
-      x-local-only: true
-      requestBody:
-        required: true
-        content:
-          "application/json":
-            schema:
-              type: object
-              required:
-                - lan_hostname
-              properties:
-                lan_hostname:
-                  type: string
-                  enum:
-                    - ""
-                    - rosamaria.local
-                    - rosamaria.home.arpa
-      responses:
-        "200":
-          description: OK
-          content:
-            "application/json":
-              schema:
-                $ref: "#/components/schemas/Info"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "422":
-          $ref: "#/components/responses/ValidationError"
         "500":
           $ref: "#/components/responses/ServerError"
   "/devices":
@@ -3121,47 +3060,6 @@ components:
         time:
           type: string
           format: date-time
-    Info:
-      type: object
-      required:
-        - port
-        - lan_hostname
-        - lan
-      properties:
-        port:
-          type: integer
-        https_port:
-          type:
-            - integer
-            - "null"
-        lan_hostname:
-          type: string
-          enum:
-            - ""
-            - rosamaria.local
-            - rosamaria.home.arpa
-        phone_url:
-          type:
-            - string
-            - "null"
-          description: Endereço do app no celular (nome escolhido ou IP)
-        cert_url:
-          type:
-            - string
-            - "null"
-        lan:
-          type: array
-          items:
-            type: object
-            properties:
-              ip:
-                type: string
-              app_url:
-                type: string
-              cert_url:
-                type:
-                  - string
-                  - "null"
     SystemStatus:
       type: object
       required:
@@ -3169,8 +3067,6 @@ components:
         - schema_version
         - disk_free_bytes
         - disk_low
-        - lan_hostname
-        - mdns_active
         - devices
       properties:
         version:
@@ -3182,14 +3078,6 @@ components:
         disk_low:
           type: boolean
           description: true abaixo de 1 GB (CA-16.2)
-        lan_hostname:
-          type: string
-        mdns_active:
-          type: boolean
-        mdns_error_code:
-          type:
-            - string
-            - "null"
         devices:
           type: array
           items:
