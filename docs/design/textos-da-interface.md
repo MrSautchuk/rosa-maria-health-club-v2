@@ -86,8 +86,8 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | T-07.8 | Sino (leitor) | Avisos, {n} não lidos |
 | T-07.9 | Central computador | Avisos · {n} não lidos · seções: Para resolver / Outros avisos · botões: Resolver / Remarcar / Marcar como lido · vazio: Nenhum aviso. Tudo em ordem. |
 | T-07.10 | Não lido (leitor) | Novo |
-| T-07.11 | Central do computador: celular há 3 dias sem enviar (CA-17.4, texto do Allan) | Título: O celular {nome} não sincroniza há 3 dias · Corpo: As marcações feitas nele desde {dd/mm} ainda não chegaram aqui. Abra o Rosa Maria nesse celular, no Wi-Fi do estúdio, com o computador ligado. · botão: Ver celulares · some sozinho na próxima vez que o celular enviar |
-| T-07.12 | Central e linha de aviso do celular: 3 dias sem enviar (CA-17.4, texto do Allan) | Título: Este celular não sincroniza há 3 dias · Corpo: Abra o Rosa Maria no Wi-Fi do estúdio, com o computador ligado. As marcações vão sozinhas. · some sozinho no próximo envio |
+| T-07.11 | Central do sistema: celular há 3 dias sem enviar (CA-17.4, texto do Allan) | Título: O celular {nome} não sincroniza há 3 dias · Corpo: As marcações feitas nele desde {dd/mm} ainda não chegaram aqui. Abra o Rosa Maria nesse celular com internet. · botão: Ver celulares · some sozinho na próxima vez que o celular enviar |
+| T-07.12 | Central e linha de aviso do celular: 3 dias sem enviar (CA-17.4, texto do Allan) | Título: Este celular não sincroniza há 3 dias · Corpo: Abra o Rosa Maria com internet. As marcações vão sozinhas. · some sozinho no próximo envio |
 
 ## T-08 — Atendimento: exercício por exercício
 
@@ -184,3 +184,5 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | T-17.1 | Atualização ok | Atualização concluída · Versão {v} instalada. Seus dados foram preservados. · Abrir o sistema |
 | T-17.2 | Atualização falhou | A atualização não deu certo · Voltamos para a versão {v anterior}. Seus dados estão como antes. Avise o Allan. · Cód. de erro UPD-201 |
 | T-17.3 | Celular atualizado | App atualizado para a versão {v}. |
+
+> Revisão de 20/12/2026 (sistema na nuvem): T-07.11 e T-07.12 não falam mais em Wi-Fi do estúdio nem em computador ligado (ADR-0011, Revisão).
