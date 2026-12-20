@@ -21,6 +21,7 @@ import { Atendimento } from './features/mobile/Atendimento.jsx';
 import { LoginPage } from './features/auth/LoginPage.jsx';
 import { FirstLoginPage } from './features/auth/FirstLoginPage.jsx';
 import { PublicAnamnesisPage } from './features/public/PublicAnamnesisPage.jsx';
+import { AdminRoutes } from './features/admin/AdminRoutes.jsx';
 import { EmptyState, Brand, Monogram } from './components/ui.jsx';
 
 /** No celular só existe a experiência de consulta; o resto fica no computador. */
@@ -40,6 +41,9 @@ function MobileOnlyNotice() {
 
 function AuthenticatedApp() {
   const isMobile = useMediaQuery('(max-width: 760px)');
+  const { user } = useAuth();
+  // Só o superuser tem as rotas do painel; para os outros, a rota cai no "não encontrada" de sempre.
+  const isSuperuser = user?.role_code === 'superuser';
   return (
     <SettingsProvider>
       <Routes>
@@ -48,6 +52,7 @@ function AuthenticatedApp() {
         {isMobile ? (
           <>
             <Route index element={<Navigate to="/atendimento" replace />} />
+            {isSuperuser && <Route path="admin/*" element={<AdminRoutes standalone />} />}
             <Route path="*" element={<MobileOnlyNotice />} />
           </>
         ) : (
@@ -67,6 +72,7 @@ function AuthenticatedApp() {
             <Route path="frequencia" element={<AttendancePage />} />
             <Route path="evolucao" element={<EvolutionPage />} />
             <Route path="configuracoes" element={<SettingsPage />} />
+            {isSuperuser && <Route path="admin/*" element={<AdminRoutes />} />}
             <Route path="*" element={<EmptyState title="Página não encontrada" action={<Link className="btn btn-secondary" to="/">Voltar à visão geral</Link>} />} />
           </Route>
         )}

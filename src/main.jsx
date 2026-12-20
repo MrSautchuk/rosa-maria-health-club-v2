@@ -11,6 +11,7 @@ import './styles/components.css';
 import './styles/layout.css';
 import './styles/mobile.css';
 import './styles/auth.css';
+import './styles/admin.css';
 import App from './App.jsx';
 
 // Service worker (o navegador só o ativa em HTTPS ou em localhost).

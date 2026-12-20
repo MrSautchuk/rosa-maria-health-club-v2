@@ -1,6 +1,8 @@
 {
   "tests_dir": "tests",
   "files": {
+    "admin-format.test.js": "95bb9eed47a5463416538db34c53cb6bb3b9642268c0b2a72fea2b793796e913",
+    "admin-rules.test.js": "430060bc09373f7dcdc4d0abeaec410ea2d5f71ca28d5b50707170509767a781",
     "admin.test.js": "076b8d617c6e6a1407163574cb715cc9b41a7b7e012b7c4b51120be48b9b56cf",
     "api-contract.test.js": "e168fcc7eca46df1ebe53ffc138291d0d2747b4ff9215b7199a2e9eb9aeb8ecd",
     "auth.test.js": "a55c92638e4b6a7e472e234924bbcf701e85d41e754da9d8ddbef2be8e8fd5e1",

@@ -185,4 +185,76 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | T-17.2 | Atualização falhou | A atualização não deu certo · Voltamos para a versão {v anterior}. Seus dados estão como antes. Avise o Allan. · Cód. de erro UPD-201 |
 | T-17.3 | Celular atualizado | App atualizado para a versão {v}. |
 
+## T-18 — Painel administrativo: geral, menu e sessão (só superuser, 20/12/2026)
+
+> Estas telas são só para o superuser. Usam os termos do `glossario.md` e, como o T-07.11, o nome da
+> spec: "sincronização" (só em T-22.6). Os códigos são os do `openapi.yaml`; a lista oficial (#26) vem depois.
+
+| ID | Onde | Texto |
+| --- | --- | --- |
+| T-18.1 | Menu (computador) só para superuser | Grupo: Administração · itens: Saúde do sistema / Usuários / Erros / Auditoria |
+| T-18.2 | Faixa e apoio da página | Administração · Só o administrador do sistema vê esta área. |
+| T-18.3 | Sessão do painel venceu (mais curta que a do app) | Sua sessão da administração venceu por segurança. Entre de novo para continuar. · Botão: Entrar de novo |
+| T-18.4 | Ação recusada pelo servidor (403) | Seu acesso não permite esta ação. · Cód. de erro AUTH-306 |
+
+## T-19 — Painel administrativo: Usuários
+
+| ID | Onde | Texto |
+| --- | --- | --- |
+| T-19.1 | Título e botão da lista (W18) | Usuários · botão: Novo usuário |
+| T-19.2 | Estado (`UserStateTag`) | Ativo · Bloqueado · Troca de senha pendente · Desativado |
+| T-19.3 | Papéis (mapeamento do `role_code`; o código nunca aparece na tela) | `personal` → Personal · `nutritionist` → Nutricionista · `superuser` → Administrador (confirmar nomes: pergunta 6) |
+| T-19.3b | Estado (mapeamento do `state` do servidor, na ordem de prioridade) | `inativo` → Desativado · `bloqueado` → Bloqueado · `troca_pendente` → Troca de senha pendente · `ativo` → Ativo |
+| T-19.4 | Último acesso | Último acesso: {dd/mm/aaaa hh:mm} · sem acesso: Nunca entrou |
+| T-19.5 | Formulário Novo usuário (W18b) | Título: Novo usuário · Campos: Nome (obrigatório) / Usuário (dica: Pelo menos 3 caracteres: letras, números, ponto, traço ou sublinhado. Ex.: maria.silva) / Papel (obrigatório) / Contato (opcional; dica: Telefone ou e-mail, para você localizar a pessoa.) · Botões: Criar usuário / Voltar · Erros: Informe o nome completo. / Use pelo menos 3 caracteres: letras, números, ponto, traço ou sublinhado. / Já existe um usuário com este login. Escolha outro. |
+| T-19.6 | Senha provisória, mostrada uma vez (W18c) | Título: Senha provisória de {nome} · Aviso: Anote ou copie agora. Ela aparece só nesta tela. · Apoio: {nome} troca a senha no primeiro acesso. · Botões: Copiar senha / Copiada ✓ (2 s) · Caixa: Já copiei ou anotei a senha. · Botão: Fechar · Motivo desabilitado: Marque a caixa para fechar. · Anúncio (leitor): Senha copiada. · Se o navegador não deixar copiar: Não deu para copiar. Selecione a senha e anote à mão. |
+| T-19.7 | Sair sem marcar a caixa | Título: Já copiou a senha? · Corpo: Depois de fechar, esta senha não aparece mais. Se precisar, redefina a senha da pessoa. · Botões: Voltar e copiar / Já copiei |
+| T-19.8 | Confirmar redefinir senha (W18d) | Título: Redefinir a senha de {nome}? · Corpo: A senha atual deixa de valer agora e {nome} sai de todos os aparelhos. Você vai criar uma senha provisória nova. · Botões: Redefinir senha / Voltar |
+| T-19.9 | Desbloquear (sem confirmação) | Sucesso: {nome} pode entrar de novo. · Falha: Não deu para desbloquear agora. Tente de novo. · Cód. de erro ERRO-500 |
+| T-19.10 | Editar (W18d) | Título: Editar {nome} · Campo: Pessoa ativa · Apoio: Desligada, a pessoa não entra no sistema e sai de todos os aparelhos. · Botões: Salvar alterações / Voltar · Sucesso: Dados de {nome} salvos. |
+| T-19.11 | Motivo de ação desabilitada (visível, ligado ao botão); são as mesmas mensagens que o servidor devolve (422), para não haver texto diferente | a) Você não pode alterar o seu próprio papel nem desativar a sua própria conta. · b) Não é possível rebaixar, desativar ou excluir o último superusuário ativo. · c) Você não pode excluir a sua própria conta. |
+| T-19.12 | Excluir (W18e) | Título: Excluir {nome}? · Corpo: A pessoa perde o acesso agora. Se ela já tiver histórico no sistema, ela só é desativada e o histórico fica guardado. · Botões: Excluir / Voltar · Resultado excluída: {nome} foi excluída. · Resultado desativada: {nome} tinha histórico, então foi desativada. |
+| T-19.13 | Lista vazia | Nenhum usuário cadastrado ainda. · Apoio: Crie um usuário para a pessoa entrar no sistema. · Botão: Novo usuário |
+| T-19.14 | Esc com dados digitados em Novo usuário | Descartar o que você digitou? · Botões: Descartar / Continuar editando |
+| T-19.15 | Senha não chegou na tela | Não deu para mostrar a senha. Redefina a senha da pessoa para criar uma nova. · Cód. de erro ERRO-500 |
+| T-19.16 | Carregando e erro da lista | Carregando… (T-00.1) · Não deu para carregar a lista. · Tentar de novo (T-00.2) · Cód. de erro ERRO-500 |
+
+## T-20 — Painel administrativo: Auditoria
+
+| ID | Onde | Texto |
+| --- | --- | --- |
+| T-20.1 | Título e apoio (W19) | Auditoria · Quem fez o quê e quando nas ações importantes. |
+| T-20.2 | Filtros | Ação / Pessoa / De / Até · Botões: Aplicar filtros / Limpar filtros · Celular: Filtrar · {n} filtros |
+| T-20.3 | Vazio | Nenhuma ação neste período. · Apoio: Mude as datas ou limpe os filtros. |
+| T-20.4 | Mais registros | Mostrar mais registros · carregando: Carregando… |
+| T-20.5 | Ações: código gravado pelo servidor → nome na tela (o filtro envia o código) | `login_ok` → Entrou no sistema · `login_falha` → Não conseguiu entrar · `troca_senha` → Trocou a própria senha · `usuario_criado` → Criou usuário · `usuario_alterado` → Alterou usuário · `senha_redefinida` → Redefiniu a senha · `usuario_desbloqueado` → Desbloqueou usuário · `usuario_desativado` → Desativou usuário · `usuario_excluido` → Excluiu usuário · *futuro, com o portal da nutricionista (ainda não gravado):* Consultou dados de saúde de um aluno · Enviou exame · Aprovou exame |
+| T-20.6 | Rodapé | Esta lista não mostra senha, CPF nem dado de saúde. Fica guardada por 180 dias. |
+
+## T-21 — Painel administrativo: Erros
+
+| ID | Onde | Texto |
+| --- | --- | --- |
+| T-21.1 | Título e apoio (W20) | Erros · Procure pelo código que a pessoa viu na tela. |
+| T-21.2 | Filtros | Código (dica: Ex.: AUTH-306) / Pessoa / De / Até |
+| T-21.3 | Vazio | Nenhum erro neste período. · Apoio: Se a pessoa viu um código na tela, digite-o no campo Código. |
+| T-21.4 | Linha do erro | {código} · {dd/mm/aaaa} às {hh:mm} · {nome} ({papel}) · {tela} · sem tela: Tela não informada · Botões: Ver detalhes / Esconder detalhes |
+| T-21.5 | Detalhe aberto | Número do pedido: {número} · Botão: Copiar número do pedido · Anúncio: Número copiado. · Resposta do sistema: {status} · Mensagem: {detalhe} |
+| T-21.6 | Rodapé | Os erros ficam guardados por 180 dias. Senha, CPF e dado de saúde não entram aqui. |
+
+## T-22 — Painel administrativo: Saúde do sistema
+
+| ID | Onde | Texto |
+| --- | --- | --- |
+| T-22.1 | Título e apoio (W21) | Saúde do sistema · Como está o sistema agora. |
+| T-22.2 | Versão | Versão instalada: {versão} |
+| T-22.3 | Disco e banco | Espaço livre no disco: {X} GB · Banco de dados: {Y} MB |
+| T-22.4 | Último backup, sem dado (ainda não existe) | Último backup: ainda não ligado. · Apoio: Aparece aqui quando o backup automático estiver funcionando. |
+| T-22.5 | Último backup | Deu certo em {dd/mm} às {hh:mm}. · Falhou: Falhou em {dd/mm} às {hh:mm}. Cód. de erro {BKP-xxx} · Link: Ver erros (abre a tela de Erros, W20, com o código exato no filtro) |
+| T-22.6 | Última sincronização com o celular, sem dado | Última sincronização com o celular: ainda não ligada. · Apoio: Aparece aqui quando o sistema começar a sincronizar com o celular. |
+| T-22.7 | Atualizar | Botão: Atualizar · carregando: Atualizando… · feito: Atualizado às {hh:mm}. |
+
+> Os códigos `AUTH-306`, `ERRO-500` e `BKP-xxx` seguem o `openapi.yaml`; os demais serão trocados pela lista
+> oficial (`docs/suporte/codigos-de-erro.md`, card #26). Termos: "pedido" = número do pedido de erro; "registro"
+> nunca aparece para a pessoa.
+
 > Revisão de 20/12/2026 (sistema na nuvem): T-07.11 e T-07.12 não falam mais em Wi-Fi do estúdio nem em computador ligado (ADR-0011, Revisão).
