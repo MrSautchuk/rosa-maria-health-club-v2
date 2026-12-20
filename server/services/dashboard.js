@@ -38,7 +38,7 @@ export function dashboard(db, now = new Date()) {
   const anamnesis_renewals = [];
   const assessment_reminders = [];
   for (const st of activeStudents) {
-    let extra = {};
+    let extra;
     try { extra = JSON.parse(st.extra || '{}'); } catch { extra = {}; }
 
     const renewal = computeAnamnesisRenewal(normalizeAnamnesis(extra.anamnesis), { today, defaultMonths });

@@ -217,7 +217,7 @@ function decorate(db, appt, cache, restrictionsByStudent, feedbackByAppt) {
   }
   const overridesByBlock = loadOverridesByBlock(db, appt.id);
   const studentRestrictions = restrictionsByStudent?.get(appt.student_id) ?? [];
-  let anamnesisRaw = null;
+  let anamnesisRaw;
   try { anamnesisRaw = JSON.parse(appt.student_extra || '{}').anamnesis; } catch { anamnesisRaw = null; }
   const studentParqAlert = hasParqAlert(normalizeAnamnesis(anamnesisRaw));
 
@@ -249,7 +249,7 @@ function decorate(db, appt, cache, restrictionsByStudent, feedbackByAppt) {
       conflicts: findRestrictionConflicts(studentRestrictions, items),
     };
   });
-  const { block_ids, student_extra, ...rest } = appt;
+  const { block_ids: _block_ids, student_extra: _student_extra, ...rest } = appt;
   return {
     ...rest,
     end_time: endTime(appt.start_time, appt.duration_min),

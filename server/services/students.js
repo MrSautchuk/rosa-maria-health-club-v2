@@ -26,7 +26,7 @@ const clean = (data) => ({
 
 function hydrate(row) {
   if (!row) return row;
-  let extra = {};
+  let extra;
   try { extra = JSON.parse(row.extra || '{}'); } catch { extra = {}; }
   const anamnesis = normalizeAnamnesis(extra.anamnesis);
   const assessment_reminder = normalizeAssessmentReminder(extra.assessment_reminder);
@@ -129,7 +129,7 @@ export function saveAssessmentReminder(db, studentId, data) {
   if (!row) throw notFound('Aluno');
   assertValid(validateAssessmentReminder(data));
   const reminder = normalizeAssessmentReminder(data);
-  let extra = {};
+  let extra;
   try { extra = JSON.parse(row.extra || '{}'); } catch { extra = {}; }
   extra.assessment_reminder = reminder;
   db.prepare('UPDATE students SET extra = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(extra), nowIso(), sid);

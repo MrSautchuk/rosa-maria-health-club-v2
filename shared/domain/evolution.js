@@ -41,7 +41,7 @@ export function computeAssessmentReminder(
     return { mode: 'none', status: 'none', due_date: null, days_remaining: null, last_date: lastDate };
   }
 
-  let dueDate = null;
+  let dueDate;
   if (norm.mode === 'custom') {
     dueDate = isValidDate(norm.date) ? norm.date : null;
   } else {

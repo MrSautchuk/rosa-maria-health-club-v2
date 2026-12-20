@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { getSetting, nowIso, setSetting, tx } from '../db.js';
 import { AppError, assertValid, notFound } from './errors.js';
-import { isValidDate, toISODate } from '../../shared/domain/time.js';
+import { toISODate } from '../../shared/domain/time.js';
 import {
   DEFAULT_ANAMNESIS_SCHEMA,
   normalizeAnamnesis,
@@ -47,7 +47,7 @@ function loadExerciseNameMap(db, ids) {
 }
 
 function hydrateRestriction(row, exerciseMap) {
-  let rawIds = [];
+  let rawIds;
   try { rawIds = JSON.parse(row.contraindicated_exercise_ids || '[]'); } catch { rawIds = []; }
   const ids = normalizeExerciseIdList(rawIds);
   return {
@@ -299,7 +299,7 @@ export function submitPublicAnamnesis(db, rawToken, data, ip = 'local') {
   const firstName = String(row.student_name ?? '').trim().split(/\s+/)[0] || 'Aluno(a)';
 
   tx(db, () => {
-    let extra = {};
+    let extra;
     try { extra = JSON.parse(row.student_extra || '{}'); } catch { extra = {}; }
     const anamnesis = normalizeAnamnesis({
       parq: activeSchema.include_parq ? data?.parq : extra.anamnesis?.parq,
@@ -332,7 +332,7 @@ export function saveAnamnesis(db, studentId, data) {
   if (!student) throw notFound('Aluno');
   const rawDate = typeof data?.parq_date === 'string' ? data.parq_date.trim() : '';
   const now = nowIso();
-  let extra = {};
+  let extra;
   try { extra = JSON.parse(student.extra || '{}'); } catch { extra = {}; }
   const prev = extra.anamnesis ?? {};
   const merged = {

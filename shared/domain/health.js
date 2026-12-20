@@ -376,7 +376,7 @@ export function computeAnamnesisRenewal(anamnesis, { today = toISODate(), defaul
     return { mode: 'none', status: 'none', due_date: null, days_remaining: null };
   }
 
-  let dueDate = null;
+  let dueDate;
   if (norm.renewal_mode === 'custom') {
     dueDate = isValidDate(norm.renewal_date) ? norm.renewal_date : null;
   } else {
