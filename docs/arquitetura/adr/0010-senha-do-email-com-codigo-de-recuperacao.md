@@ -1,6 +1,6 @@
 # ADR-0010: Senha do e-mail do backup só com o código de recuperação
 
-**Status:** Aceito · **Data:** 29/11/2026 · **Requisitos:** RF-14, RNF-SEG-05, RN-04, RNF-SEG-02 ·
+**Status:** DESCARTADO em 20/12/2026 (não há backup por e-mail nem código de recuperação) · **Data:** 29/11/2026 · **Requisitos:** RF-14, RNF-SEG-05, RN-04, RNF-SEG-02 ·
 **Card:** #35 · **Revisa:** ADR-0005 §3 (como a API recebe a senha) · **Base:**
 `docs/design/pacote-front.md` W12b e §10 (G3), textos T-12.19 a T-12.22
 

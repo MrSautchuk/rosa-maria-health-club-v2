@@ -1,6 +1,6 @@
 # ADR-0003: Nome fixo do computador na rede (`rosamaria.local` / `rosamaria.home.arpa`) e certificado
 
-**Status:** Aceito, com escolha final do nome no dia da instalação · **Data:** 29/11/2026
+**Status:** DESCARTADO em 20/12/2026 (sistema na nuvem: sem nome fixo na rede da academia; o certificado vem do Let's Encrypt, ver ADR-0013) · **Data:** 29/11/2026
 **Requisitos:** CA-13.7, CA-16.1, CA-16.4, RNF-05, RNF-06, RNF-SEG-01, RNF-SEG-06 · **Card:** #32, #37
 
 ## Contexto

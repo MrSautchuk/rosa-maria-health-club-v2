@@ -1,6 +1,6 @@
 # ADR-0005: Backup diário por Gmail, criptografado para o código de recuperação
 
-**Status:** Aceito, §3 revisado pelo ADR-0010 em 29/11/2026 · **Data:** 29/11/2026 · **Requisitos:** RF-14 (CA-14.1 a 14.6), RN-06, RN-07,
+**Status:** DESCARTADO em 20/12/2026 (substituído pelo ADR-0014, backup em outra hospedagem) · **Data:** 29/11/2026 · **Requisitos:** RF-14 (CA-14.1 a 14.6), RN-06, RN-07,
 RN-08, RN-10, RNF-15, RNF-SEG-04, RNF-SEG-05 · **Card:** #35
 
 ## Contexto

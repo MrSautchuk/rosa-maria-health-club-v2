@@ -1,6 +1,6 @@
 # ADR-0011: Nome automático do celular, renomear e aviso de 3 dias sem sincronizar
 
-**Status:** Aceito · **Data:** 29/11/2026 · **Requisitos:** CA-17.4, CA-17.5, RF-13, RF-17, CA-17.3,
+**Status:** Aceito, revisado em 20/12/2026 para a nuvem (ver "Revisão" no fim) · **Data:** 29/11/2026 · **Requisitos:** CA-17.4, CA-17.5, RF-13, RF-17, CA-17.3,
 CA-11.6 · **Cards:** #27 (nome e renomear), #33 (aviso de 3 dias), #28 (hora da sincronização) ·
 **Base:** `docs/design/pacote-front.md` W07b, W07c, W13 e §10 (G1, G2, G4), textos T-07.11, T-07.12,
 T-12.23 a T-12.27
@@ -86,3 +86,20 @@ central inteira; a mesma regra de 72 h no celular e no computador.
   computador considera sincronizado e o celular não; o aviso do celular some na próxima sincronização.
 - `NOCASE` do SQLite não compara acentos sem diferenciar maiúsculas; o serviço confere antes (ver
   `modelo-de-dados.md` §4.5).
+
+## Revisão (20/12/2026): sistema na nuvem
+
+O nome automático, a renomeação e a regra das 72 h **continuam como estão**. Mudam só estes pontos:
+
+- **Servidor sempre ligado.** O caso "computador desligado por mais de 3 dias" (fim do §3) deixa de
+  existir. O job `device-stale-check` roda na máquina da Oracle, que não desliga.
+- **Aviso no celular sem criptografia (§4).** O ADR-0004 foi superado e o ADR-0002 decidiu confiar na
+  tela de bloqueio. O `last_sync_ok_at` fica no IndexedDB sem cifra e o aviso aparece assim que o app
+  abre, sem etapa de desbloqueio. "Sem achar o computador" passa a ser "sem internet ou sem alcançar o
+  servidor".
+- **Quem vê o aviso e o nome.** Só o usuário `personal` (Rosa). As rotas `/devices` seguem `x-roles:
+  personal` no contrato quando forem implementadas.
+- **Textos.** Onde a interface diz "computador", passar a dizer "sistema" (T-07.11, T-12.23 a T-12.27),
+  porque a Rosa acessa de qualquer navegador, não de um computador único.
+- **Janela de dados (ADR-0002).** Um celular parado por mais de 30 dias volta com o cache vencido e
+  baixa tudo de novo no primeiro login; o aviso de 3 dias existe para isso não chegar a acontecer.
