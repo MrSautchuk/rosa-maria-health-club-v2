@@ -9,7 +9,7 @@ import { useToast } from '../../components/Toast.jsx';
 import { Async, ConfirmDialog, EmptyState, PageHeader } from '../../components/ui.jsx';
 import { NotificationItem } from './NotificationItem.jsx';
 import { NOTIFICATION_TEXT, unreadPhrase } from './notification-texts.js';
-import './notifications.css';
+import '../../styles/notifications.css';
 
 // "Para resolver": avisos que pedem ação e faltas (a falta tem a remarcação como ação, CA-18.1).
 const needsAttention = (notice) => notice.requires_action || notice.kind === 'absence';
