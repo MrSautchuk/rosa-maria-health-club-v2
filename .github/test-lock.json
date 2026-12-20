@@ -9,6 +9,7 @@
     "exercise-marks-routes.test.js": "2641ef347fd8c3be2cad3c63652a1be0bbd39f43e0b00c7bb0e500777eb4b737",
     "exercise-marks.test.js": "0b9fb60221cd3e758637e02a6fa649b41ffc4dc5c8f1503ccf01692695277745",
     "first-login.test.js": "46024d1e4083f8dbac5faebec3c1be2ae50372ba4612fea3986e56e4a36019c3",
+    "notifications.test.js": "62ce5b71ac5cbc68c6c080ba0a55f447311d4dbb12736cd615ed3f4537fc4b4b",
     "password-rules.test.js": "707f5ecd3d0a0c614dda7e21b06244dcf0f1585731255ccf71ab2599cd33d393",
     "permissions.test.js": "0d272c55060d4c48048fd2e10caa3cb1e12af058003a0f412cc284cbbf07f4c0",
     "require-role.test.js": "1ce97b1dd0fa4ff69aaaf85ffe7072e9b8610645fda35aa03be289e6fec40647",

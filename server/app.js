@@ -13,6 +13,7 @@ import { markExercise, undoExerciseMark } from './services/exercise-marks.js';
 import * as assessments from './services/assessments.js';
 import * as health from './services/health.js';
 import { dashboard } from './services/dashboard.js';
+import { listNotifications, markNotificationRead, dismissNotification } from './services/notifications.js';
 import * as auth from './services/auth.js';
 import { clearSessionCookie, readSessionCookie, requireAuth, writeSessionCookie } from './middleware/require-auth.js';
 import { securityHeaders } from './middleware/security-headers.js';
@@ -128,6 +129,11 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
   api.post('/anamnesis-schema/reset', r(() => health.resetAnamnesisSchema(db)));
 
   api.get('/dashboard', r(() => dashboard(db)));
+
+  // Central de avisos (RF-17, RF-18)
+  api.get('/notifications', r((req) => listNotifications(db, req.query.status ?? 'open')));
+  api.post('/notifications/:id/read', r((req) => markNotificationRead(db, id(req))));
+  api.post('/notifications/:id/dismiss', r((req) => dismissNotification(db, id(req))));
 
   // Alunos
   api.get('/students', r(() => students.listStudents(db)));

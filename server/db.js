@@ -285,7 +285,7 @@ export function setSetting(db, key, value) {
 /** Remove todos os dados (usado ao restaurar a demonstração). */
 export function wipe(db) {
   db.exec(`
-    DELETE FROM exercise_marks; DELETE FROM appointment_item_overrides; DELETE FROM execution_items; DELETE FROM executions; DELETE FROM assessment_values; DELETE FROM assessments;
+    DELETE FROM exercise_marks; DELETE FROM notifications; DELETE FROM appointment_item_overrides; DELETE FROM execution_items; DELETE FROM executions; DELETE FROM assessment_values; DELETE FROM assessments;
     UPDATE appointments SET origin_appointment_id = NULL; DELETE FROM appointments;
     DELETE FROM schedule_blocks; DELETE FROM schedules; DELETE FROM block_items;
     UPDATE blocks SET source_block_id = NULL; DELETE FROM blocks;

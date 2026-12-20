@@ -1,5 +1,6 @@
 import { getSetting } from '../db.js';
 import { getDay, pendingAttendance } from './appointments.js';
+import { countUnreadNotifications } from './notifications.js';
 import { toISODate, addDays, minutesOfDay, parseTime } from '../../shared/domain/time.js';
 import {
   DEFAULT_ANAMNESIS_VALIDITY_MONTHS,
@@ -97,5 +98,7 @@ export function dashboard(db, now = new Date()) {
     recent,
     anamnesis_renewals,
     assessment_reminders,
+    // CA-17.2: quantos avisos abertos ainda não foram lidos (número do sino).
+    notifications_unread: countUnreadNotifications(db),
   };
 }

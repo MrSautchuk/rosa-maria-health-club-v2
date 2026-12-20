@@ -17,11 +17,22 @@ import { AgendaPage } from './features/agenda/AgendaPage.jsx';
 import { AttendancePage } from './features/attendance/AttendancePage.jsx';
 import { EvolutionPage } from './features/evolution/EvolutionPage.jsx';
 import { SettingsPage } from './features/settings/SettingsPage.jsx';
+import { NotificationsPage } from './features/notifications/NotificationsPage.jsx';
 import { Atendimento } from './features/mobile/Atendimento.jsx';
 import { LoginPage } from './features/auth/LoginPage.jsx';
 import { FirstLoginPage } from './features/auth/FirstLoginPage.jsx';
 import { PublicAnamnesisPage } from './features/public/PublicAnamnesisPage.jsx';
 import { EmptyState, Brand, Monogram } from './components/ui.jsx';
+
+/** Central de avisos no celular (mesma tela, largura de celular). */
+function MobileNotifications() {
+  return (
+    <div className="m-app">
+      <header className="m-head"><Brand to="/atendimento" /></header>
+      <main className="m-body"><NotificationsPage /></main>
+    </div>
+  );
+}
 
 /** No celular só existe a experiência de consulta; o resto fica no computador. */
 function MobileOnlyNotice() {
@@ -48,6 +59,7 @@ function AuthenticatedApp() {
         {isMobile ? (
           <>
             <Route index element={<Navigate to="/atendimento" replace />} />
+            <Route path="avisos" element={<MobileNotifications />} />
             <Route path="*" element={<MobileOnlyNotice />} />
           </>
         ) : (
@@ -67,6 +79,7 @@ function AuthenticatedApp() {
             <Route path="frequencia" element={<AttendancePage />} />
             <Route path="evolucao" element={<EvolutionPage />} />
             <Route path="configuracoes" element={<SettingsPage />} />
+            <Route path="avisos" element={<NotificationsPage />} />
             <Route path="*" element={<EmptyState title="Página não encontrada" action={<Link className="btn btn-secondary" to="/">Voltar à visão geral</Link>} />} />
           </Route>
         )}
