@@ -86,11 +86,11 @@ export const ROUTE_ROLES = Object.freeze({
   'GET /appointments/{id}': PERSONAL,
   'PUT /appointments/{id}/attendance': PERSONAL,
   'POST /appointments/{id}/reschedule': PERSONAL,
-  'POST /appointments/{id}/executions': PERSONAL,
+  'POST /appointments/{id}/exercise-marks': PERSONAL,
+  'POST /exercise-marks/{uid}/undo': PERSONAL,
   'PUT /appointments/{id}/executions/items': PERSONAL,
   'PUT /appointments/{id}/executions/items/adjust': PERSONAL,
   'PUT /appointments/{id}/feedback': PERSONAL,
-  'POST /executions/{id}/revert': PERSONAL,
   'GET /attendance': PERSONAL,
 });
 

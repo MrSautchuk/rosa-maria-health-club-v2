@@ -260,6 +260,7 @@
   cursor: pointer; user-select: none;
 }
 .m-ex-head:disabled { cursor: not-allowed; }
+.m-ex.is-disabled .m-ex-head { cursor: not-allowed; }
 .m-ex-head:focus-visible { box-shadow: var(--focus); border-radius: var(--r-xs); }
 .m-ex .thumb { width: 50px; height: 50px; transition: opacity var(--t-fast) var(--ease), filter var(--t-fast) var(--ease); }
 .m-ex-name { font-family: var(--font-body); font-weight: 600; font-size: var(--fs-sm); color: var(--on-dark-strong); transition: color var(--t-fast) var(--ease); }
@@ -294,10 +295,11 @@
 .m-ex.is-done { background: rgba(212, 175, 98, 0.03); }
 .m-ex.is-done .m-ex-params-btn:disabled { cursor: default; }
 .m-ex.is-done .thumb { opacity: .45; filter: saturate(.45); }
-.m-ex.is-done .m-ex-name { color: var(--text-muted); text-decoration: line-through; text-decoration-color: var(--text-subtle); }
+/* CA-19.2: feito fica riscado e esmaecido, mas legível (text-muted sobre surface-sunken, >= 4,5:1). */
+.m-ex.is-done .m-ex-name { color: var(--text-muted); text-decoration: line-through; text-decoration-color: var(--text-muted); }
 .m-ex.is-done .m-ex-params .token:not(.token-edit),
-.m-ex.is-done .m-ex-params .token b { color: var(--text-subtle); text-decoration: line-through; text-decoration-color: var(--text-subtle); }
-.m-ex.is-done .m-ex-notes { color: var(--text-subtle); text-decoration: line-through; text-decoration-color: var(--text-subtle); }
+.m-ex.is-done .m-ex-params .token b { color: var(--text-muted); text-decoration: line-through; text-decoration-color: var(--text-muted); }
+.m-ex.is-done .m-ex-notes { color: var(--text-muted); text-decoration: line-through; text-decoration-color: var(--text-muted); }
 
 .m-ex-editor {
   margin-top: var(--s-3); padding: var(--s-3);

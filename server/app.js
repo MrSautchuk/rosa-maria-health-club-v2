@@ -9,6 +9,7 @@ import * as exercises from './services/exercises.js';
 import * as blocks from './services/blocks.js';
 import * as schedules from './services/schedules.js';
 import * as appts from './services/appointments.js';
+import { markExercise, undoExerciseMark } from './services/exercise-marks.js';
 import * as assessments from './services/assessments.js';
 import * as health from './services/health.js';
 import { dashboard } from './services/dashboard.js';
@@ -178,7 +179,9 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
   api.get('/appointments/:id', r((req) => appts.getAppointmentView(db, id(req))));
   api.put('/appointments/:id/attendance', r((req) => appts.setAttendance(db, id(req), req.body.status)));
   api.post('/appointments/:id/reschedule', r((req) => appts.rescheduleAppointment(db, id(req), req.body, { force: !!req.body.force })));
-  api.post('/appointments/:id/executions', r((req) => appts.markExecution(db, id(req), Number(req.body.block_id))));
+  // RF-19 (ADR-0008): marcação por exercício. A rota de treino inteiro (executions) saiu.
+  api.post('/appointments/:id/exercise-marks', r((req) => markExercise(db, id(req), req.body ?? {})));
+  api.post('/exercise-marks/:uid/undo', r((req) => undoExerciseMark(db, req.params.uid)));
   api.put('/appointments/:id/executions/items', r((req) => appts.toggleExecutionItem(db, id(req), {
     blockId: Number(req.body?.block_id),
     itemId: Number(req.body?.item_id),
@@ -194,7 +197,6 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
     rest: req.body?.rest,
   })));
   api.put('/appointments/:id/feedback', r((req) => appts.saveSessionFeedback(db, id(req), req.body ?? {})));
-  api.post('/executions/:id/revert', r((req) => appts.revertExecution(db, id(req))));
   api.get('/attendance', r((req) => appts.attendanceReport(db, req.query)));
 
   api.use((req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));

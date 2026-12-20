@@ -83,7 +83,8 @@ export function dashboard(db, now = new Date()) {
       today_appointments: appts.length,
       today_slots: day.slots.length,
       today_present: appts.filter((a) => a.attendance === 'presente').length,
-      today_done_blocks: appts.reduce((n, a) => n + a.blocks.filter((b) => b.execution).length, 0),
+      // Treino realizado = todos os exercícios marcados (RN-12, calculado; execution é o registro antigo).
+      today_done_blocks: appts.reduce((n, a) => n + a.blocks.filter((b) => b.progress?.complete).length, 0),
       today_planned_blocks: appts.reduce((n, a) => n + a.blocks.length, 0),
     },
     slots: day.slots.map((s) => ({

@@ -10,6 +10,8 @@ import {
 } from '../../shared/domain/attendance.js';
 import { makeExecutionSnapshot } from '../../shared/domain/blocks.js';
 import { summarizeLoadProgression } from '../../shared/domain/evolution.js';
+import { trainingProgress } from '../../shared/domain/training-progress.js';
+import { activeMarksByAppointment, markedExerciseRows } from './marks-queries.js';
 import { normalizeAnamnesis, hasParqAlert, findRestrictionConflicts } from '../../shared/domain/health.js';
 import { validateRescheduleTarget } from '../../shared/domain/validation.js';
 import { assertValid } from './errors.js';
@@ -62,7 +64,7 @@ function blockView(db, id, cache) {
   return cache.get(id);
 }
 
-function loadOverridesByBlock(db, appointmentId, blockId = null) {
+export function loadOverridesByBlock(db, appointmentId, blockId = null) {
   const baseQuery = `
     SELECT o.block_id, o.block_item_id, o.exercise_id, o.sets, o.reps, o.load, o.rest,
            e.name AS exercise_name, e.category, e.photo
@@ -83,7 +85,7 @@ function loadOverridesByBlock(db, appointmentId, blockId = null) {
   return blockId == null ? byBlock : (byBlock.get(blockId) ?? null);
 }
 
-function applyOverrides(items, overrideMap) {
+export function applyOverrides(items, overrideMap) {
   return items.map((it) => {
     const ov = overrideMap?.get(it.id);
     const substituted = !!(ov && ov.exercise_id !== it.exercise_id);
@@ -168,13 +170,33 @@ function loadPreviousFeedback(db, appt) {
   return row ?? null;
 }
 
+/** Marcação ativa no formato ExerciseMark do contrato (openapi.yaml). */
+function toExerciseMark(mark) {
+  return { uid: mark.uid, done_at: mark.done_at, origin: mark.origin, snapshot: mark.snapshot };
+}
+
+/** Marcações por exercício de atendimentos anteriores (a "última execução" e a progressão as usam). */
+function markRowsBefore(db, appt, exerciseIds) {
+  const ids = new Set(exerciseIds);
+  return markedExerciseRows(db, appt.student_id).filter((row) => ids.has(row.exercise_id)
+    && row.appointment_id !== appt.id
+    && (row.date < appt.date || (row.date === appt.date && row.start_time < appt.start_time)));
+}
+
+/** Ordena do mais recente para o mais antigo (data, horário, hora da marcação). */
+function newestFirst(a, b) {
+  return b.date.localeCompare(a.date)
+    || b.start_time.localeCompare(a.start_time)
+    || String(b.done_at).localeCompare(String(a.done_at));
+}
+
 function loadLastExecutionByExercise(db, appt, exerciseIds) {
   const uniqueIds = [...new Set(exerciseIds.filter((n) => Number.isInteger(n) && n > 0))];
   const byEx = new Map();
   if (!uniqueIds.length) return byEx;
   const placeholders = uniqueIds.map(() => '?').join(', ');
   const rows = db.prepare(`
-    SELECT ei.exercise_id, a.date,
+    SELECT ei.exercise_id, a.date, a.start_time, ei.done_at,
            COALESCE(o.sets, bi.sets) AS sets,
            COALESCE(o.reps, bi.reps, '') AS reps,
            COALESCE(o.load, bi.load, '') AS load
@@ -188,7 +210,8 @@ function loadLastExecutionByExercise(db, appt, exerciseIds) {
       AND ei.exercise_id IN (${placeholders})
     ORDER BY a.date DESC, a.start_time DESC, ei.done_at DESC, ei.id DESC
   `).all(appt.student_id, appt.id, appt.date, appt.date, appt.start_time, ...uniqueIds);
-  for (const row of rows) {
+  const newest = [...rows, ...markRowsBefore(db, appt, uniqueIds)].sort(newestFirst);
+  for (const row of newest) {
     if (!byEx.has(row.exercise_id)) {
       byEx.set(row.exercise_id, {
         date: row.date,
@@ -220,13 +243,17 @@ function decorate(db, appt, cache, restrictionsByStudent, feedbackByAppt) {
   let anamnesisRaw;
   try { anamnesisRaw = JSON.parse(appt.student_extra || '{}').anamnesis; } catch { anamnesisRaw = null; }
   const studentParqAlert = hasParqAlert(normalizeAnamnesis(anamnesisRaw));
+  // Marcações por exercício (ADR-0008): a posição do exercício no treino é a chave.
+  const marks = activeMarksByAppointment(db, [appt.id]).get(appt.id) ?? [];
+  const marksByPosition = new Map(marks.map((m) => [`${m.block_id}:${m.position}`, m]));
 
   const rawBlocks = plannedBlockIds(db, appt).map((id) => blockView(db, id, cache)).filter(Boolean).map((b) => {
     const execution = executions.filter((e) => e.block_id === b.id && !e.reverted_at).at(-1) ?? null;
     const doneMap = doneByBlock.get(b.id);
-    const items = applyOverrides(b.items, overridesByBlock.get(b.id)).map((it) => {
-      const doneAt = doneMap?.get(it.id) ?? (execution ? execution.done_at : null);
-      return { ...it, done: !!doneAt, done_at: doneAt };
+    const items = applyOverrides(b.items, overridesByBlock.get(b.id)).map((it, position) => {
+      const mark = marksByPosition.get(`${b.id}:${position}`) ?? null;
+      const doneAt = doneMap?.get(it.id) ?? (execution ? execution.done_at : null) ?? mark?.done_at ?? null;
+      return { ...it, done: !!doneAt, done_at: doneAt, mark: mark ? toExerciseMark(mark) : null };
     });
     return { ...b, items, execution };
   });
@@ -242,10 +269,15 @@ function decorate(db, appt, cache, restrictionsByStudent, feedbackByAppt) {
       ...it,
       last_execution: lastByEx.get(it.exercise_id) ?? null,
     }));
+    // RN-12: o treino é realizado quando todos os exercícios estão marcados (calculado, não gravado).
+    const progress = trainingProgress(items.map((it) => it.done));
     return {
       ...b,
       items,
-      done_count: items.filter((it) => it.done).length,
+      progress,
+      done_count: progress.done,
+      total_count: progress.total,
+      completed: progress.complete,
       conflicts: findRestrictionConflicts(studentRestrictions, items),
     };
   });
@@ -254,7 +286,9 @@ function decorate(db, appt, cache, restrictionsByStudent, feedbackByAppt) {
     ...rest,
     end_time: endTime(appt.start_time, appt.duration_min),
     blocks,
+    // executions: nome antigo, mantido para quem já lê; legacy_executions é o nome do contrato (só leitura).
     executions,
+    legacy_executions: executions,
     student_restrictions: studentRestrictions,
     student_parq_alert: studentParqAlert,
     feedback: feedbackByAppt?.get(appt.id) ?? null,
@@ -592,8 +626,8 @@ export function studentLoadProgression(db, studentId) {
   if (!db.prepare('SELECT 1 FROM students WHERE id = ?').get(sid)) {
     throw notFound('Aluno');
   }
-  const rows = db.prepare(`
-    SELECT ei.exercise_id, e.name AS exercise_name, e.category, a.date,
+  const legacyRows = db.prepare(`
+    SELECT ei.exercise_id, e.name AS exercise_name, e.category, a.date, a.start_time, ei.done_at,
            COALESCE(o.sets, bi.sets) AS sets,
            COALESCE(o.reps, bi.reps, '') AS reps,
            COALESCE(o.load, bi.load, '') AS load
@@ -606,5 +640,10 @@ export function studentLoadProgression(db, studentId) {
     WHERE a.student_id = ?
     ORDER BY a.date ASC, a.start_time ASC, ei.done_at ASC, ei.id ASC
   `).all(sid);
+  // Marcações por exercício (ADR-0008) entram na mesma progressão, em ordem cronológica.
+  const rows = [...legacyRows, ...markedExerciseRows(db, sid)]
+    .sort((a, b) => a.date.localeCompare(b.date)
+      || a.start_time.localeCompare(b.start_time)
+      || String(a.done_at).localeCompare(String(b.done_at)));
   return summarizeLoadProgression(rows);
 }
