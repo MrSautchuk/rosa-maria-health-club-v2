@@ -30,6 +30,7 @@ security:
   - deviceToken: []
 tags:
   - name: Sistema
+  - name: Painel
   - name: Acesso
   - name: Aparelhos
   - name: Sincronização
@@ -2446,6 +2447,317 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/ServerError"
+  "/admin/users":
+    get:
+      tags:
+        - Painel
+      summary: "Lista os usuários com papel, contato, último acesso e estado"
+      operationId: listAdminUsers
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 3)"
+      x-roles: [superuser]
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminUserList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      tags:
+        - Painel
+      summary: "Cria usuário com senha provisória (a senha aparece só nesta resposta)"
+      operationId: createAdminUser
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 3)"
+      x-roles: [superuser]
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/AdminUserCreateInput"
+      responses:
+        "200":
+          description: "OK. temporary_password vem uma única vez; o banco guarda só o hash. Troca obrigatória no primeiro acesso."
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminUserCreated"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Já existe um usuário com este login.
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/admin/users/{id}":
+    put:
+      tags:
+        - Painel
+      summary: "Altera nome, contato, papel ou ativo (desativar revoga as sessões)"
+      operationId: updateAdminUser
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 3)"
+      x-roles: [superuser]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/AdminUserUpdateInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      tags:
+        - Painel
+      summary: "Exclui o usuário sem histórico; com histórico, desativa"
+      operationId: deleteAdminUser
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 3)"
+      x-roles: [superuser]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: "OK. deleted false e deactivated true quando o usuário tinha histórico."
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminDeleteResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: "Não pode excluir a si mesmo nem o último superusuário ativo."
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/admin/users/{id}/reset-password":
+    post:
+      tags:
+        - Painel
+      summary: "Redefine a senha: nova provisória, troca obrigatória e sessões revogadas"
+      operationId: resetAdminUserPassword
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 3)"
+      x-roles: [superuser]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: OK. temporary_password vem uma única vez.
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminUserCreated"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/admin/users/{id}/unlock":
+    post:
+      tags:
+        - Painel
+      summary: "Desbloqueia o usuário travado por tentativas erradas"
+      operationId: unlockAdminUser
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 3)"
+      x-roles: [superuser]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/admin/audit":
+    get:
+      tags:
+        - Painel
+      summary: "Trilha de auditoria, mais recentes primeiro (50 por página, máximo 200)"
+      operationId: listAdminAudit
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 4)"
+      x-roles: [superuser]
+      parameters:
+        - name: action
+          in: query
+          schema:
+            type: string
+        - name: user
+          in: query
+          schema:
+            type: string
+          description: Usuário que fez a ação
+        - name: from
+          in: query
+          schema:
+            type: string
+          description: Data (AAAA-MM-DD) ou data-hora ISO
+        - name: to
+          in: query
+          schema:
+            type: string
+          description: Data (AAAA-MM-DD) ou data-hora ISO
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminAuditList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/admin/errors":
+    get:
+      tags:
+        - Painel
+      summary: "Registro de erros (código, pedido, usuário, rota), mais recentes primeiro"
+      operationId: listAdminErrors
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 1)"
+      x-roles: [superuser]
+      parameters:
+        - name: code
+          in: query
+          schema:
+            type: string
+          description: Código do erro (ex.: AUTH-306, ERRO-500)
+        - name: user
+          in: query
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+        - name: to
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminErrorList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/admin/health":
+    get:
+      tags:
+        - Painel
+      summary: "Saúde do sistema: versão, disco, tamanho do banco; backup e sincronização nulos (ainda não existem)"
+      operationId: getAdminHealth
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 2)"
+      x-roles: [superuser]
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminHealth"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
 components:
   securitySchemes:
     cookieSession:
@@ -3015,6 +3327,223 @@ components:
         notes:
           type: string
           maxLength: 500
+    AdminUser:
+      type: object
+      description: Usuário na tela do painel. state é calculado (inativo > bloqueado > troca_pendente > ativo). Sem hash de senha.
+      required:
+        - id
+        - username
+        - name
+        - role_code
+        - contact
+        - active
+        - last_login_at
+        - state
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        name:
+          type: string
+        role_code:
+          type: string
+          enum:
+            - personal
+            - nutritionist
+            - superuser
+        contact:
+          type: string
+          description: Telefone ou e-mail de contato (dado pessoal: nunca vai para log)
+        active:
+          type: boolean
+        last_login_at:
+          type: ["string", "null"]
+          format: date-time
+        state:
+          type: string
+          enum:
+            - ativo
+            - inativo
+            - bloqueado
+            - troca_pendente
+    AdminUserList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUser"
+    AdminUserCreateInput:
+      type: object
+      required:
+        - name
+        - username
+        - role_code
+      properties:
+        name:
+          type: string
+        username:
+          type: string
+        role_code:
+          type: string
+          enum:
+            - personal
+            - nutritionist
+            - superuser
+        contact:
+          type: string
+          maxLength: 120
+    AdminUserUpdateInput:
+      type: object
+      description: Campo ausente fica como está.
+      properties:
+        name:
+          type: string
+        contact:
+          type: string
+          maxLength: 120
+        role_code:
+          type: string
+          enum:
+            - personal
+            - nutritionist
+            - superuser
+        active:
+          type: boolean
+    AdminUserCreated:
+      type: object
+      required:
+        - user
+        - temporary_password
+      properties:
+        user:
+          $ref: "#/components/schemas/AdminUser"
+        temporary_password:
+          type: string
+          description: Senha provisória de 16 caracteres em 4 grupos (ex.: Abcd-2345-EFGH-kmnp). Mostrada uma única vez.
+    AdminDeleteResult:
+      type: object
+      required:
+        - deleted
+        - deactivated
+      properties:
+        deleted:
+          type: boolean
+        deactivated:
+          type: boolean
+    AdminAuditEntry:
+      type: object
+      required:
+        - id
+        - at
+        - action
+      properties:
+        id:
+          type: integer
+        at:
+          type: string
+          format: date-time
+        actor_user_id:
+          type: ["integer", "null"]
+        actor_username:
+          type: string
+        actor_role:
+          type: ["string", "null"]
+        action:
+          type: string
+        target_type:
+          type: string
+        target_id:
+          type: string
+        detail:
+          type: string
+          description: Nunca contém senha, token, CPF ou dado de saúde
+        ip:
+          type: string
+    AdminAuditList:
+      type: object
+      required:
+        - items
+        - limit
+        - offset
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminAuditEntry"
+        limit:
+          type: integer
+        offset:
+          type: integer
+    AdminErrorEntry:
+      type: object
+      required:
+        - id
+        - at
+        - code
+        - status
+      properties:
+        id:
+          type: integer
+        at:
+          type: string
+          format: date-time
+        code:
+          type: string
+          description: Código do erro (AUTH-306 etc.; ERRO-500 quando não há código)
+        request_id:
+          type: string
+        user_id:
+          type: ["integer", "null"]
+        username:
+          type: string
+        role_code:
+          type: ["string", "null"]
+        route:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+    AdminErrorList:
+      type: object
+      required:
+        - items
+        - limit
+        - offset
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminErrorEntry"
+        limit:
+          type: integer
+        offset:
+          type: integer
+    AdminHealth:
+      type: object
+      required:
+        - version
+        - disk_free_bytes
+        - db_size_bytes
+        - last_backup
+        - last_sync
+      properties:
+        version:
+          type: string
+        disk_free_bytes:
+          type: integer
+        db_size_bytes:
+          type: integer
+        last_backup:
+          type: ["string", "null"]
+          description: Nulo até existir o backup (ADR-0014)
+        last_sync:
+          type: ["string", "null"]
+          description: Nulo até existir a sincronização com o celular
     AppError:
       type: object
       required:
