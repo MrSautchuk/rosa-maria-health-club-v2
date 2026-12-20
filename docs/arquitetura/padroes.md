@@ -94,9 +94,9 @@ Código (nomes) em inglês; comentários, mensagens e textos de tela em portugu�
 | Pacote | Onde | Para quê |
 | --- | --- | --- |
 | `express` | servidor | rotas HTTP |
-| `node-forge` | servidor | certificados (já usado em `certs.js`) |
-| `nodemailer` | servidor | e-mail do backup (ADR-0005) |
-| `multicast-dns` | servidor | anunciar `rosamaria.local` (ADR-0003) |
+| ~~`node-forge`~~ | — | **REMOVIDO** (20/12/2026): sem certificado próprio, o HTTPS vem do Caddy |
+| `nodemailer` | servidor | só para o alerta de erro grave, no fim do projeto (backup por e-mail foi descartado) |
+| ~~`multicast-dns`~~ | — | **NÃO ENTRA** (ADR-0003 descartado) |
 | `react`, `react-dom`, `react-router-dom` | telas | interface |
 | `lucide-react` | telas | ícones |
 | `@fontsource-variable/manrope`, `@fontsource-variable/montserrat`, `@fontsource/cormorant-garamond` | telas | fontes do DESIGN.md |
