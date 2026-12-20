@@ -5,7 +5,7 @@
 
 ## Para que serve
 Dar ao Allan, como operador do sistema, um lugar único para **receber os logs** e **dar suporte** à Rosa e
-à nutricionista, sem precisar abrir o computador da Rosa nem pedir print.
+à nutricionista, sem precisar acessar a máquina da Rosa nem pedir print.
 
 ## Quem usa
 Só o papel **`superuser`** (o Allan). A Rosa e a nutricionista não veem o painel nem sabem que ele existe.
@@ -15,12 +15,13 @@ A criação desse papel faz parte da tabela de permissões da base de segurança
 1. **Logs de erro** com os códigos da RN-06 (`AUTH`, `SYNC`, `NET`, `DISK`, `BKP`, `UPD`): data e hora, código,
    quem estava usando (usuário e papel), tela ou rota, e um número de pedido para achar o caso. Filtro por
    código, por período e por pessoa. O código do erro que a Rosa vê na tela é o mesmo que o Allan procura aqui.
-2. **Saúde do sistema:** último backup (ok ou falhou), última sincronização do celular, espaço em disco e
+2. **Saúde do sistema:** último backup (ok ou falhou, ADR-0014), última sincronização do celular, espaço em disco e
    versão instalada.
 3. **Gestão de usuários (criar, alterar e excluir):** o Allan faz tudo pelo painel, sem linha de comando.
    - **Criar:** nome, usuário, papel (`personal`, `nutritionist` ou `superuser`) e telefone/e-mail de contato.
      O sistema gera uma **senha provisória** forte, mostrada uma única vez na tela para o Allan repassar; a pessoa
-     é obrigada a trocá-la no primeiro acesso.
+     é obrigada a trocá-la no primeiro acesso. Formato: 16 caracteres em 4 grupos de 4 separados por hífen,
+     sem os caracteres que se confundem (`0`, `O`, `1`, `l`, `I`). Nunca é gravada em texto, só o hash.
    - **Alterar:** nome, contato, papel, ativar/desativar, desbloquear após erros de senha e **redefinir senha**
      (gera nova provisória e obriga a troca). O Allan nunca vê a senha escolhida por ninguém.
    - **Excluir:** só usuário sem histórico relevante; com histórico, o sistema **desativa** em vez de apagar, para
@@ -42,14 +43,19 @@ A criação desse papel faz parte da tabela de permissões da base de segurança
 - Toda ação do painel entra na trilha de auditoria, inclusive as do próprio Allan.
 - Sessão do painel mais curta que a do app; recomendado autenticador no acesso do superuser (item 5 do plano,
   a decidir).
-- Logs sem senha, sem token, sem CPF e sem conteúdo de saúde. Retenção a definir (sugestão: 180 dias).
+- Logs sem senha, sem token, sem CPF e sem conteúdo de saúde. **Retenção: 180 dias** (decisão do Allan em 20/12/2026); depois disso um job apaga os logs. A trilha
+  de auditoria segue a mesma regra.
 
 ## Depende de
 - Papéis e tabela de permissões (item 3 do plano de segurança e qualidade de 17/12/2026).
 - Códigos de erro da RN-06 (já existem, card #26).
 - Portal da nutricionista pronto (ela é quem gera boa parte da trilha de acesso a dado de saúde).
 
+## Alerta de erro grave
+Decidido: o Allan recebe **alerta por e-mail** quando surgir um erro grave. Um job agendado (cron) confere os
+logs a cada poucos minutos e envia no máximo um e-mail por tipo de erro por hora, só com código, hora e
+número do pedido (sem dado de saúde). Entra junto com as demais integrações, no fim do projeto; até lá o
+Allan consulta o painel. Os mesmos alertas cobrem o backup que não rodou em 26 h (ADR-0014).
+
 ## Perguntas em aberto (para a hora de construir)
-- Por quanto tempo guardar os logs?
-- O Allan quer receber **alerta** (por exemplo, e-mail) quando surgir um erro grave, ou só consultar no painel?
-- Acesso ao painel pelo mesmo endereço do sistema ou por um endereço separado?
+- Acesso ao painel pelo mesmo endereço do sistema ou por um endereço separado? **Pendente de decisão do Allan.**

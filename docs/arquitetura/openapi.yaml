@@ -20,7 +20,7 @@ info:
     Regras gerais: JSON com nomes em snake_case; datas-hora ISO 8601 UTC; erros sempre no formato AppError (docs/arquitetura/padroes.md).
     Autenticação: computador por cookie rm_session (POST /auth/login); celular por Authorization Bearer device_token (POST /devices).
     x-requirement: RF/CA/RN de origem. x-local-only: true = só aceita conexão da própria máquina (loopback); de outra origem responde 403 AUTH-.
-    Ajustes da aprovação 3 (29/11/2026): PATCH /devices/{deviceId}, POST /devices com platform, aviso device_stale, POST /backup/password (ADR-0010, ADR-0011).
+    Ajustes da aprovação 3 (29/11/2026): PATCH /devices/{deviceId}, POST /devices com platform, aviso device_stale (ADR-0011). ADR-0005 e ADR-0010 foram descartados em 20/12/2026 pelo ADR-0014 (backup em outra hospedagem).
     Rotas sem x-requirement novo (RF-01..RF-10) mantêm o comportamento atual; o esquema Loose indica contrato existente não detalhado nesta rodada.
 servers:
   - url: "http://localhost:3000/api"
@@ -1216,8 +1216,9 @@ paths:
       x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Backup
-      summary: Configuração e situação do backup
+      summary: Situação do backup (último backup, resultado, destino e retenção)
       operationId: getBackupStatus
+      description: "Mostra o último backup e o resultado, se o destino está configurado, a retenção (30 diárias e 12 mensais) e o alerta. O alerta aparece se passarem 26 h sem backup bem-sucedido. Cron na Oracle envia cópia criptografada para outra hospedagem (ADR-0014)."
       x-requirement: RF-14, CA-14.1, CA-14.4, CA-14.5
       responses:
         "200":
@@ -1232,14 +1233,15 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/backup/settings":
     put:
+      deprecated: true
       x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      x-status-nota: "Descartada pelo ADR-0014 (backup em outra hospedagem, sem e-mail nem código de recuperação). Remover do yaml junto com a lista ROUTES_MISSING_FROM_APP do teste travado quando o Allan autorizar."
       tags:
         - Backup
-      summary: E-mail e horário do backup
+      summary: "[DESCARTADA] E-mail e horário do backup"
       operationId: updateBackupSettings
       x-requirement: RF-14, CA-14.1
-      description: "A senha do e-mail NÃO passa por aqui (ADR-0010): campo a mais no corpo (inclusive app_password) responde 422. Para gravar ou trocar a senha, POST /backup/password."
+      description: "Descartada pelo ADR-0014."
       requestBody:
         required: true
         content:
@@ -1273,14 +1275,15 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/backup/password":
     post:
+      deprecated: true
       x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      x-status-nota: "Descartada pelo ADR-0014 (backup em outra hospedagem, sem e-mail nem código de recuperação). Remover do yaml junto com a lista ROUTES_MISSING_FROM_APP do teste travado quando o Allan autorizar."
       tags:
         - Backup
-      summary: Grava ou troca a senha do e-mail do backup, só com o código de recuperação (só o Allan)
+      summary: "[DESCARTADA] Grava ou troca a senha do e-mail do backup"
       operationId: setBackupMailPassword
       x-requirement: RF-14, RNF-SEG-05, RN-04
-      description: "Mesmo contador de espera do código de recuperação (auth_lockout scope=recovery, RN-04), compartilhado com /auth/recover e /backup/restore. Dois usos (ADR-0010): (1) passo 1 do diálogo: manda só recovery_code; confere o código e não muda nada; (2) passo 2: manda recovery_code de novo + app_password; confere e grava. Acertar zera o contador. A senha vai só para dados/segredos/email.json (fora do banco e do Git) e nunca é devolvida; a resposta traz app_password_configured. O servidor também tira espaços da senha antes de validar (16 letras, T-12.21)."
+      description: "Descartada pelo ADR-0014."
       x-local-only: true
       security:
         - cookieSession: []
@@ -1321,9 +1324,10 @@ paths:
       x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Backup
-      summary: Envia um backup agora (botão de teste)
+      summary: Roda um backup agora (envia a cópia para a outra hospedagem)
       operationId: runBackupNow
       x-requirement: RF-14, CA-14.1, CA-14.2, RN-08
+      description: "Não espera o horário do cron. Responde quando termina, com status ok ou failed (código BKP-). Usa o mesmo destino e a mesma retenção do cron: 30 diárias e 12 mensais. Se passarem 26 h sem backup bem-sucedido, GET /backup traz o alerta."
       responses:
         "200":
           description: Terminou (ok ou failed com código BKP-)
@@ -1339,14 +1343,15 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/backup/restore":
     post:
+      deprecated: true
       x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      x-status-nota: "Descartada pelo ADR-0014 (backup em outra hospedagem, sem e-mail nem código de recuperação). Remover do yaml junto com a lista ROUTES_MISSING_FROM_APP do teste travado quando o Allan autorizar."
       tags:
         - Backup
-      summary: Restaura um arquivo .rmbackup com o código de recuperação (só no computador)
+      summary: "[DESCARTADA] Restaura um arquivo .rmbackup com o código de recuperação"
       operationId: restoreBackup
       x-requirement: RF-14, CA-14.6, RNF-SEG-04, RN-04
-      description: "Permitido sem sessão só se o sistema ainda não foi configurado (computador novo); senão exige sessão. Limite do corpo: 35 MB. Guarda o banco atual em copias\\ antes de trocar. Fotos ficam em branco."
+      description: "Descartada pelo ADR-0014."
       x-local-only: true
       requestBody:
         required: true
@@ -3243,6 +3248,7 @@ components:
       description: "Contrato já existente (RF-01..RF-10), sem mudança nesta rodada; ver server/services."
     RecoveryCode:
       type: string
+      description: "Descartado pelo ADR-0014. Só é referenciado pelas rotas descartadas (POST /backup/password, POST /backup/restore)."
       pattern: "^RM-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$"
       example: RM-7KQ2-X9MB-4TJP-8WHN
     ErrorCode:
@@ -3337,40 +3343,6 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Device"
-    AuthStatus:
-      type: object
-      required:
-        - configured
-        - session_active
-        - locked_until
-      properties:
-        configured:
-          type: boolean
-        session_active:
-          type: boolean
-        locked_until:
-          type:
-            - string
-            - "null"
-          format: date-time
-        retry_after_seconds:
-          type: integer
-        access_code_version:
-          type:
-            - integer
-            - "null"
-    GeneratedCodes:
-      type: object
-      required:
-        - access_code
-        - recovery_code
-      properties:
-        access_code:
-          type: string
-          pattern: "^RM-\\d{6}$"
-          example: RM-482915
-        recovery_code:
-          $ref: "#/components/schemas/RecoveryCode"
     Device:
       type: object
       required:
@@ -4126,30 +4098,35 @@ components:
           format: date-time
     BackupStatus:
       type: object
+      description: "Situação do backup (ADR-0014). Cron na Oracle envia cópia criptografada para outra hospedagem. Retenção: 30 diárias e 12 mensais."
       required:
-        - backup_email
-        - backup_time
-        - app_password_configured
-        - last_success_at
+        - last_run_at
+        - last_ok
+        - destination_configured
+        - retention_daily
+        - retention_monthly
         - alert
       properties:
-        backup_email:
-          type: string
-        backup_time:
-          type: string
-          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
-          example: "07:30"
-        app_password_configured:
-          type: boolean
-        last_success_at:
+        last_run_at:
           type:
             - string
             - "null"
           format: date-time
-        last_run:
-          oneOf:
-            - type: "null"
-            - $ref: "#/components/schemas/BackupRun"
+          description: Início da última execução (ok ou falha). null se nunca rodou
+        last_ok:
+          type:
+            - boolean
+            - "null"
+          description: Resultado da última execução. null se nunca rodou
+        destination_configured:
+          type: boolean
+          description: true quando o destino (outra hospedagem) está configurado
+        retention_daily:
+          type: integer
+          example: 30
+        retention_monthly:
+          type: integer
+          example: 12
         alert:
           oneOf:
             - type: "null"
@@ -4163,8 +4140,8 @@ components:
                 error_code:
                   type: string
                   pattern: "^(BKP|SYNC|NET|DISK|UPD|AUTH)-\\d{3}$"
-                  example: SYNC-101
-          description: "RN-08: presente desde a 1ª falha até um backup ok"
+                  example: BKP-101
+          description: "Presente quando passam de 26 h sem backup bem-sucedido, e desde a 1ª falha até um backup ok (RN-08)"
     BackupRun:
       type: object
       required:
