@@ -19,5 +19,6 @@ Tudo o que muda na subida fica nesta lista. Conferir item por item antes de homo
 | 10 | Pentest | não rodar | só com a autorização assinada | `docs/seguranca/autorizacao-pentest.md` |
 | 11 | Deploy **sem Docker** | n/a | Node + um gerenciador de processo (systemd) + Caddy; a pasta `deploy/` é de Docker e fica de fora | máquina da Oracle |
 | 12 | Backup | nenhum | cron criptografado para outra hospedagem, ver ADR-0014 | cron na Oracle |
+| 13 | Máquina | — | **Só a Oracle pequena** (micro, 954 MB de RAM, Always Free). Decisão do Allan (20/12/2026): não contar com a máquina ARM, a chance de o robô pescá-la é remota. Acesso: `ssh oracle` (atalho em `~/.ssh/config`) | `docs/arquitetura/adr/0001-stack.md` |
 
 Itens novos que aparecerem durante o desenvolvimento entram aqui na mesma hora.
