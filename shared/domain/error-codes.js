@@ -107,23 +107,23 @@ export const ERROR_CODES = [
   // --- AUTH: acesso (ADR-0004, ADR-0010) ---
   {
     code: 'AUTH-301',
-    meaning: 'Sem sessão válida no computador ou token de celular vencido/inexistente (401).',
+    meaning: 'Sem sessão válida (401): a sessão venceu, foi encerrada ou nunca existiu.',
     message: 'Seu acesso venceu.',
-    userAction: 'Digite o código de acesso de novo.',
-    supportAction: 'Nada a fazer se for só a sessão vencida; se repetir logo depois de entrar, ver o relógio do computador e o log de auth.',
+    userAction: 'Entre de novo com seu usuário e senha.',
+    supportAction: 'Nada a fazer se for só a sessão vencida; se repetir logo depois de entrar, ver o relógio do servidor e o log de auth.',
   },
   {
     code: 'AUTH-302',
-    meaning: 'O código de acesso digitado não confere (401, WrongCode).',
-    message: 'O código não confere.',
-    userAction: 'Confira os números e tente de novo.',
-    supportAction: 'Se a Rosa perdeu o código, redefinir o acesso com o código de recuperação.',
+    meaning: 'Usuário ou senha não conferem no login (401).',
+    message: 'Usuário ou senha inválidos.',
+    userAction: 'Confira o usuário e a senha e tente de novo.',
+    supportAction: 'Se a pessoa esqueceu a senha, gerar uma senha provisória (painel ou npm run users -- passwd <usuário>). Erros seguidos bloqueiam a conta por um tempo.',
   },
   {
     code: 'AUTH-305',
-    meaning: 'O celular foi desconectado (aparelho revogado em Configurações): o token dele não vale mais (401).',
-    message: 'Este celular foi desconectado do computador.',
-    userAction: 'Para usar de novo, conecte o celular outra vez pelo computador, em Configurações.',
+    meaning: 'O celular foi desconectado (aparelho revogado em Configurações): a sessão dele não vale mais (401).',
+    message: 'Este celular foi desconectado do sistema.',
+    userAction: 'Entre de novo com seu usuário e senha. Se continuar, avise o Allan.',
     supportAction: 'Se a Rosa não desconectou, conferir a lista de aparelhos e registrar o celular de novo.',
   },
   {
@@ -142,10 +142,10 @@ export const ERROR_CODES = [
   },
   {
     code: 'AUTH-901',
-    meaning: 'Falha inesperada ao conferir o código de acesso (exceção na verificação).',
-    message: 'Não deu para conferir o código agora.',
+    meaning: 'Falha inesperada ao conferir o login (exceção na verificação).',
+    message: 'Não deu para entrar agora.',
     userAction: 'Feche e abra o sistema de novo. Se continuar, avise o Allan.',
-    supportAction: 'Ver o log de auth na hora da falha (banco, arquivo de segredos) e corrigir a causa.',
+    supportAction: 'Ver o log de auth na hora da falha (banco) e corrigir a causa.',
   },
 ];
 

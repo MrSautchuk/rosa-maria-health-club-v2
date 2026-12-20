@@ -5,7 +5,7 @@
     "auth.test.js": "a55c92638e4b6a7e472e234924bbcf701e85d41e754da9d8ddbef2be8e8fd5e1",
     "contrast-tokens.test.js": "1697af3d1d8c3b3e87e7f3670102b7a6aa36dc250b8b3263167cb27f986cd269",
     "domain.test.js": "8c89af88a754632f97742f71165c87128708d49d8396c571ac210e69e85f2d06",
-    "error-codes.test.js": "0e9246cf1a5731aacb60407282129b607cc3b96934f1d9b9ff0716535bc1c3b0",
+    "error-codes.test.js": "46fd9c7c01e27acd9c61184a3d93557e532498a4ed5cc02e925e406f0dd4d384",
     "first-login.test.js": "46024d1e4083f8dbac5faebec3c1be2ae50372ba4612fea3986e56e4a36019c3",
     "password-rules.test.js": "707f5ecd3d0a0c614dda7e21b06244dcf0f1585731255ccf71ab2599cd33d393",
     "permissions.test.js": "0d272c55060d4c48048fd2e10caa3cb1e12af058003a0f412cc284cbbf07f4c0",

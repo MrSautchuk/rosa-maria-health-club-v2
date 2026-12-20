@@ -1,5 +1,5 @@
 // Testes de aceite do card #26 (Taiga 9749179): lista de códigos de erro.
-// Revisado em 20/12/2026 (autorizado pelo Allan): códigos obsoletos da versão local removidos, ver ADR-0014.
+// Revisado em 20/12/2026 (autorizado pelo Allan): códigos obsoletos da versão local removidos, ver ADR-0014; AUTH-* alinhados ao login e senha (ADR-0012).
 // Origem: RN-06, CA-16.3, RNF-14, padroes.md §1, openapi.yaml (schema ErrorCode), ADR-0002..0006,
 // ADR-0010 e modelo-de-dados.md (D4 e §6). Escritos antes do código (etapa 4); travados pelo test-lock.
 //
@@ -41,9 +41,9 @@ const REQUIRED_CODES = [
   ['SYNC-301', 'phone storage above 40 MB (modelo-de-dados §6, RNF-09)'],
   ['NET-102', 'phone cannot reach the system for 2 minutes (CA-16.4)'],
   ['DISK-301', 'computer disk below 1 GB (CA-16.2, T-12.11)'],
-  ['AUTH-301', 'no valid session or device token (ADR-0004 §3, openapi Unauthorized)'],
-  ['AUTH-302', 'access code does not match (openapi WrongCode)'],
-  ['AUTH-901', 'unexpected failure checking the code (T-03.7)'],
+  ['AUTH-301', 'no valid session (ADR-0012, openapi Unauthorized)'],
+  ['AUTH-302', 'wrong username or password on login (ADR-0012)'],
+  ['AUTH-901', 'unexpected failure checking the login (ADR-0012)'],
 ];
 
 // RNF-14 + textos-da-interface.md + padroes.md §1: o que a Rosa lê não tem termo técnico.
