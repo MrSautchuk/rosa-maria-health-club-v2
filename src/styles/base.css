@@ -7,7 +7,7 @@
 *::before,
 *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); scroll-padding-top: var(--s-18); }
 
 body {
   margin: 0;
@@ -74,6 +74,22 @@ img { max-width: 100%; display: block; }
 .stack-lg { display: flex; flex-direction: column; gap: var(--s-6); }
 .row { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+
+/* Alto contraste do Windows (forced-colors) remove box-shadow: o foco precisa de contorno. */
+@media (forced-colors: active) {
+  :focus-visible,
+  .input:focus, .select:focus, .textarea:focus,
+  .m-ex-input:focus-visible + .m-ex-box {
+    outline: 3px solid Highlight !important; /* !important: components.css zera o outline dos campos */
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+  .m-ex-input:checked + .m-ex-box {
+    background-color: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   :where(*:not(.auth-card-stage):not(.auth-card):not(.brand-pill):not(.brand-pill-mono):not(.brand-pill-text)),

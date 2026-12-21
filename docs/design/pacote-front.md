@@ -47,7 +47,7 @@ de texto, com `aria-hidden="true"` (lista no §9). Nenhum espaço reservado de f
 | Raios | `--r-xs 2 · --r-sm 3 · --r-md 4 · --r-lg 6 · --r-pill` | Cantos vivos |
 | Sombras | `--shadow-card: none`; `--shadow-raised` (só diálogo/menu); `--shadow-toast` | Profundidade por borda |
 | Movimento | `--t-fast 120ms`, `--t-med 180ms`, `--ease` | `prefers-reduced-motion: reduce` desliga tudo |
-| Foco | `--focus` (claro), `--focus-dark` (preto), `--focus-inset` | Anel de 6,2:1 / 9,3:1 |
+| Foco | `--focus` (claro), `--focus-dark` (preto), `--focus-inset` | Anel de 6,2:1 / 9,3:1 (o app é só escuro; no código os dois valem o anel dourado `#e0be76`, 10,3:1 sobre `surface`). Em alto contraste do Windows o foco vira contorno `Highlight` (base.css, 20/12/2026) |
 | Alvo | `--touch: 48px` | Mínimo 44 px em qualquer controle novo |
 | Layout | `--sidebar-w 244px`, `--content-max 1160px` | — |
 
@@ -205,9 +205,9 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 - A senha nunca volta do servidor (`app_password_configured` só diz se existe).
 
 ### W13 — Configurações › Celular: celulares conectados e renomear · CA-17.4, CA-17.5, RF-13 · **ajuste da aprovação 3**
-- Rota: `/configuracoes/celular` (também `target_route` do aviso de 3 dias, com `?celular={id}` para destacar a linha). Card **#27** (lista, desconectar, renomear) + **#32**/**#37** (endereço, certificado, nome na rede) + **#33** (3 dias).
+- Rota: `/configuracoes/celular` (também `target_route` do aviso de 3 dias, com `?celular={id}` para destacar a linha). Card **#27** (lista, desconectar, renomear) + **#33** (3 dias). ~~**#32**/**#37** (endereço, certificado, nome na rede)~~ *superado em 20/12/2026 (nuvem): não há endereço por IP, certificado instalado nem nome na rede; o endereço é o do sistema na internet (HTTPS).*
 - Contrato: `GET /devices` (`name`, `last_seen_at`, `last_sync_at`), `DELETE /devices/{deviceId}`, `GET /info`, `GET /system/status`. Renomear: `PATCH /devices/{deviceId}` (ADR-0011).
-- Componentes: endereço + "Certificado instalado", lista de `DeviceRow`, `RenameDeviceDialog`, confirmação T-12.14.
+- Componentes: ~~endereço + "Certificado instalado"~~ (superado, nuvem), lista de `DeviceRow`, `RenameDeviceDialog`, confirmação T-12.14.
 - Nome automático (CA-17.5): definido pelo celular ao se registrar (T-12.23; ver G4 sobre o modelo do aparelho). Renomear: 1 a 30 letras, sem repetir (T-12.24 a T-12.26).
 - Estados: carregando 2 linhas-esqueleto; vazio "Nenhum celular conectado. Abra o endereço acima no celular e digite o código de acesso."; erro T-00.2; 3 dias T-12.27.
 
@@ -219,7 +219,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 
 ### W15 — Celular não acha o computador (2 min) · CA-16.4
 - Faixa dentro do atendimento. Card **#37**.
-- Contrato: local (`connection.js`, NET- depois de 2 min na mesma rede).
+- Contrato: local (`connection.js`, NET- depois de 2 min sem alcançar o sistema: sem internet ou servidor fora do ar; *revisado em 20/12/2026, antes era "na mesma rede"*).
 - Componentes: `notice-warning` com passos numerados, "Procurar de novo" ("Procurando…"), código `NET-102`, frase final.
 - Textos: T-15.1.
 
@@ -268,7 +268,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 | Guardar | Toda marcação vai para a `outbox` cifrada **antes** de atualizar a tela (RNF-04, RNF-05); sem prazo de validade (RN-03) |
 | Enviar | Sozinho quando o computador aparece; lote de até 100 ops; toast T-07.7; "aguardando envio" some item a item |
 | Conflito | Resolvido no computador (W10); o celular não mostra conflito |
-| 2 min sem achar o computador na mesma rede | W15 com `NET-102` |
+| 2 min sem alcançar o sistema (sem internet ou servidor fora do ar) | W15 com `NET-102` |
 | 3 dias sem enviar (CA-17.4) | Aviso T-07.12 no celular (local) e T-07.11 no computador (servidor); somem no próximo envio |
 | Código trocado no computador | O antigo abre o celular até a próxima conexão; aí W05c (CA-13.8) |
 | Travou no meio | O que estava marcado já está na `outbox`; rascunho da avaliação guardado cifrado; ao destravar volta à mesma tela |

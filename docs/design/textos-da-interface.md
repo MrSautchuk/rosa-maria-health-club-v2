@@ -176,9 +176,11 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 
 ## T-15/16/17 — Rede, bloqueio e atualização
 
+> **Nota (20/12/2026):** a versão antiga de T-15.1 ("Não estou achando o computador", "Wi-Fi do estúdio") é de antes da nuvem. A proposta abaixo ainda não foi aprovada pelo Allan e ainda não existe no código (`src/`); aprovar antes de implementar.
+
 | ID | Onde | Texto |
 | --- | --- | --- |
-| T-15.1 | Celular não acha (2 min) | Não estou achando o computador · 1. Confira se o computador está ligado e com o Rosa Maria aberto. 2. Confira se o celular está no Wi-Fi do estúdio. · Procurar de novo · Cód. de erro NET-102 · Você pode continuar marcando normalmente. |
+| T-15.1 | Celular não acha (2 min) | *Proposta de 20/12/2026 (nuvem; o texto antigo falava em computador e Wi-Fi do estúdio, ver nota acima):* Não estou conseguindo falar com o sistema · 1. Confira se o celular tem internet (Wi-Fi ou dados). 2. Toque em Procurar de novo. Se continuar, avise o Allan. · Procurar de novo · Cód. de erro NET-102 · Você pode continuar marcando normalmente. || T-16.1 | Aviso de bloqueio, computador (só por falta de uso: 60 s antes dos 15 min) | Vai travar por segurança · O sistema trava em {m:ss} por falta de uso. O que você digitou fica guardado. · Continuar usando |
 | T-16.1 | Aviso de bloqueio, computador (só por falta de uso: 60 s antes dos 15 min) | Vai travar por segurança · O sistema trava em {m:ss} por falta de uso. O que você digitou fica guardado. · Continuar usando |
 | T-16.2 | Aviso de bloqueio, celular (só por falta de uso: 30 s antes dos 5 min) | Vai travar por segurança · O app trava em {m:ss} por falta de uso. O que você marcou fica guardado. · Continuar usando · (app em segundo plano ou tela do aparelho bloqueada: trava na hora, sem aviso) |
 | T-17.1 | Atualização ok | Atualização concluída · Versão {v} instalada. Seus dados foram preservados. · Abrir o sistema |
