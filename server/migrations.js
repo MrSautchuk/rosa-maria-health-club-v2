@@ -59,6 +59,22 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_notifications_open ON notifications(kind, r
 CREATE INDEX IF NOT EXISTS ix_notifications_created ON notifications(created_at);
 `;
 
+// Celulares conectados (ADR-0011, modelo §4.5, RF-13, RF-16). Nunca se apaga a linha: revogar só
+// preenche revoked_at. O índice de nome vale só para celulares ativos.
+const DEVICES_SQL = `
+CREATE TABLE IF NOT EXISTS devices (
+  id                       TEXT PRIMARY KEY CHECK (length(id) = 36),
+  name                     TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 30 AND name = trim(name)),
+  token_hash               TEXT NOT NULL UNIQUE CHECK (length(token_hash) = 64),
+  created_at               TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  last_seen_at             TEXT,
+  last_sync_at             TEXT,
+  access_code_version_seen INTEGER,
+  revoked_at               TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_devices_name_active ON devices(name COLLATE NOCASE) WHERE revoked_at IS NULL;
+`;
+
 /** Aplica todas as migrações pendentes (papel de acesso RN-S4; troca de senha no primeiro acesso). */
 export function migrate(db) {
   // RN-S4: usuários antigos ganham 'personal' (a Rosa continua entrando).
@@ -70,4 +86,6 @@ export function migrate(db) {
   db.exec(EXERCISE_MARKS_SQL);
   // RF-17: central de avisos (tabela 0006 do modelo de dados).
   db.exec(NOTIFICATIONS_SQL);
+  // ADR-0011: celulares conectados (tabela devices, modelo §4.5).
+  db.exec(DEVICES_SQL);
 }

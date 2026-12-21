@@ -1,9 +1,12 @@
 {
   "tests_dir": "tests",
   "files": {
-    "api-contract.test.js": "397a0eb228ae52fbfadc13eb6af2974dca442f9ac3f8b6903b9ef65ae81aed85",
+    "api-contract.test.js": "df7ca4a5e6dc850d96874e8da5e7c02cda9c465a23cf2ec4d767ca31413a652a",
     "auth.test.js": "a55c92638e4b6a7e472e234924bbcf701e85d41e754da9d8ddbef2be8e8fd5e1",
     "contrast-tokens.test.js": "1697af3d1d8c3b3e87e7f3670102b7a6aa36dc250b8b3263167cb27f986cd269",
+    "device-staleness.test.js": "1e505989b59470cb8c72fa4df351f86831482ee2efb85e316d7d09a066b8b269",
+    "devices-routes.test.js": "0a79262ea580f201f972f7e5611a0dec7308e452a29de1a0a82b81da42ed0e6c",
+    "devices-service.test.js": "905b47231c043f9e86c2ef7b582b3d9abe2c207361509f2d805797407c27d559",
     "domain.test.js": "8c89af88a754632f97742f71165c87128708d49d8396c571ac210e69e85f2d06",
     "error-codes.test.js": "46fd9c7c01e27acd9c61184a3d93557e532498a4ed5cc02e925e406f0dd4d384",
     "exercise-marks-routes.test.js": "2641ef347fd8c3be2cad3c63652a1be0bbd39f43e0b00c7bb0e500777eb4b737",

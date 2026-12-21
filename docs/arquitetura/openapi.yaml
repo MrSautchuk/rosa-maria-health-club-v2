@@ -746,8 +746,6 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/devices":
     get:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Aparelhos
       summary: Aparelhos registrados (celulares)
@@ -767,8 +765,6 @@ paths:
         "500":
           $ref: "#/components/responses/ServerError"
     post:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Aparelhos
       summary: Registra este celular (exige sessão aberta pelo código)
@@ -822,8 +818,6 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/devices/{deviceId}":
     patch:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Aparelhos
       summary: "Renomeia um celular (Configurações › Celular)"
@@ -870,8 +864,6 @@ paths:
         "500":
           $ref: "#/components/responses/ServerError"
     delete:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Aparelhos
       summary: Revoga um celular (perdido ou trocado). O token para de valer na hora

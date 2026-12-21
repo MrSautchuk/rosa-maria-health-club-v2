@@ -86,6 +86,12 @@ export const ROUTE_ROLES = Object.freeze({
   'PUT /schedules/{id}': PERSONAL,
   'DELETE /schedules/{id}': PERSONAL,
 
+  // Celulares (ADR-0011, RF-13): lista, registro pelo celular, renomear e revogar.
+  'GET /devices': PERSONAL,
+  'POST /devices': PERSONAL,
+  'PATCH /devices/{deviceId}': PERSONAL,
+  'DELETE /devices/{deviceId}': PERSONAL,
+
   // Atendimentos.
   'GET /day': PERSONAL,
   'GET /appointments/{id}': PERSONAL,
