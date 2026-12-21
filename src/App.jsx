@@ -56,6 +56,7 @@ function AuthenticatedApp() {
       <Routes>
         <Route path="/atendimento" element={<Atendimento framed={!isMobile} />} />
         <Route path="/atendimento/:id" element={<Atendimento framed={!isMobile} />} />
+        <Route path="/atendimento/:id/avaliacao" element={<Atendimento framed={!isMobile} assessment />} />
         {isMobile ? (
           <>
             <Route index element={<Navigate to="/atendimento" replace />} />

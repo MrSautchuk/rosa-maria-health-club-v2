@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, Check, X, RotateCcw, CornerDownRight } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ChevronLeft, Check, X, RotateCcw, CornerDownRight, Plus } from 'lucide-react';
 import { useApi } from '../../lib/hooks.js';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../components/Toast.jsx';
@@ -102,6 +102,12 @@ export function AppointmentDetail({ id }) {
               ) : a.blocks.map((b) => (
                 <BlockAccordion key={b.id} block={b} appt={a} defaultOpen={a.blocks.length === 1} onChange={(updated) => state.setData(updated)} />
               ))}
+            </section>
+
+            <section className="m-section" aria-label="Avaliação física">
+              <Link className="btn btn-secondary btn-lg btn-block" to={`/atendimento/${a.id}/avaliacao`}>
+                <Plus aria-hidden="true" />Lançar avaliação
+              </Link>
             </section>
 
             {a.attendance !== 'falta' && (
