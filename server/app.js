@@ -9,6 +9,7 @@ import * as exercises from './services/exercises.js';
 import * as blocks from './services/blocks.js';
 import * as schedules from './services/schedules.js';
 import * as appts from './services/appointments.js';
+import { getRescheduleSuggestions } from './services/reschedule-suggestions.js';
 import { markExercise, undoExerciseMark } from './services/exercise-marks.js';
 import * as assessments from './services/assessments.js';
 import * as health from './services/health.js';
@@ -185,6 +186,7 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
   api.get('/appointments/:id', r((req) => appts.getAppointmentView(db, id(req))));
   api.put('/appointments/:id/attendance', r((req) => appts.setAttendance(db, id(req), req.body.status)));
   api.post('/appointments/:id/reschedule', r((req) => appts.rescheduleAppointment(db, id(req), req.body, { force: !!req.body.force })));
+  api.get('/appointments/:id/reschedule-suggestions', r((req) => getRescheduleSuggestions(db, id(req))));
   // RF-19 (ADR-0008): marcação por exercício. A rota de treino inteiro (executions) saiu.
   api.post('/appointments/:id/exercise-marks', r((req) => markExercise(db, id(req), req.body ?? {})));
   api.post('/exercise-marks/:uid/undo', r((req) => undoExerciseMark(db, req.params.uid)));

@@ -1284,8 +1284,6 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/appointments/{id}/reschedule-suggestions":
     get:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Atendimentos
       summary: Até 3 melhores horários e a agenda de 7 dias com lotado/livre

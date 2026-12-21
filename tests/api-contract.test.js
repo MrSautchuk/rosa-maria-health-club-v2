@@ -30,7 +30,6 @@ const ROUTES_MISSING_FROM_APP = [
   'POST /conflicts/{id}/resolve',
   'GET /backup',
   'POST /backup/run',
-  'GET /appointments/{id}/reschedule-suggestions',
 ];
 
 // Converte o parâmetro do Express (":id") para a notação do OpenAPI ("{id}").

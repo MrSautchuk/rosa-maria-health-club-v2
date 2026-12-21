@@ -15,6 +15,7 @@ import { activeMarksByAppointment, markedExerciseRows } from './marks-queries.js
 import { normalizeAnamnesis, hasParqAlert, findRestrictionConflicts } from '../../shared/domain/health.js';
 import { validateRescheduleTarget } from '../../shared/domain/validation.js';
 import { assertValid } from './errors.js';
+import { notifyAbsence } from './notifications.js';
 import { toISODate, weekdayOf, addDays, isValidDate, parseTime, minutesOfDay } from '../../shared/domain/time.js';
 
 /** Gera (sem duplicar) os atendimentos regulares de uma data a partir da programação. */
@@ -332,6 +333,9 @@ export function setAttendance(db, id, status) {
   if (!check.ok) throw new AppError(409, check.error);
   db.prepare('UPDATE appointments SET attendance = ?, attendance_at = ? WHERE id = ?')
     .run(status, status === ATTENDANCE.PENDENTE ? null : nowIso(), id);
+  if (status === ATTENDANCE.FALTA) {
+    notifyAbsence(db, { appointmentId: id, studentName: appt.student_name, date: appt.date, startTime: appt.start_time });
+  }
   return getAppointmentView(db, id);
 }
 
