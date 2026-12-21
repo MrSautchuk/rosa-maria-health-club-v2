@@ -3715,6 +3715,16 @@ components:
             - string
             - "null"
           format: date-time
+        swap_blocked_reason:
+          type:
+            - string
+            - "null"
+          description: Texto para a Rosa quando can_swap é false (T-10.6); null quando pode trocar ou o conflito é recusado
+        rescheduled_to:
+          type:
+            - string
+            - "null"
+          description: Data e hora da remarcação da falta (AAAA-MM-DDTHH:MM) quando a falta já foi remarcada; null nos demais casos
     Notification:
       type: object
       required:
