@@ -955,8 +955,6 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/conflicts":
     get:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Conflitos
       summary: Conflitos com as duas versões
@@ -995,8 +993,6 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/conflicts/{id}/resolve":
     post:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Conflitos
       summary: "Rosa confere: mantém a que valeu ou troca pela outra"

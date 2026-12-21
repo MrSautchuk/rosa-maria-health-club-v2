@@ -47,6 +47,10 @@ export const ROUTE_ROLES = Object.freeze({
   'POST /notifications/{id}/read': PERSONAL,
   'POST /notifications/{id}/dismiss': PERSONAL,
 
+  // Conflitos de alterações (RF-12): conferir as duas versões.
+  'GET /conflicts': PERSONAL,
+  'POST /conflicts/{id}/resolve': PERSONAL,
+
   // Alunos, saúde e avaliações.
   'GET /students': PERSONAL,
   'POST /students': PERSONAL,

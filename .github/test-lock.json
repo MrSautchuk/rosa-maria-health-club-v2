@@ -1,8 +1,10 @@
 {
   "tests_dir": "tests",
   "files": {
-    "api-contract.test.js": "df7ca4a5e6dc850d96874e8da5e7c02cda9c465a23cf2ec4d767ca31413a652a",
+    "api-contract.test.js": "1bf35d49db8d20b56cddd23c97a5f0225d8d35c4ef7d9a7145391437f8145e2c",
     "auth.test.js": "a55c92638e4b6a7e472e234924bbcf701e85d41e754da9d8ddbef2be8e8fd5e1",
+    "conflict-rule.test.js": "56c1e9a450e9d3314a46387e1b676f2f6e1d4c2604a3b3c7bf796a72c0d2abab",
+    "conflicts.test.js": "95da9ba2a57b89b6f7f0894c32aba2903648786d8a7cbb5685db434f52d6c982",
     "contrast-tokens.test.js": "1697af3d1d8c3b3e87e7f3670102b7a6aa36dc250b8b3263167cb27f986cd269",
     "device-staleness.test.js": "1e505989b59470cb8c72fa4df351f86831482ee2efb85e316d7d09a066b8b269",
     "devices-routes.test.js": "0a79262ea580f201f972f7e5611a0dec7308e452a29de1a0a82b81da42ed0e6c",

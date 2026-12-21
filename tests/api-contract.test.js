@@ -22,8 +22,6 @@ const ROUTES_MISSING_FROM_APP = [
   'GET /system/status',
   'GET /sync/snapshot',
   'POST /sync/push',
-  'GET /conflicts',
-  'POST /conflicts/{id}/resolve',
   'GET /backup',
   'POST /backup/run',
   'GET /appointments/{id}/reschedule-suggestions',

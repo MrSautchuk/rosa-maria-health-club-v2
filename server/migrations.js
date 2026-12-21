@@ -75,6 +75,38 @@ CREATE TABLE IF NOT EXISTS devices (
 CREATE UNIQUE INDEX IF NOT EXISTS ux_devices_name_active ON devices(name COLLATE NOCASE) WHERE revoked_at IS NULL;
 `;
 
+// Conflitos de alterações (RF-12, RN-01, ADR-0002 §6; modelo §4.8). A coluna op_uid não tem FK para
+// sync_ops porque essa tabela vem com o envio do celular (#77); a ligação entra quando ela existir.
+const CONFLICTS_SQL = `
+CREATE TABLE IF NOT EXISTS sync_conflicts (
+  id                INTEGER PRIMARY KEY,
+  op_uid            TEXT NOT NULL UNIQUE,
+  entity_type       TEXT NOT NULL CHECK (entity_type IN ('appointment','exercise_mark','assessment')),
+  entity_id         TEXT NOT NULL,
+  field             TEXT NOT NULL,
+  kind              TEXT NOT NULL CHECK (kind IN ('both_changed','rejected')),
+  rule              TEXT NOT NULL CHECK (rule IN ('latest_wins','absence_rescheduled','rule_violation','target_missing')),
+  winner            TEXT CHECK (winner IN ('server','device')),
+  server_value      TEXT,
+  server_changed_at TEXT,
+  server_changed_by TEXT,
+  device_value      TEXT,
+  device_changed_at TEXT NOT NULL,
+  device_id         TEXT NOT NULL REFERENCES devices(id),
+  received_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  error_code        TEXT CHECK (error_code IS NULL OR error_code GLOB 'SYNC-[0-9][0-9][0-9]'),
+  status            TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved')),
+  resolution        TEXT CHECK (resolution IS NULL OR resolution IN ('kept','swapped')),
+  resolved_at       TEXT,
+  CHECK ((kind = 'both_changed' AND rule IN ('latest_wins','absence_rescheduled') AND winner IS NOT NULL)
+      OR (kind = 'rejected' AND rule IN ('rule_violation','target_missing') AND winner IS NULL)),
+  CHECK ((status = 'open' AND resolution IS NULL AND resolved_at IS NULL)
+      OR (status = 'resolved' AND resolution IS NOT NULL AND resolved_at IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS ix_conflicts_open ON sync_conflicts(entity_type, entity_id) WHERE status = 'open';
+CREATE INDEX IF NOT EXISTS ix_conflicts_status ON sync_conflicts(status, received_at);
+`;
+
 /** Aplica todas as migrações pendentes (papel de acesso RN-S4; troca de senha no primeiro acesso). */
 export function migrate(db) {
   // RN-S4: usuários antigos ganham 'personal' (a Rosa continua entrando).
@@ -88,4 +120,6 @@ export function migrate(db) {
   db.exec(NOTIFICATIONS_SQL);
   // ADR-0011: celulares conectados (tabela devices, modelo §4.5).
   db.exec(DEVICES_SQL);
+  // RF-12 (modelo §4.8): conflitos de alterações, com as duas versões para a Rosa conferir.
+  db.exec(CONFLICTS_SQL);
 }
