@@ -30,3 +30,8 @@ export function enqueueOp(op, storage = defaultStorage()) {
   writeQueue(queue, storage);
   return queue;
 }
+
+/** Tira a operação da fila (depois que o servidor respondeu direto, ou que ela foi recusada). */
+export function removeOp(uid, storage = defaultStorage()) {
+  writeQueue(readQueue(storage).filter((op) => op.op_uid !== uid), storage);
+}

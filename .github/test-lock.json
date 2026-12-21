@@ -5,6 +5,7 @@
     "auth.test.js": "a55c92638e4b6a7e472e234924bbcf701e85d41e754da9d8ddbef2be8e8fd5e1",
     "contrast-tokens.test.js": "1697af3d1d8c3b3e87e7f3670102b7a6aa36dc250b8b3263167cb27f986cd269",
     "device-staleness.test.js": "1e505989b59470cb8c72fa4df351f86831482ee2efb85e316d7d09a066b8b269",
+    "device-token.test.js": "52a6612a82080ed25c56a4c00ab304f363dfb7c0420ea77bbddac5ee4bdc6a00",
     "devices-routes.test.js": "0a79262ea580f201f972f7e5611a0dec7308e452a29de1a0a82b81da42ed0e6c",
     "devices-service.test.js": "666c1ab381e7ddb00b3a873b322ba33f76c909db9c543c9c4769a0b7a15b1998",
     "domain.test.js": "8c89af88a754632f97742f71165c87128708d49d8396c571ac210e69e85f2d06",
@@ -13,6 +14,7 @@
     "exercise-marks.test.js": "0b9fb60221cd3e758637e02a6fa649b41ffc4dc5c8f1503ccf01692695277745",
     "first-login.test.js": "46024d1e4083f8dbac5faebec3c1be2ae50372ba4612fea3986e56e4a36019c3",
     "notifications.test.js": "62ce5b71ac5cbc68c6c080ba0a55f447311d4dbb12736cd615ed3f4537fc4b4b",
+    "offline-ops.test.js": "e0ef9759690fbac4d0808f525f84c287493d4c41f67bdb3213cdd305cf119284",
     "password-rules.test.js": "707f5ecd3d0a0c614dda7e21b06244dcf0f1585731255ccf71ab2599cd33d393",
     "permissions.test.js": "0d272c55060d4c48048fd2e10caa3cb1e12af058003a0f412cc284cbbf07f4c0",
     "require-role.test.js": "1ce97b1dd0fa4ff69aaaf85ffe7072e9b8610645fda35aa03be289e6fec40647",
@@ -20,6 +22,7 @@
     "security-headers.test.js": "c3f0e97205bd44d16530b5779d2b87c81dca1733dd26ee39986dbe03f31a2a3f",
     "services.test.js": "4cae1b405e53193358322663d6ddc4130fccc79a7bd8bcffa2c0848139ee3d56",
     "sync-api.test.js": "a488411e90f121c40e93799c51435c025d3f55b8f65547a6308f8adad024d454",
+    "sync-loop.test.js": "75371f664e43a3caa98c5da2be6ae88d8c84f21c604768f452e47c8c6446c19e",
     "sync-queue.test.js": "1c67b331c8de86552e872ec55beac51f500d6888f8e68c4342f619dc29f21f69",
     "training-progress.test.js": "335bae6b8099e27e392cfeca2b97a5f7b0a1705e1927a4d4fffc7c5be8db560a",
     "uploads-access.test.js": "fdcd2c0613bdd0da39e9468fdf7c8800801dee53b57ff34354eb19bcd67caf1c"

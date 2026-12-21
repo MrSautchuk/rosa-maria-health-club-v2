@@ -4,6 +4,10 @@ import { ToastProvider } from './components/Toast.jsx';
 import { AuthProvider, useAuth } from './lib/auth.jsx';
 import { SettingsProvider } from './lib/settings.jsx';
 import { useMediaQuery } from './lib/hooks.js';
+import { useEffect } from 'react';
+import { createSyncLoop } from './lib/sync-loop.js';
+import { detectPlatform, ensureDevice, isRevokedMarked } from './lib/device-token.js';
+import { api } from './lib/api.js';
 import { DesktopShell } from './features/shell/DesktopShell.jsx';
 import { Dashboard } from './features/dashboard/Dashboard.jsx';
 import { StudentsList } from './features/students/StudentsList.jsx';
@@ -49,10 +53,28 @@ function MobileOnlyNotice() {
   );
 }
 
+/** Celular (card #77): registra o aparelho se ainda não tem token e roda o laço de sincronização. */
+function MobileSync() {
+  useEffect(() => {
+    const platform = detectPlatform(globalThis.navigator?.userAgent);
+    if (!platform) return undefined;
+    const storage = globalThis.localStorage;
+    const loop = createSyncLoop();
+    if (isRevokedMarked(storage)) { loop.start(); return () => loop.stop(); }
+    ensureDevice({ storage, post: (url, body) => api.post(url, body), platform })
+      .then(() => loop.kick())
+      .catch(() => {});
+    loop.start();
+    return () => loop.stop();
+  }, []);
+  return null;
+}
+
 function AuthenticatedApp() {
   const isMobile = useMediaQuery('(max-width: 760px)');
   return (
     <SettingsProvider>
+      {isMobile && <MobileSync />}
       <Routes>
         <Route path="/atendimento" element={<Atendimento framed={!isMobile} />} />
         <Route path="/atendimento/:id" element={<Atendimento framed={!isMobile} />} />
