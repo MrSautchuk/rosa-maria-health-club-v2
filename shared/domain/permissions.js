@@ -42,6 +42,11 @@ export const ROUTE_ROLES = Object.freeze({
   'POST /anamnesis-schema/reset': PERSONAL,
   'GET /dashboard': PERSONAL,
 
+  // Central de avisos (RF-17, RF-18).
+  'GET /notifications': PERSONAL,
+  'POST /notifications/{id}/read': PERSONAL,
+  'POST /notifications/{id}/dismiss': PERSONAL,
+
   // Alunos, saúde e avaliações.
   'GET /students': PERSONAL,
   'POST /students': PERSONAL,
@@ -86,11 +91,11 @@ export const ROUTE_ROLES = Object.freeze({
   'GET /appointments/{id}': PERSONAL,
   'PUT /appointments/{id}/attendance': PERSONAL,
   'POST /appointments/{id}/reschedule': PERSONAL,
-  'POST /appointments/{id}/executions': PERSONAL,
+  'POST /appointments/{id}/exercise-marks': PERSONAL,
+  'POST /exercise-marks/{uid}/undo': PERSONAL,
   'PUT /appointments/{id}/executions/items': PERSONAL,
   'PUT /appointments/{id}/executions/items/adjust': PERSONAL,
   'PUT /appointments/{id}/feedback': PERSONAL,
-  'POST /executions/{id}/revert': PERSONAL,
   'GET /attendance': PERSONAL,
 });
 

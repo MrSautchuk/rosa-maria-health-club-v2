@@ -73,6 +73,7 @@ function dropPristineFuture(db, scheduleId) {
       AND NOT EXISTS (SELECT 1 FROM executions e WHERE e.appointment_id = appointments.id)
       AND NOT EXISTS (SELECT 1 FROM execution_items ei WHERE ei.appointment_id = appointments.id)
       AND NOT EXISTS (SELECT 1 FROM appointment_item_overrides o WHERE o.appointment_id = appointments.id)
+      AND NOT EXISTS (SELECT 1 FROM exercise_marks m WHERE m.appointment_id = appointments.id)
       AND NOT EXISTS (SELECT 1 FROM appointments c WHERE c.origin_appointment_id = appointments.id)`)
     .run(scheduleId, toISODate());
 }

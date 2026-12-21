@@ -9,6 +9,56 @@ function addColumnIfMissing(db, table, column, definition) {
   }
 }
 
+// Marcação exercício por exercício (ADR-0008, RF-19). Uma linha por toque; desmarcar grava undone_at.
+const EXERCISE_MARKS_SQL = `
+CREATE TABLE IF NOT EXISTS exercise_marks (
+  id             INTEGER PRIMARY KEY,
+  uid            TEXT NOT NULL UNIQUE CHECK (length(uid) = 36),
+  appointment_id INTEGER NOT NULL REFERENCES appointments(id),
+  student_id     INTEGER NOT NULL REFERENCES students(id),
+  block_id       INTEGER NOT NULL REFERENCES blocks(id),
+  position       INTEGER NOT NULL CHECK (position >= 0),
+  exercise_id    INTEGER NOT NULL REFERENCES exercises(id),
+  snapshot       TEXT NOT NULL CHECK (json_valid(snapshot)),
+  done_at        TEXT NOT NULL,
+  received_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  origin         TEXT NOT NULL,
+  undone_at      TEXT,
+  undone_origin  TEXT,
+  CHECK (undone_at IS NULL OR undone_origin IS NOT NULL)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_marks_active ON exercise_marks(appointment_id, block_id, position) WHERE undone_at IS NULL;
+CREATE INDEX IF NOT EXISTS ix_marks_appt ON exercise_marks(appointment_id);
+CREATE INDEX IF NOT EXISTS ix_marks_student ON exercise_marks(student_id, done_at);
+`;
+
+// Central de avisos (RF-17, RF-18; modelo §4.11, migração 0006). Um aviso aberto por assunto:
+// o índice parcial barra o duplicado enquanto ele não foi resolvido nem dispensado.
+const NOTIFICATIONS_SQL = `
+CREATE TABLE IF NOT EXISTS notifications (
+  id              INTEGER PRIMARY KEY,
+  kind            TEXT NOT NULL CHECK (kind IN ('backup_failed','conflict','disk_low','update','absence','device_stale')),
+  ref_type        TEXT NOT NULL DEFAULT '',
+  ref_id          TEXT NOT NULL DEFAULT '',
+  title           TEXT NOT NULL,
+  body            TEXT NOT NULL DEFAULT '',
+  error_code      TEXT CHECK (error_code IS NULL OR error_code GLOB 'BKP-[0-9][0-9][0-9]'
+                    OR error_code GLOB 'SYNC-[0-9][0-9][0-9]' OR error_code GLOB 'NET-[0-9][0-9][0-9]'
+                    OR error_code GLOB 'DISK-[0-9][0-9][0-9]' OR error_code GLOB 'UPD-[0-9][0-9][0-9]'
+                    OR error_code GLOB 'AUTH-[0-9][0-9][0-9]'),
+  requires_action INTEGER NOT NULL DEFAULT 0 CHECK (requires_action IN (0,1)),
+  created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  read_at         TEXT,
+  resolved_at     TEXT,
+  dismissed_at    TEXT,
+  CHECK (requires_action = 0 OR dismissed_at IS NULL),
+  CHECK (kind NOT IN ('backup_failed','conflict','device_stale') OR requires_action = 1)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_notifications_open ON notifications(kind, ref_type, ref_id)
+  WHERE resolved_at IS NULL AND dismissed_at IS NULL;
+CREATE INDEX IF NOT EXISTS ix_notifications_created ON notifications(created_at);
+`;
+
 /** Aplica todas as migrações pendentes (papel de acesso RN-S4; troca de senha no primeiro acesso). */
 export function migrate(db) {
   // RN-S4: usuários antigos ganham 'personal' (a Rosa continua entrando).
@@ -16,4 +66,8 @@ export function migrate(db) {
     "TEXT NOT NULL DEFAULT 'personal' CHECK (role_code IN ('personal','nutritionist','superuser'))");
   // Primeiro acesso (decisão de 17/12/2026): 0 para quem já existia, para não trancar ninguém.
   addColumnIfMissing(db, 'users', 'must_change_password', 'INTEGER NOT NULL DEFAULT 0');
+  // ADR-0008: tabela de marcações por exercício (IF NOT EXISTS: roda em todo início sem efeito repetido).
+  db.exec(EXERCISE_MARKS_SQL);
+  // RF-17: central de avisos (tabela 0006 do modelo de dados).
+  db.exec(NOTIFICATIONS_SQL);
 }

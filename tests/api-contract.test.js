@@ -28,13 +28,8 @@ const ROUTES_MISSING_FROM_APP = [
   'POST /sync/push',
   'GET /conflicts',
   'POST /conflicts/{id}/resolve',
-  'GET /notifications',
-  'POST /notifications/{id}/read',
-  'POST /notifications/{id}/dismiss',
   'GET /backup',
   'POST /backup/run',
-  'POST /appointments/{id}/exercise-marks',
-  'POST /exercise-marks/{uid}/undo',
   'GET /appointments/{id}/reschedule-suggestions',
 ];
 

@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { Check, ChevronDown, ChevronRight, CornerDownRight, RotateCcw, ShieldAlert, X } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../components/Toast.jsx';
-import { AttendanceTag, ExecutionTag, HealthAlertBanner, RescheduleTag, initialsOf } from '../../components/ui.jsx';
+import { AttendanceTag, HealthAlertBanner, RescheduleTag, initialsOf } from '../../components/ui.jsx';
+import { ProgressTag } from '../../components/ProgressTag.jsx';
 import { SessionFeedbackCard, painTagClass } from '../../components/SessionFeedbackCard.jsx';
 import { BlockAccordion } from './BlockAccordion.jsx';
 import { formatDateBR } from '../../../shared/domain/time.js';
@@ -13,9 +14,6 @@ export function StudentSlotCard({ appt, date, slotTime, isOpen, onToggle, onChan
   const toast = useToast();
   const panelId = useId();
 
-  const done = appt.blocks.filter((b) => b.execution).length;
-  const totalItems = appt.blocks.reduce((n, b) => n + b.items.length, 0);
-  const doneItems = appt.blocks.reduce((n, b) => n + (b.done_count ?? b.items.filter((it) => it.done).length), 0);
   const restrictions = appt.student_restrictions ?? [];
   const hasHealthAlert = restrictions.length > 0 || appt.student_parq_alert;
   const hasHighAlert = appt.student_parq_alert || restrictions.some((r) => r.severity === 'alta');
@@ -60,7 +58,7 @@ export function StudentSlotCard({ appt, date, slotTime, isOpen, onToggle, onChan
           <div className="m-card-tags">
             <AttendanceTag status={appt.attendance} />
             {appt.attendance !== 'falta' && (
-              <ExecutionTag done={done} total={appt.blocks.length} doneItems={doneItems} totalItems={totalItems} />
+              <ProgressTag blocks={appt.blocks} />
             )}
             {hasHealthAlert && (
               <span className={`tag ${hasHighAlert ? 'tag-danger' : 'tag-warning'}`}>

@@ -106,7 +106,12 @@ export function Dashboard() {
               title="Visão geral"
               stamp={{ wd: WEEKDAYS_SHORT[weekdayOf(d.today)], dd: d.today.slice(8, 10) }}
               subtitle={formatDateLong(d.today)}
-              actions={<Link className="btn btn-primary" to="/atendimento"><Smartphone aria-hidden="true" />Abrir atendimento</Link>}
+              actions={(
+                <>
+                  <Link className="btn btn-secondary" to="/avisos">Ver todos</Link>
+                  <Link className="btn btn-primary" to="/atendimento"><Smartphone aria-hidden="true" />Abrir atendimento</Link>
+                </>
+              )}
             />
 
             <section className="kpi-grid" aria-label="Resumo do dia">

@@ -1195,14 +1195,13 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/appointments/{id}/exercise-marks":
     post:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Atendimentos
       summary: "Marca um exercício como feito (computador; o celular usa /sync/push)"
       operationId: markExercise
+      x-roles: [personal]
       x-requirement: RF-19, CA-19.1, CA-19.3, CA-19.4, RN-12
-      description: "Idempotente pelo uid. Se o exercício já tem marcação ativa, responde 200 sem criar outra. Com falta registrada: 409 (regra mantida, ADR-0008)."
+      description: "Idempotente pelo uid. Se o exercício já tem marcação ativa, responde 200 sem criar outra. Com falta registrada: 409 (regra mantida, ADR-0008). Se a posição não aponta mais para o exercício enviado (o treino foi editado): 409 com o aviso para atualizar a tela."
       parameters:
         - name: id
           in: path
@@ -1252,13 +1251,13 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/exercise-marks/{uid}/undo":
     post:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Atendimentos
       summary: "Desmarca (grava undone_at; não apaga)"
       operationId: undoExerciseMark
+      x-roles: [personal]
       x-requirement: RF-19, CA-19.2, RN-12, RN-E5
+      description: "Grava undone_at (não apaga, RN-E6). Já desfeita: 200 sem mudar nada. Com falta registrada: 409 (travado, T-08.7)."
       parameters:
         - name: uid
           in: path
@@ -1277,6 +1276,10 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
         "500":
           $ref: "#/components/responses/ServerError"
   "/appointments/{id}/reschedule-suggestions":
@@ -1498,73 +1501,6 @@ paths:
             "application/json":
               schema:
                 $ref: "#/components/schemas/Loose"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "500":
-          $ref: "#/components/responses/ServerError"
-  "/appointments/{id}/executions":
-    post:
-      x-roles: [personal]
-      tags:
-        - Atendimentos
-      summary: "LEGADO: marca o treino inteiro. Sai no card #30 (substituído por RF-19)"
-      operationId: markExecutionLegacy
-      x-requirement: RF-07
-      deprecated: true
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            minimum: 1
-          description: Identificador numérico
-      requestBody:
-        required: true
-        content:
-          "application/json":
-            schema:
-              type: object
-              required:
-                - block_id
-              properties:
-                block_id:
-                  type: integer
-      responses:
-        "200":
-          description: OK
-          content:
-            "application/json":
-              schema:
-                $ref: "#/components/schemas/AppointmentView"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "500":
-          $ref: "#/components/responses/ServerError"
-  "/executions/{id}/revert":
-    post:
-      x-roles: [personal]
-      tags:
-        - Atendimentos
-      summary: "LEGADO: desfaz treino inteiro. Sai no card #30"
-      operationId: revertExecutionLegacy
-      x-requirement: RF-07
-      deprecated: true
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            minimum: 1
-          description: Identificador numérico
-      responses:
-        "200":
-          description: OK
-          content:
-            "application/json":
-              schema:
-                $ref: "#/components/schemas/AppointmentView"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "500":
@@ -3324,6 +3260,23 @@ components:
         completed:
           type: boolean
           description: "RN-12: todos os exercícios marcados"
+        progress:
+          type: object
+          description: "Selo do treino (ADR-0008): done/total, complete e label (ex.: 1/2 exercícios). Calculado, não gravado."
+          required:
+            - done
+            - total
+            - complete
+            - label
+          properties:
+            done:
+              type: integer
+            total:
+              type: integer
+            complete:
+              type: boolean
+            label:
+              type: string
         items:
           type: array
           items:
