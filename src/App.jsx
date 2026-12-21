@@ -79,7 +79,6 @@ function AuthenticatedApp() {
   const isMobile = useMediaQuery('(max-width: 760px)');
   return (
     <SettingsProvider>
-      {isMobile && <MobileSync />}
       <Routes>
         <Route path="/atendimento" element={<Atendimento framed={!isMobile} />} />
         <Route path="/atendimento/:id" element={<Atendimento framed={!isMobile} />} />
@@ -132,8 +131,15 @@ function AuthGate() {
   if (!user) return <LoginPage />;
   // Senha provisória: só a troca de senha aparece, antes de qualquer tela do sistema (AUTH-307).
   if (user.must_change_password) return <FirstLoginPage />;
-  // Trava do celular (ADR-0015): no computador e na casca Android ela não age; tela trancada não mostra dados.
-  return <AppLockGate><AuthenticatedApp /></AppLockGate>;
+  // Sincronização (ADR-0002) fica fora da trava: continua com a tela trancada (decisão do Allan, 21/12/2026).
+  // MobileSync só age em celular (detectPlatform pelo user agent), não pela largura da tela.
+  // Trava do celular (ADR-0015): tela trancada não mostra dados.
+  return (
+    <>
+      <MobileSync />
+      <AppLockGate><AuthenticatedApp /></AppLockGate>
+    </>
+  );
 }
 
 export default function App() {
