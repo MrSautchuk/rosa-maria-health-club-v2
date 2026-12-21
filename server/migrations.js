@@ -75,8 +75,21 @@ CREATE TABLE IF NOT EXISTS devices (
 CREATE UNIQUE INDEX IF NOT EXISTS ux_devices_name_active ON devices(name COLLATE NOCASE) WHERE revoked_at IS NULL;
 `;
 
-// Conflitos de alterações (RF-12, RN-01, ADR-0002 §6; modelo §4.8). A coluna op_uid não tem FK para
-// sync_ops porque essa tabela vem com o envio do celular (#77); a ligação entra quando ela existir.
+// Idempotência do envio do celular (ADR-0002 §5): uma linha por op_uid, com o resultado já dado.
+// Operação repetida devolve o resultado guardado. Gravada na mesma transação que aplica a operação.
+const SYNC_OPS_SQL = `
+CREATE TABLE IF NOT EXISTS sync_ops (
+  op_uid      TEXT PRIMARY KEY CHECK (length(op_uid) = 36),
+  device_id   TEXT NOT NULL REFERENCES devices(id),
+  kind        TEXT NOT NULL,
+  result      TEXT NOT NULL CHECK (result IN ('applied','conflict','rejected')),
+  response    TEXT NOT NULL CHECK (json_valid(response)),
+  received_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+`;
+
+// Conflitos de alterações (RF-12, RN-01, ADR-0002 §6; modelo §4.8). Sem FK para sync_ops de propósito: a gravação
+// de conflito de teste do card #82 (tests/conflicts.test.js, travado) usa op_uid que não passa pelo envio.
 const CONFLICTS_SQL = `
 CREATE TABLE IF NOT EXISTS sync_conflicts (
   id                INTEGER PRIMARY KEY,
@@ -120,6 +133,10 @@ export function migrate(db) {
   db.exec(NOTIFICATIONS_SQL);
   // ADR-0011: celulares conectados (tabela devices, modelo §4.5).
   db.exec(DEVICES_SQL);
+  // ADR-0002 §1, §5 e §6: versão e autor da presença (conflito) e tabela de idempotência do envio.
+  addColumnIfMissing(db, 'appointments', 'version', 'INTEGER NOT NULL DEFAULT 0');
+  addColumnIfMissing(db, 'appointments', 'attendance_changed_by', 'TEXT');
+  db.exec(SYNC_OPS_SQL);
   // RF-12 (modelo §4.8): conflitos de alterações, com as duas versões para a Rosa conferir.
   db.exec(CONFLICTS_SQL);
 }

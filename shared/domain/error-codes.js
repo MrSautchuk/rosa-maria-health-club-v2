@@ -82,6 +82,20 @@ export const ERROR_CODES = [
     supportAction: 'Nada a corrigir no sistema; conferir se a medida foi apagada de propósito.',
   },
   {
+    code: 'SYNC-206',
+    meaning: 'Operação rejeitada: o treino mudou depois da marcação feita no celular (o exercício não está mais na posição marcada).',
+    message: 'Esta marcação feita no celular não pôde ser usada: o treino mudou. Nada foi alterado.',
+    userAction: 'Abra o atendimento de novo e marque o exercício, se for preciso.',
+    supportAction: 'Nada a corrigir no sistema; conferir se o treino foi editado depois da marcação.',
+  },
+  {
+    code: 'SYNC-302',
+    meaning: 'Celular sem permissão: o aparelho não foi reconhecido (token ausente, errado ou revogado) (ADR-0002, ADR-0011).',
+    message: 'Este celular não está mais conectado. Use Configurações para conectar de novo.',
+    userAction: 'Peça à Rosa para conectar o celular de novo em Configurações; as marcações pendentes continuam guardadas.',
+    supportAction: 'Se o celular foi revogado de propósito, nada a fazer. Caso contrário, conferir a lista de celulares em Configurações.',
+  },
+  {
     code: 'SYNC-301',
     meaning: 'Os dados guardados no celular passaram de 40 MB (modelo-de-dados §6, RNF-09).',
     message: 'O app está guardando dados demais no celular.',

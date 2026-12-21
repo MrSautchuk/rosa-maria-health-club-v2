@@ -3,6 +3,7 @@ import { LayoutGrid } from 'lucide-react';
 import { SlotBrowser } from './SlotBrowser.jsx';
 import { AppointmentDetail } from './AppointmentDetail.jsx';
 import { StatusBanners } from '../shell/DesktopShell.jsx';
+import PendingSyncBadge from '../../components/PendingSyncBadge.jsx';
 
 /**
  * Experiência de consulta durante o atendimento (pensada para o celular PWA).
@@ -18,6 +19,7 @@ export function Atendimento({ framed }) {
         </Link>
       )}
       <StatusBanners compact />
+      <PendingSyncBadge />
       {id ? <AppointmentDetail id={id} /> : <SlotBrowser />}
     </div>
   );

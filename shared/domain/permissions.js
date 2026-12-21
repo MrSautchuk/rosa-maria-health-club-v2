@@ -22,6 +22,9 @@ export const PUBLIC_ROUTES = Object.freeze([
   'POST /auth/logout',
   'GET /public/anamnesis/{token}',
   'POST /public/anamnesis/{token}',
+  // Sincronização do celular: sem sessão de usuário, só o device token (ADR-0002 §4, ADR-0011).
+  'GET /sync/snapshot',
+  'POST /sync/push',
 ]);
 
 // Enquanto a senha provisória não foi trocada (must_change_password = 1), só esta rota passa (decisão de 17/12/2026).
