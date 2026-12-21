@@ -330,8 +330,11 @@ export function setAttendance(db, id, status) {
   const appt = getAppointment(db, id);
   const check = canChangeAttendance(appt, status, hasChild(db, id));
   if (!check.ok) throw new AppError(409, check.error);
-  db.prepare('UPDATE appointments SET attendance = ?, attendance_at = ? WHERE id = ?')
-    .run(status, status === ATTENDANCE.PENDENTE ? null : nowIso(), id);
+  if (appt.attendance !== status) {
+    db.prepare(`UPDATE appointments SET attendance = ?, attendance_at = ?, version = version + 1,
+      attendance_changed_by = 'computer' WHERE id = ?`)
+      .run(status, status === ATTENDANCE.PENDENTE ? null : nowIso(), id);
+  }
   return getAppointmentView(db, id);
 }
 

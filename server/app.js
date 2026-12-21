@@ -15,6 +15,9 @@ import * as health from './services/health.js';
 import { dashboard } from './services/dashboard.js';
 import { listNotifications, markNotificationRead, dismissNotification } from './services/notifications.js';
 import * as devices from './services/devices.js';
+import { buildSnapshot } from './services/sync-snapshot.js';
+import { pushOps } from './services/sync-push.js';
+import { requireDevice } from './middleware/require-device.js';
 import * as auth from './services/auth.js';
 import { clearSessionCookie, readSessionCookie, requireAuth, writeSessionCookie } from './middleware/require-auth.js';
 import { securityHeaders } from './middleware/security-headers.js';
@@ -69,6 +72,10 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
   // Anamnese pública do aluno (acesso exclusivo por token temporário de uso único)
   api.get('/public/anamnesis/:token', r((req) => health.getPublicAnamnesis(db, req.params.token, req.ip || req.socket?.remoteAddress || '')));
   api.post('/public/anamnesis/:token', r((req) => health.submitPublicAnamnesis(db, req.params.token, req.body ?? {}, req.ip || req.socket?.remoteAddress || '')));
+
+  // Sincronização do celular (ADR-0002 §3, §4): device token no lugar da sessão de usuário (ADR-0011).
+  api.get('/sync/snapshot', requireDevice(db), r((req) => buildSnapshot(db, req.device)));
+  api.post('/sync/push', requireDevice(db), r((req) => pushOps(db, req.device, req.body ?? {})));
 
   api.use(requireAuth(db));
   // Primeiro acesso: com senha provisória, só a troca de senha passa (AUTH-307). Antes do papel.
