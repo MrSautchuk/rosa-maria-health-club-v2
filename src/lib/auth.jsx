@@ -4,6 +4,7 @@ import { api, setUnauthorizedHandler } from './api.js';
 import { readQueue } from './sync-outbox.js';
 import { applyWipe, logoutWarning, wipePlan } from './local-copy.js';
 import { SESSION_EXPIRED_TEXT } from './session.js';
+import { markUnlockedThisSession } from './app-lock.js';
 
 const AuthContext = createContext(null);
 
@@ -34,6 +35,8 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (username, password) => {
     const data = await api.post('/auth/login', { username, password });
     setState({ user: data.user, loading: false, notice: null });
+    // Entrou com a senha: o celular não pede a trava de novo nesta página (ADR-0015 §5).
+    markUnlockedThisSession();
     // Celular (card #77): entrou de novo, então o aparelho se registra (uma vez) e guarda o token.
     const platform = detectPlatform(globalThis.navigator?.userAgent);
     clearRevokedMarker(globalThis.localStorage);
@@ -56,14 +59,20 @@ export function AuthProvider({ children }) {
     return true;
   }, []);
 
+  /** "Usar a senha" da trava: mostra o login sem chamar o servidor e sem apagar a cópia nem a fila (ADR-0015 §7). */
+  const leaveToPassword = useCallback(() => {
+    setState((s) => ({ user: null, loading: false, notice: s.notice }));
+  }, []);
+
   const value = useMemo(() => ({
     user: state.user,
     loading: state.loading,
     notice: state.notice,
     login,
     logout,
+    leaveToPassword,
     refresh,
-  }), [state.user, state.loading, state.notice, login, logout, refresh]);
+  }), [state.user, state.loading, state.notice, login, logout, leaveToPassword, refresh]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

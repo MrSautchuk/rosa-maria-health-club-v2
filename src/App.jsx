@@ -29,6 +29,7 @@ import { Atendimento } from './features/mobile/Atendimento.jsx';
 import { LoginPage } from './features/auth/LoginPage.jsx';
 import { FirstLoginPage } from './features/auth/FirstLoginPage.jsx';
 import { PublicAnamnesisPage } from './features/public/PublicAnamnesisPage.jsx';
+import { AppLockGate } from './features/lock/AppLockGate.jsx';
 import { EmptyState, Brand, Monogram } from './components/ui.jsx';
 
 /** Central de avisos no celular (mesma tela, largura de celular). */
@@ -131,7 +132,8 @@ function AuthGate() {
   if (!user) return <LoginPage />;
   // Senha provisória: só a troca de senha aparece, antes de qualquer tela do sistema (AUTH-307).
   if (user.must_change_password) return <FirstLoginPage />;
-  return <AuthenticatedApp />;
+  // Trava do celular (ADR-0015): no computador e na casca Android ela não age; tela trancada não mostra dados.
+  return <AppLockGate><AuthenticatedApp /></AppLockGate>;
 }
 
 export default function App() {

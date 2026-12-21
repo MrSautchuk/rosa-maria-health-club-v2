@@ -2,6 +2,7 @@
   "tests_dir": "tests",
   "files": {
     "api-contract.test.js": "5747ed2155dab332492cd0bbcb6c84a40097e2ce80f394f8037a28d4115e0a6e",
+    "app-lock.test.js": "8bac396e90d3ce14cae7ea679099cb975ca9bb34eb13fdab46f7514024c1fb05",
     "auth.test.js": "a55c92638e4b6a7e472e234924bbcf701e85d41e754da9d8ddbef2be8e8fd5e1",
     "conflict-rule.test.js": "56c1e9a450e9d3314a46387e1b676f2f6e1d4c2604a3b3c7bf796a72c0d2abab",
     "conflicts.test.js": "95da9ba2a57b89b6f7f0894c32aba2903648786d8a7cbb5685db434f52d6c982",

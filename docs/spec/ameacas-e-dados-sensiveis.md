@@ -37,7 +37,7 @@ sistema se protege sozinho mesmo sem ela.
 | --- | --- | --- |
 | RNF-SEG-01 | Nenhum dado de aluno é mostrado nem enviado pela rede sem o código de acesso válido (RF-13); a sessão bloqueia conforme RN-11 (computador 15 min; celular ao fechar e após 5 min) | T |
 | RNF-SEG-02 | Espera crescente após 5 erros (RN-04), aplicada no computador e no celular, que não se zera ao recarregar a página | T |
-| RNF-SEG-03 | Dados guardados no celular ficam criptografados e só são abertos com o código de acesso ou a digital. Em iPhone com iOS abaixo do 18, a chave pode ficar protegida pelo bloqueio de tela do próprio celular (Allan, 29/11/2026) | T |
+| RNF-SEG-03 | Dados guardados no celular ficam criptografados e só são abertos com o código de acesso ou a digital. Em iPhone com iOS abaixo do 18, a chave pode ficar protegida pelo bloqueio de tela do próprio celular (Allan, 29/11/2026). **Revisado em 21/12/2026:** a trava do celular no PWA usa digital ou código do aparelho por WebAuthn local, sem verificação no servidor, como trava de conveniência e não como proteção contra malware (ADR-0015); a casca Android mantém a trava nativa (ADR-0009) | T |
 | RNF-SEG-04 | O anexo de backup é criptografado com chave derivada do código de recuperação; sem o código, o arquivo é ilegível | T |
 | RNF-SEG-05 | Os códigos de acesso e de recuperação não ficam gravados em texto puro em lugar nenhum (só resumo criptográfico); a senha do e-mail de backup fica fora do Git, num arquivo legível só pela conta do Windows que roda o sistema | T, I |
 | RNF-SEG-06 | O certificado da rede local só vale para endereços da rede local (já implementado e verificado em 29/11/2026) | T |

@@ -71,6 +71,15 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | T-05.5 | Falhou | A digital não foi reconhecida. Use o código de acesso. |
 | T-05.6 | Endereço por IP | Neste endereço o celular só abre com o código de acesso. |
 | T-05.7 | W05c | O código de acesso mudou · Você trocou o código no computador. Digite o código novo uma vez para continuar usando a digital. · Confirmar |
+| T-05.8 | W05 trava do PWA (ADR-0015), título | Sistema travado |
+| T-05.9 | W05 trava do PWA, apoio ao abrir | Para abrir, use a digital ou o código do celular. |
+| T-05.10 | W05 trava do PWA, apoio por falta de uso (5 min) | Travou sozinho por segurança depois de 5 minutos sem uso. |
+| T-05.11 | W05 trava do PWA, botões | Desbloquear (principal) / Usar a senha (volta ao login; a cópia e a fila ficam como estão) |
+| T-05.12 | W05 trava do PWA, espera | Conferindo… |
+| T-05.13 | W05 trava do PWA, cancelou ou não reconheceu | Não foi reconhecido. Tente de novo ou use a senha. |
+| T-05.14 | W05 trava do PWA, outra falha | Não deu para desbloquear agora. Tente de novo ou use a senha. |
+| T-05.15 | Aviso fixo, celular sem digital nem código de tela (ADR-0015 §8) | Este celular não tem digital nem código de tela. O app abre sem trava. Ative um código de tela nas configurações do aparelho. |
+| T-05.16 | Aviso, Safari do iPhone fora da Tela de Início (ADR-0015 §11) | Instale o app: toque em Compartilhar e depois em Adicionar à Tela de Início. · Agora não |
 
 ## T-07 — Conexão, pendências e avisos
 
