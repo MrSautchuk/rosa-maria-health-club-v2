@@ -8,6 +8,7 @@ import { api } from '../../lib/api.js';
 import { useToast } from '../../components/Toast.jsx';
 import { Async, PageHeader, EmptyState, RescheduleTag, Pips, initialsOf } from '../../components/ui.jsx';
 import { AreaTrendChart } from '../../components/LineChart.jsx';
+import { CONFLICT_TEXT } from '../../../shared/domain/conflict-texts.js';
 import { addDays, formatDateLong, formatDateBR, WEEKDAYS_SHORT, weekdayOf } from '../../../shared/domain/time.js';
 
 function NameStatus({ s }) {
@@ -113,6 +114,15 @@ export function Dashboard() {
                 </>
               )}
             />
+
+            {d.conflicts_open > 0 && (
+              <section className="card conflicts-alert" aria-labelledby="h-conflicts">
+                <div className="card-head">
+                  <h2 id="h-conflicts">{CONFLICT_TEXT.overviewCount(d.conflicts_open)}</h2>
+                  <Link className="btn btn-secondary btn-sm" to="/conflitos">Conferir</Link>
+                </div>
+              </section>
+            )}
 
             <section className="kpi-grid" aria-label="Resumo do dia">
               <article className="kpi-card kpi-card--gold">

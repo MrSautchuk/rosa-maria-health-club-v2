@@ -4,6 +4,7 @@ import { SlotBrowser } from './SlotBrowser.jsx';
 import { AppointmentDetail } from './AppointmentDetail.jsx';
 import { AssessmentMobile } from './AssessmentMobile.jsx';
 import { StatusBanners } from '../shell/DesktopShell.jsx';
+import PendingSyncBadge from '../../components/PendingSyncBadge.jsx';
 
 /**
  * Experiência de consulta durante o atendimento (pensada para o celular PWA).
@@ -20,6 +21,7 @@ export function Atendimento({ framed, assessment = false }) {
         </Link>
       )}
       <StatusBanners compact />
+      <PendingSyncBadge />
       {assessment ? <AssessmentMobile id={id} /> : id ? <AppointmentDetail id={id} /> : <SlotBrowser />}
     </div>
   );

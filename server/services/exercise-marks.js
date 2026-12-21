@@ -61,22 +61,22 @@ function makeMarkSnapshot(blockName, item, position) {
   };
 }
 
-function insertMark(db, appt, { uid, blockId, position, exerciseId }) {
+function insertMark(db, appt, { uid, blockId, position, exerciseId }, origin) {
   const item = findTargetItem(db, appt, blockId, position);
   if (item.exercise_id !== exerciseId) throw new AppError(409, CHANGED_TRAINING_MESSAGE);
   const block = db.prepare('SELECT id, name FROM blocks WHERE id = ?').get(blockId);
   const snapshot = makeMarkSnapshot(block.name, item, position);
   db.prepare(`
     INSERT INTO exercise_marks (uid, appointment_id, student_id, block_id, position, exercise_id, snapshot, done_at, origin)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'computer')`)
-    .run(uid, appt.id, appt.student_id, blockId, position, exerciseId, JSON.stringify(snapshot), nowIso());
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(uid, appt.id, appt.student_id, blockId, position, exerciseId, JSON.stringify(snapshot), nowIso(), origin);
 }
 
 /**
  * Marca um exercício feito. Idempotente: o mesmo uid, ou um exercício que já tem marcação ativa,
  * devolve o atendimento sem criar outra linha (contrato markExercise).
  */
-export function markExercise(db, appointmentId, input = {}) {
+export function markExercise(db, appointmentId, input = {}, origin = 'computer') {
   const data = validateMarkInput(input);
   const appt = getAppointment(db, appointmentId);
   assertNotLocked(appt);
@@ -86,19 +86,19 @@ export function markExercise(db, appointmentId, input = {}) {
     SELECT 1 FROM exercise_marks
     WHERE appointment_id = ? AND block_id = ? AND position = ? AND undone_at IS NULL`)
     .get(appointmentId, data.blockId, data.position);
-  if (!alreadyActive) insertMark(db, appt, data);
+  if (!alreadyActive) insertMark(db, appt, data, origin);
   return getAppointmentView(db, appointmentId);
 }
 
 /** Desmarca: grava undone_at e mantém a linha (RN-E6). Desmarcar de novo não faz nada (idempotente). */
-export function undoExerciseMark(db, uid) {
+export function undoExerciseMark(db, uid, origin = 'computer') {
   assertValidUid(uid);
   const mark = db.prepare('SELECT * FROM exercise_marks WHERE uid = ?').get(uid);
   if (!mark) throw notFound('Marcação');
   if (!mark.undone_at) {
     assertNotLocked(getAppointment(db, mark.appointment_id));
-    db.prepare("UPDATE exercise_marks SET undone_at = ?, undone_origin = 'computer' WHERE id = ?")
-      .run(nowIso(), mark.id);
+    db.prepare('UPDATE exercise_marks SET undone_at = ?, undone_origin = ? WHERE id = ?')
+      .run(nowIso(), origin, mark.id);
   }
   return getAppointmentView(db, mark.appointment_id);
 }
