@@ -59,52 +59,58 @@ Como Rosa, quero saber quando a mesma informação foi mudada em dois lugares, p
 - **CA-12.3** Enquanto houver conflito sem conferência, a Visão geral mostra um aviso com a quantidade.
   (D)
 
-### RF-13 — Código de acesso (Must)
+### RF-13 — ~~Código de acesso~~ Login por usuário e senha (Must)
+
+> *Revisado em 20/12/2026: ADR-0012 (opção A, aceito) troca o código de acesso por usuário e senha com papéis (personal, nutritionist, superuser). Os CA-13.1, 13.5, 13.6 e 13.8 abaixo ficam riscados; a redação nova é a aprovar pelo Allan.*
 
 Como Rosa, quero que só eu abra o sistema, para proteger os dados dos alunos.
 
-- **CA-13.1** Na primeira configuração, o sistema **gera** o código de acesso no formato `RM-` + 6
+- ~~**CA-13.1** Na primeira configuração, o sistema **gera** o código de acesso no formato `RM-` + 6
   números aleatórios (ex.: `RM-482915`) e o código de recuperação longo (ex.:
   `RM-7KQ2-X9MB-4TJP-8WHN`), e mostra os dois uma única vez, cada um com botão **Copiar**, com a
-  orientação de entregá-los ao Allan (Allan, 29/11/2026). (T, D)
+  orientação de entregá-los ao Allan (Allan, 29/11/2026). (T, D)~~ *Superado (ADR-0012): senha provisória gerada pelo sistema, mostrada uma vez e trocada no primeiro acesso (AUTH-307). A aprovar.*
 - **CA-13.2** O sistema bloqueia conforme RN-11: no computador após 15 min sem uso; no celular sempre
   que o app é fechado, vai para segundo plano ou a tela do aparelho é bloqueada, e após 5 min sem uso.
   O aviso "Continuar usando" aparece só antes do bloqueio por falta de uso (60 s antes no computador,
   30 s no celular). (T)
 - **CA-13.3** A conferência funciona no celular sem o computador (offline). (T)
 - **CA-13.4** Depois de 5 erros seguidos, cada nova tentativa exige uma espera crescente (RN-04). (T)
-- **CA-13.5** No computador, com o código de recuperação, a Rosa gera um novo código de acesso; o
-  antigo deixa de valer, inclusive no celular na próxima sincronização. (T, D)
+- ~~**CA-13.5** No computador, com o código de recuperação, a Rosa gera um novo código de acesso; o
+  antigo deixa de valer, inclusive no celular na próxima sincronização. (T, D)~~ *Superado: a troca de senha é feita pelo painel do superuser (ADR-0012). A aprovar.*
 - **CA-13.7** No celular, depois de configurado, a Rosa desbloqueia com a **digital/biometria do
-  aparelho**; o código de acesso continua valendo como alternativa (aparelho sem biometria, digital
+  aparelho**; ~~o código de acesso continua valendo como alternativa~~ *a alternativa à digital passa a ser a senha (ADR-0012; a aprovar)* (aparelho sem biometria, digital
   falhando). Funciona sem o computador. (T, D)
-- **CA-13.8** Quando a Rosa troca o código no computador, o celular passa a pedir o novo na próxima
-  sincronização; até lá, o antigo continua abrindo o celular (Allan, 29/11/2026). (T)
-- **CA-13.6** A Rosa pode gerar um novo código de acesso nas Configurações informando o atual. (T)
+- ~~**CA-13.8** Quando a Rosa troca o código no computador, o celular passa a pedir o novo na próxima
+  sincronização; até lá, o antigo continua abrindo o celular (Allan, 29/11/2026). (T)~~ *Superado (ADR-0012): não há código a trocar; a redação de sessão no celular é a aprovar.*
+- ~~**CA-13.6** A Rosa pode gerar um novo código de acesso nas Configurações informando o atual. (T)~~ *Superado (ADR-0012): troca de senha própria, a aprovar.*
 
-### RF-14 — Backup automático por e-mail (Must)
+### RF-14 — Backup automático ~~por e-mail~~ em outra hospedagem (Must)
+
+> *Revisado em 20/12/2026: ADR-0014 (proposto, direção do Allan) troca o e-mail por cópia criptografada em outra hospedagem. Os CA-14.1, 14.2 e 14.6 falam de e-mail e código de recuperação: superados, redação a aprovar.*
 
 Como Rosa, quero uma cópia dos dados fora do computador todo dia, para não perder nada se o computador
 quebrar ou sumir.
 
-- **CA-14.1** Nas Configurações, a Rosa informa o e-mail de backup e o horário (sugestão 05:00) e pode
-  enviar um backup de teste. (D)
-- **CA-14.2** No horário escolhido, o sistema envia em segundo plano, em anexo, uma cópia dos dados
-  **sem fotos**, criptografada com o código de recuperação (RNF-SEG-04). (T)
+- ~~**CA-14.1** Nas Configurações, a Rosa informa o e-mail de backup e o horário (sugestão 05:00) e pode
+  enviar um backup de teste. (D)~~ *Redação a aprovar: destino e horário (sugestão 05:00) são as escolhas em aberto do ADR-0014.*
+- ~~**CA-14.2** No horário escolhido, o sistema envia em segundo plano, em anexo, uma cópia dos dados
+  **sem fotos**, criptografada com o código de recuperação (RNF-SEG-04). (T)~~ *Redação a aprovar: cópia com chave pública, enviada à outra hospedagem (ADR-0014). Atenção: o ADR-0014 copia também `uploads/` (fotos), o que contradiz "sem fotos"; decisão do Allan.*
 - **CA-14.3** Se o computador estava desligado no horário, o backup é feito ao ligar. (T)
 - **CA-14.4** Desde a primeira falha, aparece no computador o alerta "Alerta, estamos enfrentando
   problemas ao realizar o backup | Cód. de erro <código>", com código da lista de RN-06. (T, D)
 - **CA-14.5** As Configurações mostram data e hora do último backup que deu certo. (D)
-- **CA-14.6** Com o arquivo do e-mail e o código de recuperação, o sistema restaura os dados num
-  computador novo (fotos ficam em branco). (T, D)
+- ~~**CA-14.6** Com o arquivo do e-mail e o código de recuperação, o sistema restaura os dados num
+  computador novo (fotos ficam em branco). (T, D)~~ *Redação a aprovar: restauração com a chave privada (ADR-0014); teste de restauração no aceite.*
 
-### RF-15 — Atualização segura por pendrive (Must)
+### RF-15 — Atualização segura ~~por pendrive~~ (Must)
 
-Como Allan, quero atualizar o sistema no estúdio com um pendrive sem risco, para manter o suporte
+> *Revisado em 20/12/2026: ADR-0006 (pendrive) descartado. Caminho de atualização na nuvem a definir pelo Allan. CA-15.2 (certificado) superado; os demais CA seguem como requisito.*
+
+Como Allan, quero atualizar o sistema no estúdio com ~~um pendrive~~ o caminho a definir sem risco, para manter o suporte
 presencial.
 
 - **CA-15.1** A atualização faz uma cópia dos dados antes de mexer em qualquer arquivo. (T)
-- **CA-15.2** Dados, fotos, certificado e configurações são preservados. (T)
+- **CA-15.2** Dados, fotos, ~~certificado~~ e configurações são preservados. (T)
 - **CA-15.3** Se qualquer passo falhar, o sistema volta sozinho à versão anterior e continua abrindo
   com os dados de antes. (T)
 - **CA-15.4** Ao final, mostra a versão instalada e se deu certo, em português simples. (D)
@@ -115,9 +121,9 @@ presencial.
 Como Rosa, quero entender o que está errado quando algo do ambiente falha, para saber se ligo para o
 Allan.
 
-- **CA-16.1** Se o computador mudou de endereço na rede, o celular volta a achá-lo sozinho, sem
-  reconfiguração manual. (T, D)
-- **CA-16.4** Se o celular não achar o computador por 2 minutos estando na mesma rede, mostra o passo
+- ~~**CA-16.1** Se o computador mudou de endereço na rede, o celular volta a achá-lo sozinho, sem
+  reconfiguração manual. (T, D)~~ *Superado (20/12/2026, nuvem): não há computador na rede; o endereço do sistema é fixo na internet (HTTPS). Redação a aprovar: se o sistema ficar fora do ar, o celular mostra NET- (CA-16.4).*
+- **CA-16.4** Se o celular ~~não achar o computador por 2 minutos estando na mesma rede~~ não alcançar o sistema por 2 minutos (sem internet ou servidor fora do ar), mostra o passo *(a aprovar)*
   exato para reconectar, com código `NET-`. (T)
 - **CA-16.2** Se o espaço em disco do computador estiver abaixo de 1 GB, aparece aviso nas
   Configurações e na Visão geral. (T)
