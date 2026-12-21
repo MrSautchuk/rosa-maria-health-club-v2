@@ -5,6 +5,8 @@
 > código de recuperação (T-12.19 a T-12.22), nome do celular automático e renomeável (T-12.23 a
 > T-12.26) e avisos de 3 dias sem envio (T-07.11, T-07.12).
 
+> **Revisado em 20/12/2026 pelo ADR-0009** (celular): T-03.1b, T-03.1c, T-04.4, T-05 (inteiro) e T-16.2. Os textos marcados como proposta são para o ui-ux-specialist validar; o aviso de celular sem bloqueio de tela vem do ADR.
+
 Português simples, termos do `docs/spec/glossario.md` (aluno, treino, atendimento, presença, falta,
 remarcação, computador, código de acesso, código de recuperação, backup, código de erro). Sem
 "sincronizar", "servidor", "token", "offline", "erro 500". Única exceção: T-07.11 usa "não sincroniza"
@@ -48,8 +50,8 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | ID | Onde | Texto |
 | --- | --- | --- |
 | T-03.1 | Título / apoio (computador) | Sistema travado · Travou sozinho por segurança depois de 15 minutos sem uso. |
-| T-03.1b | Apoio (celular) | Para abrir, use a digital ou o código de acesso. |
-| T-03.1c | Celular travado ao voltar (app em segundo plano ou tela do aparelho bloqueada, CA-13.2) | Sem texto extra: abre direto W05 ("Toque no leitor de digital") ou W04. Por falta de uso (5 min): apoio "Travou sozinho por segurança depois de 5 minutos sem uso." |
+| T-03.1b | Apoio (celular) | Revisado em 20/12/2026 (ADR-0009): sem uso no celular. ~~Para abrir, use a digital ou o código de acesso.~~ |
+| T-03.1c | Celular travado ao abrir do zero ou voltar depois de mais de 5 min fora (ADR-0009) | Revisado em 20/12/2026: sem texto extra; abre direto o prompt do Android (T-05.1). Não existe mais trava por falta de uso no celular. ~~Sem texto extra: abre direto W05 ("Toque no leitor de digital") ou W04. Por falta de uso (5 min): apoio "Travou sozinho por segurança depois de 5 minutos sem uso."~~ |
 | T-03.2 | Campo | Código de acesso · dica: Os 6 números depois de RM- · botão do campo: Mostrar / Esconder |
 | T-03.3 | Botão | Abrir · carregando: Conferindo… |
 | T-03.4 | Erro (1º a 4º) | O código não confere. Confira os números e tente de novo. |
@@ -58,19 +60,21 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | T-03.6 | Espera (RN-04) | Muitas tentativas erradas. Tente de novo em {m:ss}. · ao zerar (leitor): Pode tentar de novo. |
 | T-03.7 | Falha inesperada | Não deu para conferir o código agora. Feche e abra o sistema de novo. Se continuar, avise o Allan. · Cód. de erro AUTH-901 |
 | T-03.8 | Link | Esqueci o código |
-| T-04.4 | Esqueci (celular) | Para criar um código novo, use o computador com o código de recuperação, que fica com o Allan. Até lá, se tiver a digital cadastrada, ela continua abrindo o celular. |
+| T-04.4 | Esqueci (celular) | Revisado em 20/12/2026 (ADR-0009): o celular não destrava mais com código de acesso. ~~Para criar um código novo, use o computador com o código de recuperação, que fica com o Allan. Até lá, se tiver a digital cadastrada, ela continua abrindo o celular.~~ |
 
-## T-05 — Digital no celular
+## T-05 — Digital no celular (revisado em 20/12/2026 pelo ADR-0009: prompt do Android, sem WebAuthn)
 
 | ID | Onde | Texto |
 | --- | --- | --- |
-| T-05.1 | W05 | Toque no leitor de digital · O leitor do celular já abriu. |
-| T-05.2 | Botões | Usar a digital / Usar o código |
-| T-05.3 | W05b | Quer abrir com a digital? · É mais rápido que digitar o código. O código continua valendo. · Usar a digital / Agora não |
-| T-05.4 | W05b sucesso | Pronto. Na próxima vez, é só tocar no leitor. |
-| T-05.5 | Falhou | A digital não foi reconhecida. Use o código de acesso. |
-| T-05.6 | Endereço por IP | Neste endereço o celular só abre com o código de acesso. |
-| T-05.7 | W05c | O código de acesso mudou · Você trocou o código no computador. Digite o código novo uma vez para continuar usando a digital. · Confirmar |
+| T-05.1 | W05 | Revisado em 20/12/2026: texto do próprio Android (prompt do sistema), não é nosso. ~~Toque no leitor de digital · O leitor do celular já abriu.~~ |
+| T-05.2 | Botões | Revisado em 20/12/2026: sem botões de digital no app. ~~Usar a digital / Usar o código~~ Se o prompt for cancelado: Tentar de novo (proposta, a validar) |
+| T-05.3 | W05b | Removido em 20/12/2026 (ADR-0009): o app não cadastra digital. ~~Quer abrir com a digital? · É mais rápido que digitar o código. O código continua valendo. · Usar a digital / Agora não~~ |
+| T-05.4 | W05b sucesso | Removido (ADR-0009). ~~Pronto. Na próxima vez, é só tocar no leitor.~~ |
+| T-05.5 | Falhou | Revisado em 20/12/2026: o Android mostra a falha. ~~A digital não foi reconhecida. Use o código de acesso.~~ Depois de 5 tentativas erradas, o Android bloqueia a digital e pede o PIN ou o padrão. |
+| T-05.6 | Endereço por IP | Removido (ADR-0009): era limite do WebAuthn. ~~Neste endereço o celular só abre com o código de acesso.~~ |
+| T-05.7 | W05c | Pendente (ADR-0009 não trata do código no celular; ver dúvidas). ~~O código de acesso mudou · Você trocou o código no computador. Digite o código novo uma vez para continuar usando a digital. · Confirmar~~ |
+| T-05.8 | Celular sem bloqueio de tela (ADR-0009, texto fixo) | Este celular não tem bloqueio de tela. Configure um para proteger os dados da Rosa. |
+| T-05.9 | Prompt cancelado (proposta, a validar) | Tentar de novo |
 
 ## T-07 — Conexão, pendências e avisos
 
@@ -180,7 +184,7 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | --- | --- | --- |
 | T-15.1 | Celular não acha (2 min) | Não estou achando o computador · 1. Confira se o computador está ligado e com o Rosa Maria aberto. 2. Confira se o celular está no Wi-Fi do estúdio. · Procurar de novo · Cód. de erro NET-102 · Você pode continuar marcando normalmente. |
 | T-16.1 | Aviso de bloqueio, computador (só por falta de uso: 60 s antes dos 15 min) | Vai travar por segurança · O sistema trava em {m:ss} por falta de uso. O que você digitou fica guardado. · Continuar usando |
-| T-16.2 | Aviso de bloqueio, celular (só por falta de uso: 30 s antes dos 5 min) | Vai travar por segurança · O app trava em {m:ss} por falta de uso. O que você marcou fica guardado. · Continuar usando · (app em segundo plano ou tela do aparelho bloqueada: trava na hora, sem aviso) |
+| T-16.2 | Aviso de bloqueio, celular | Removido em 20/12/2026 (ADR-0009): o celular não tem aviso de falta de uso. Trava ao abrir do zero ou voltar depois de mais de 5 min fora, pelo prompt do Android (T-05.1). ~~Vai travar por segurança · O app trava em {m:ss} por falta de uso. O que você marcou fica guardado. · Continuar usando · (app em segundo plano ou tela do aparelho bloqueada: trava na hora, sem aviso)~~ |
 | T-17.1 | Atualização ok | Atualização concluída · Versão {v} instalada. Seus dados foram preservados. · Abrir o sistema |
 | T-17.2 | Atualização falhou | A atualização não deu certo · Voltamos para a versão {v anterior}. Seus dados estão como antes. Avise o Allan. · Cód. de erro UPD-201 |
 | T-17.3 | Celular atualizado | App atualizado para a versão {v}. |

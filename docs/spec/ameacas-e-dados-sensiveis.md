@@ -35,9 +35,9 @@ sistema se protege sozinho mesmo sem ela.
 
 | ID | Requisito | Verificação |
 | --- | --- | --- |
-| RNF-SEG-01 | Nenhum dado de aluno é mostrado nem enviado pela rede sem o código de acesso válido (RF-13); a sessão bloqueia conforme RN-11 (computador 15 min; celular ao fechar e após 5 min) | T |
+| RNF-SEG-01 | Nenhum dado de aluno é mostrado nem enviado pela rede sem o código de acesso válido (RF-13); a sessão bloqueia conforme RN-11 (computador 15 min; celular ao abrir do zero e após mais de 5 min fora, revisado em 20/12/2026 pelo ADR-0009; antes: ao fechar e após 5 min) | T |
 | RNF-SEG-02 | Espera crescente após 5 erros (RN-04), aplicada no computador e no celular, que não se zera ao recarregar a página | T |
-| RNF-SEG-03 | Dados guardados no celular ficam criptografados e só são abertos com o código de acesso ou a digital. Em iPhone com iOS abaixo do 18, a chave pode ficar protegida pelo bloqueio de tela do próprio celular (Allan, 29/11/2026) | T |
+| RNF-SEG-03 | Dados guardados no celular ficam criptografados e só são abertos com o código de acesso ou a digital. Revisado em 20/12/2026 pelo ADR-0009: o celular abre pela digital ou PIN/padrão do aparelho; a criptografia do app segue o ADR-0002 (que não cifra o app), e este requisito ainda precisa de decisão do Allan (ver dúvidas). Em iPhone com iOS abaixo do 18, a chave pode ficar protegida pelo bloqueio de tela do próprio celular (Allan, 29/11/2026) | T |
 | RNF-SEG-04 | O anexo de backup é criptografado com chave derivada do código de recuperação; sem o código, o arquivo é ilegível | T |
 | RNF-SEG-05 | Os códigos de acesso e de recuperação não ficam gravados em texto puro em lugar nenhum (só resumo criptográfico); a senha do e-mail de backup fica fora do Git, num arquivo legível só pela conta do Windows que roda o sistema | T, I |
 | RNF-SEG-06 | O certificado da rede local só vale para endereços da rede local (já implementado e verificado em 29/11/2026) | T |

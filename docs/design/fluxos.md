@@ -4,6 +4,8 @@ Etapa 3 · base: `DESIGN.md` (identidade existente, preto e dourado), `docs/spec
 RN-01 a RN-12) e `docs/arquitetura/openapi.yaml`. Cada passo aponta o requisito de origem.
 Telas: `wireframes/telas-rodada-2.md` (W01…W17). Textos: `textos-da-interface.md` (T-xx).
 
+> **Revisado em 20/12/2026 pelo ADR-0009:** F3 foi reescrito para o app Android (prompt do sistema). A versão anterior fica no fim da seção F3, marcada como histórico.
+
 Princípios aplicados já no fluxo:
 
 - **Hick:** uma decisão por tela; no máximo 2 botões com peso (principal + secundário).
@@ -52,7 +54,29 @@ flowchart TD
   e o campo fica desabilitado com o motivo ao lado (S5).
 - Depois de abrir, nada se perde: o rascunho do formulário que estava aberto volta preenchido.
 
-## F3 — Desbloqueio no celular (digital ou código) · CA-13.2, CA-13.3, CA-13.7, CA-13.8, RN-11
+## F3 — Desbloqueio no celular (app Android) · ADR-0009, CA-13.2, CA-13.7, RN-11 (revisado em 20/12/2026)
+
+```mermaid
+flowchart TD
+  A[Abrir o app do zero<br/>ou voltar depois de mais de 5 min fora] --> B{Celular tem bloqueio de tela?}
+  V[Voltar antes de 5 min fora] --> OK
+  B -->|não| N[Abre sem trava<br/>aviso fixo de celular sem bloqueio]
+  N --> OK
+  B -->|sim| C[Prompt do Android<br/>digital ou rosto, com PIN ou padrão junto]
+  C -->|reconheceu| S{Sessão do servidor ainda vale?}
+  C -->|falhou ou cancelou| D[PIN ou padrão do celular]
+  D -->|certo| S
+  S -->|sim| OK[Atendimento com o horário atual]
+  S -->|venceu| L[Tela de login ADR-0012<br/>ainda sem desenho]
+```
+
+- Android 11 ou mais: digital ou rosto, com PIN ou padrão junto. Android 9 e 10: digital com o botão "Usar o bloqueio do celular". Android 7 e 8: só PIN ou padrão. A tela é a do Android, não nossa.
+- Sem trava imediata: ir para segundo plano ou bloquear a tela não trava sozinho; só conta o tempo fora do app (mais de 5 min).
+- Sem "Usar o código" nem "Esqueci o código" no celular: o desbloqueio é o do aparelho.
+- **RNF-07:** a tela travada é leve e não carrega dados; os dados do dia só são abertos depois do desbloqueio (`pacote-front.md` §6).
+
+## F3 anterior (substituído pelo ADR-0009 em 20/12/2026; não usar)
+
 
 ```mermaid
 flowchart TD

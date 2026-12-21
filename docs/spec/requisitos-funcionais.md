@@ -67,17 +67,14 @@ Como Rosa, quero que só eu abra o sistema, para proteger os dados dos alunos.
   números aleatórios (ex.: `RM-482915`) e o código de recuperação longo (ex.:
   `RM-7KQ2-X9MB-4TJP-8WHN`), e mostra os dois uma única vez, cada um com botão **Copiar**, com a
   orientação de entregá-los ao Allan (Allan, 29/11/2026). (T, D)
-- **CA-13.2** O sistema bloqueia conforme RN-11: no computador após 15 min sem uso; no celular sempre
-  que o app é fechado, vai para segundo plano ou a tela do aparelho é bloqueada, e após 5 min sem uso.
-  O aviso "Continuar usando" aparece só antes do bloqueio por falta de uso (60 s antes no computador,
-  30 s no celular). (T)
+- **CA-13.2** Revisado em 20/12/2026 pelo ADR-0009. O sistema bloqueia conforme RN-11: no computador, após 15 min sem uso, com aviso "Continuar usando" 60 s antes. No celular (app Android), trava ao abrir o app do zero e ao voltar depois de mais de 5 min fora do app; voltar antes disso não pede nada. Não há trava imediata ao ir para segundo plano nem aviso antes de travar no celular. (T)
+  ~~Texto anterior: O sistema bloqueia conforme RN-11: no computador após 15 min sem uso; no celular sempre que o app é fechado, vai para segundo plano ou a tela do aparelho é bloqueada, e após 5 min sem uso. O aviso "Continuar usando" aparece só antes do bloqueio por falta de uso (60 s antes no computador, 30 s no celular). (T)~~
 - **CA-13.3** A conferência funciona no celular sem o computador (offline). (T)
 - **CA-13.4** Depois de 5 erros seguidos, cada nova tentativa exige uma espera crescente (RN-04). (T)
 - **CA-13.5** No computador, com o código de recuperação, a Rosa gera um novo código de acesso; o
   antigo deixa de valer, inclusive no celular na próxima sincronização. (T, D)
-- **CA-13.7** No celular, depois de configurado, a Rosa desbloqueia com a **digital/biometria do
-  aparelho**; o código de acesso continua valendo como alternativa (aparelho sem biometria, digital
-  falhando). Funciona sem o computador. (T, D)
+- **CA-13.7** Revisado em 20/12/2026 pelo ADR-0009. No celular (app Android), a Rosa desbloqueia com a digital ou o rosto do aparelho, pela tela do próprio Android; se não der, usa o PIN ou o padrão do celular. Conforme a versão do Android: 11 ou mais, biometria forte ou credencial do aparelho; 9 e 10, biometria com o botão "Usar o bloqueio do celular"; 7 e 8, só PIN ou padrão. Celular sem bloqueio de tela abre sem trava e mostra o aviso fixo "Este celular não tem bloqueio de tela. Configure um para proteger os dados da Rosa." Funciona sem o computador e sem internet; nada vai para o servidor. (T, D)
+  ~~Texto anterior: No celular, depois de configurado, a Rosa desbloqueia com a **digital/biometria do aparelho**; o código de acesso continua valendo como alternativa (aparelho sem biometria, digital falhando). Funciona sem o computador. (T, D)~~
 - **CA-13.8** Quando a Rosa troca o código no computador, o celular passa a pedir o novo na próxima
   sincronização; até lá, o antigo continua abrindo o celular (Allan, 29/11/2026). (T)
 - **CA-13.6** A Rosa pode gerar um novo código de acesso nas Configurações informando o atual. (T)

@@ -5,6 +5,8 @@ Aprovação 3 dada pelo Allan em 29/11/2026, com ajustes (`apresentacao.md`, "De
 já aplicados neste pacote e nos artefatos abaixo.
 Para: `frontend-specialist` (implementa) e QA (etapa 4, confere).
 
+> **Revisado em 20/12/2026 pelo ADR-0009:** no celular (app Android), o desbloqueio é o prompt do próprio Android (digital ou PIN/padrão), sem WebAuthn e sem trava imediata. Os trechos afetados estão marcados como revisados; o texto anterior fica riscado ou em seção de histórico.
+
 ## 0. Como usar este pacote
 
 | O quê | Onde | Regra |
@@ -74,9 +76,9 @@ desabilitado (`aria-disabled` + motivo visível, nunca `disabled` em botão), er
 | `AccessCodeField` | W03, W04, W05c, Acesso | prefixo fixo `RM-` + 1 campo de 6 números + "Mostrar/Esconder" · variante escura (celular) · erro · desabilitado na espera | Um campo só (não 6 caixinhas); `type=password`, `inputmode=numeric`, `autocomplete=current-password`, `username` oculto; colar liberado; erro com `aria-invalid` + `aria-describedby` |
 | `RecoveryCodeField` | W06, W12b, W14 | Aceita colar, põe maiúsculas e traços sozinho, recusa I/O/0/1 com T-12.18 | `autocomplete=off`, `autocapitalize=characters`, `spellcheck=false` |
 | `WaitCountdown` | W03b, W06, W12b | `m:ss` visual a cada segundo + hora fixa opcional ("às 08:42") | Leitor ouve só início e fim (T-03.6); a região do número tem `aria-live=off` |
-| `IdleWarningDialog` | W16 | computador 60 s (T-16.1) · celular 30 s (T-16.2) | `dialog` modal; foco no "Continuar usando"; Esc **não** fecha; contagem não anunciada a cada segundo |
+| `IdleWarningDialog` | W16 | computador 60 s (T-16.1) · ~~celular 30 s (T-16.2)~~ celular: removido em 20/12/2026 (ADR-0009) | `dialog` modal; foco no "Continuar usando"; Esc **não** fecha; contagem não anunciada a cada segundo |
 | `LockScreen` | W03, W04, W05 | computador (cartão central) · celular (cabeçalho preto) · motivo "falta de uso" opcional (T-03.1c) | Sobreposição que **não desmonta** a rota de baixo (rascunho preservado); `inert` no conteúdo de baixo |
-| `BiometricPrompt` | W05, W05b | leitor aberto · falhou (T-05.5) · indisponível por IP (T-05.6) | Botão "Usar o código" sempre visível |
+| ~~`BiometricPrompt`~~ | ~~W05, W05b~~ W05 | Revisado em 20/12/2026 pelo ADR-0009: não é componente da página. O prompt é a tela nativa do Android (BiometricPrompt ou KeyguardManager); a página mostra só a `LockScreen` do celular | Foco no botão "Tentar de novo" se o prompt for cancelado (proposta, a validar) |
 | `ConnectionIndicator` | W07 (todas as telas do celular) | conectado (`MonitorCheck`) · sem computador (`MonitorOff`, `gold-on-dark` sobre `graphite`) | `button` com `aria-expanded`/`aria-controls` abrindo a folha T-07.4; 44 px |
 | `PendingLine` | W07, W08 | "aguardando envio" com `Clock`, `text-muted` sobre `surface-sunken` | Texto visível (não só ícone) |
 | `BellBadge` | W07, barra lateral | número em `gold` sobre `ink` | Nome "Avisos, {n} não lidos" (T-07.8) |
@@ -125,15 +127,24 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 - Estados: erro 1º–4º T-03.4; 5º T-03.4b; incompleto T-03.5 (não conta como erro); espera T-03.6; falha inesperada T-03.7 `AUTH-901`; sucesso = some a sobreposição, mesma tela e rascunho.
 - Textos: T-03.1 a T-03.8.
 
-### W04 — Código de acesso no celular · CA-13.3 · **ajuste da aprovação 3**
+### W04 — ~~Código de acesso no celular~~ · CA-13.3 · **ajuste da aprovação 3** · substituída no celular pelo ADR-0009 (20/12/2026): o desbloqueio é o prompt do Android (W05). Seção mantida como histórico
 - Sobreposição `LockScreen` (variante escura). Card **#27** (conferência local, offline) + **#28** (dados cifrados).
 - Contrato: nenhum na conferência (local, ADR-0004); `POST /auth/verify` só no W05c.
 - Componentes: `AccessCodeField` escuro, "Abrir" grudado acima do teclado, "Usar a digital", "Esqueci o código" → `Sheet` T-04.4.
-- **Quando trava** (CA-13.2): app em segundo plano, tela do aparelho bloqueada ou app fechado → **na hora, sem aviso**; 5 min sem toque → W16 aos 4:30. Detalhe técnico no §6.
+- ~~**Quando trava** (CA-13.2): app em segundo plano, tela do aparelho bloqueada ou app fechado → **na hora, sem aviso**; 5 min sem toque → W16 aos 4:30.~~ Revisado em 20/12/2026 pelo ADR-0009: ao abrir do zero ou voltar depois de mais de 5 min fora, o prompt do Android (W05). Detalhe técnico no §6.
 - Estados: iguais ao W03 (contagem de erros guardada no celular); falta de uso → apoio T-03.1c.
 - Textos: T-03.1b, T-03.1c, T-03.2 a T-03.6, T-04.4.
 
-### W05 / W05b / W05c — Digital no celular · CA-13.7, CA-13.8
+### W05 / W05b / W05c — Desbloqueio pelo Android no celular · CA-13.7, CA-13.8 (revisado em 20/12/2026 pelo ADR-0009)
+- Sem WebAuthn. O desbloqueio é o prompt do próprio Android, aberto pela casca nativa (`MainActivity.java`), fora da página. Não há tela nossa para a digital.
+- **W05** (prompt do sistema): card **#32**. Android 11 ou mais: digital ou rosto, com PIN ou padrão junto. Android 9 e 10: digital com o botão "Usar o bloqueio do celular". Android 7 e 8: só PIN ou padrão. Enquanto o prompt está aberto, a página mostra só a `LockScreen` do celular, sem dados.
+- **W05b** (cadastro da digital, "Quer abrir com a digital?"): **removida**. O app não cadastra digital; isso é do Android.
+- **W05c** (código mudou no computador): **pendente**. Depende do código de acesso no celular, que o ADR-0009 não trata (ver dúvidas).
+- Contrato: nenhum endpoint novo para a digital. Sessão vencida: tela de login (ADR-0012), ainda sem desenho.
+- Textos: T-05.1 a T-05.9 (`textos-da-interface.md`).
+
+#### Versão anterior (substituída pelo ADR-0009; não usar)
+
 - Card **#32** (W05, W05b); W05c **#27** + **#32**.
 - Contrato: WebAuthn local; W05c `POST /auth/verify` (com device token).
 - Comportamento: o leitor abre sozinho ao mostrar a tela, inclusive ao voltar do segundo plano. Se o navegador exigir um toque para abrir o leitor, o botão "Usar a digital" faz isso (o texto T-05.1 continua valendo). Falhou 3× → W04 com T-05.5. Endereço por IP → só W04 com T-05.6. W05b aparece uma vez, depois do primeiro desbloqueio por código, se o aparelho tiver digital.
@@ -225,8 +236,8 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 
 ### W16 — Aviso antes de travar por falta de uso · RN-11, CA-13.2, WCAG 2.2.1 · **ajuste da aprovação 3**
 - Card **#27**. Componente `IdleWarningDialog`.
-- **Só** antes do bloqueio por falta de uso: computador aos 14 min (T-16.1), celular aos 4:30 (T-16.2). Nunca ao ir para segundo plano ou bloquear a tela (trava na hora).
-- Qualquer toque/tecla ou "Continuar usando" zera. Sem resposta: computador chama `POST /auth/lock`; celular apaga a chave da memória (§6).
+- **Só** antes do bloqueio por falta de uso no computador: aos 14 min (T-16.1). ~~Celular aos 4:30 (T-16.2). Nunca ao ir para segundo plano ou bloquear a tela (trava na hora).~~ Celular: revisado em 20/12/2026 pelo ADR-0009, sem aviso (não há falta de uso no celular).
+- Qualquer toque/tecla ou "Continuar usando" zera. Sem resposta: computador chama `POST /auth/lock`; ~~celular apaga a chave da memória (§6).~~ Celular: não se aplica (ADR-0009).
 
 ### W17 — Atualização (computador) e versão nova no celular · CA-15.4, CA-15.5
 - Card **#36**.
@@ -248,7 +259,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 | **#29** Conflitos | W10, aviso na Visão geral (T-10.7) |
 | **#30** Exercício por exercício | W08 |
 | **#31** Avaliação pelo celular | W09 |
-| **#32** Digital no celular | W05, W05b, W05c; endereço/certificado em W13 |
+| **#32** Digital no celular | W05 (prompt do Android, revisado em 20/12/2026, ADR-0009); ~~W05b~~ removida; W05c pendente; endereço/certificado em W13 |
 | **#33** Central de notificações | W07b, W07c, `BellBadge`, **avisos de 3 dias** (computador e celular) |
 | **#34** Falta → remarcar? | W11, toast da falta no celular (W08) |
 | **#35** Backup por e-mail | W12, **W12b**, W14, `AlertBand`, caminho "Restaurar" do W01 |
@@ -263,7 +274,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 | O quê | Como fica |
 | --- | --- |
 | Sem o computador **não é erro** | Nada de tela vermelha: a marcação aparece na hora + "aguardando envio" (W07), número no sino |
-| O que funciona sem o computador (RN-02) | Ver agenda e treinos, marcar e desfazer presença, falta e exercício, lançar avaliação nova, destravar com digital ou código |
+| O que funciona sem o computador (RN-02) | Ver agenda e treinos, marcar e desfazer presença, falta e exercício, lançar avaliação nova, destravar com ~~digital ou código~~ digital ou PIN/padrão do celular (ADR-0009) |
 | O que não funciona | Cadastro, remarcação, programação, ver avaliações/evolução → T-00.3, sem botão quebrado: o botão não aparece ou leva à mensagem |
 | Guardar | Toda marcação vai para a `outbox` cifrada **antes** de atualizar a tela (RNF-04, RNF-05); sem prazo de validade (RN-03) |
 | Enviar | Sozinho quando o computador aparece; lote de até 100 ops; toast T-07.7; "aguardando envio" some item a item |
@@ -277,6 +288,17 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 ---
 
 ## 6. Travar no celular e desempenho (RNF-07: 3 s do ícone ao atendimento)
+
+**Travar (CA-13.2, revisado em 20/12/2026 pelo ADR-0009):**
+
+- **Celular (app Android):** a casca nativa trava **ao abrir o app do zero** e **ao voltar depois de mais de 5 min fora do app**. O tempo é medido com `SystemClock.elapsedRealtime`. Voltar antes de 5 min não pede nada.
+- Não há trava imediata ao ir para segundo plano nem ao bloquear a tela, e não há contagem de falta de uso no celular. Nada vai para o servidor.
+- Ao travar, a casca esconde a `WebView` e pede a digital ou o PIN/padrão do aparelho (ADR-0009 §2). Depois mostra a tela em que a Rosa estava.
+- Celular sem bloqueio de tela: abre sem trava e mostra o aviso fixo.
+- **Computador:** 15 min sem uso, contados por carimbo de hora (`Date.now()` na última interação: `pointerdown`, `keydown`, `wheel`), não por soma de `setInterval` (o navegador congela timers). Ao voltar de um computador suspenso há mais de 15 min, travar antes de mostrar.
+- Computador com mais de uma aba: travar e destravar em todas (`BroadcastChannel`); a sessão do servidor manda de qualquer jeito.
+
+#### Versão anterior (substituída pelo ADR-0009; não usar)
 
 **Travar (CA-13.2, decisão do Allan):**
 
@@ -298,9 +320,9 @@ abertura e desbloqueio, sem contar o tempo da Rosa (encostar o dedo ou digitar).
 | --- | --- | --- |
 | Toque no ícone → tela travada visível (W05 com o leitor aberto) | ≤ 1,0 s | `LockScreen` no pacote de entrada; o resto em `React.lazy`. Tudo vem do cache do service worker (nenhuma espera de rede ao abrir). Antes de destravar, ler só o store `meta` do Dexie (pequeno); **não** abrir agenda, treinos nem snapshot. Pré-carregar as 2 fontes usadas na tela (Montserrat 800, Manrope 400, `font-display: swap`) |
 | Enquanto a Rosa encosta o dedo | não conta | Baixar do cache, em paralelo, o código da tela de atendimento (`modulepreload`), **sem dados** |
-| Digital aceita / código digitado → atendimento do horário atual na tela | ≤ 2,0 s | Digital com PRF: chave na hora. Código: PBKDF2 ~0,5–1 s (risco do ADR-0004). Decifrar **primeiro só o dia de hoje** (guardar o snapshot em pedaços por dia), mostrar o horário atual, decifrar o resto depois (`requestIdleCallback`) |
+| Digital ou PIN aceito → atendimento do horário atual na tela | ≤ 2,0 s | Revisado em 20/12/2026 (ADR-0009): o desbloqueio é o do Android, sem chave a derivar nem PBKDF2 no desbloqueio. Decifrar em pedaços por dia depende da criptografia (dúvida, ADR-0002). Versão anterior: Digital com PRF: chave na hora. Código: PBKDF2 ~0,5–1 s (risco do ADR-0004). Decifrar **primeiro só o dia de hoje** (guardar o snapshot em pedaços por dia), mostrar o horário atual, decifrar o resto depois (`requestIdleCallback`) |
 
-- **A forma de medir RNF-07 que vale é a do ADR-0009 §4** (gravação de tela desde o toque no ícone, frio e quente; `app-start` não conta a abertura do navegador). Código: iterações calibradas por celular (ADR-0009). Marcas auxiliares com `performance.mark`: `app-start` (primeiro script), `lock-visible`, `unlock-input`
+- **A forma de medir RNF-07 que vale é a do ADR-0009 §6** (revisado em 20/12/2026; antes citava §4) (gravação de tela desde o toque no ícone, frio e quente; `app-start` não conta a abertura do navegador). ~~Código: iterações calibradas por celular (ADR-0009).~~ Marcas auxiliares com `performance.mark`: `app-start` (primeiro script), `lock-visible`, `unlock-input`
   (quando a Rosa terminou), `atendimento-visible`. RNF-07 = (`lock-visible` − `app-start`) +
   (`atendimento-visible` − `unlock-input`) ≤ 3 s no celular de referência (Android 10, 2 GB).
 - Esqueleto do atendimento aparece em até 400 ms depois de destravar (Doherty), se o resto atrasar.
