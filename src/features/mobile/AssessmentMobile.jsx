@@ -7,12 +7,16 @@ import { useToast } from '../../components/Toast.jsx';
 import { Loading, ErrorState, Field, initialsOf } from '../../components/ui.jsx';
 import { toISODate } from '../../../shared/domain/time.js';
 import { validateAssessment } from '../../../shared/domain/validation.js';
-import { mobileAssessmentMessage } from '../../../shared/domain/mobile-assessment.js';
+import { mobileAssessmentMessage, ASSESSMENT_SAVED_HERE } from '../../../shared/domain/mobile-assessment.js';
+import { assessmentOp } from '../../lib/offline-ops.js';
+import { enqueueOp, removeOp } from '../../lib/sync-outbox.js';
+import { newUid } from '../../lib/uid.js';
 
 /**
  * Lançar avaliação física pelo celular (W09, CA-11.7). Só cria: as avaliações anteriores e a
- * evolução ficam no computador (RN-02). Usa a conexão com o computador; sem ela, o envio falha
- * e nada é guardado (o envio offline depende da sincronização, ainda não implementada).
+ * evolução ficam no computador (RN-02). A avaliação entra na fila do celular antes do sucesso
+ * (ADR-0002 §1). Com internet, a API recebe e a operação sai da fila; sem internet, ela fica
+ * na fila e o laço de sincronização envia depois.
  */
 export function AssessmentMobile({ id }) {
   const appt = useApi(`/appointments/${id}`);
@@ -40,11 +44,23 @@ export function AssessmentMobile({ id }) {
     setMessage(text);
     if (text || !a) return;
     setBusy(true);
+    // Operação gravada na fila antes de qualquer envio: sem internet ela não se perde.
+    const uid = newUid();
+    const queued = assessmentOp(a.student_id, v, { uid });
+    enqueueOp(queued);
     try {
       await api.post(`/students/${a.student_id}/assessments`, v);
+      removeOp(queued.op_uid);
       toast.success('Avaliação enviada ao computador.');
       navigate(`/atendimento/${id}`);
     } catch (err) {
+      if (err.status === 0) {
+        // Sem rede: fica na fila (T-09.4) e o laço envia na próxima conexão.
+        toast.success(ASSESSMENT_SAVED_HERE);
+        navigate(`/atendimento/${id}`);
+        return;
+      }
+      removeOp(queued.op_uid);
       setErrors(err.fieldErrors ?? {});
       setMessage(err.message);
     } finally { setBusy(false); }

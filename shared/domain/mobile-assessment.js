@@ -6,6 +6,9 @@ export const MOBILE_ASSESSMENT_MESSAGES = Object.freeze({
   invalid: 'Use só números, com vírgula se precisar. Ex.: 64,5',
 });
 
+/** T-09.4: sucesso sem computador. A avaliação fica na fila do celular até a próxima conexão. */
+export const ASSESSMENT_SAVED_HERE = 'Avaliação guardada neste celular. Ela vai para o computador na próxima conexão.';
+
 /**
  * Uma única mensagem para o aviso do formulário, na ordem do que a Rosa deve corrigir primeiro.
  * @param {Record<string, string>} errors saída de validateAssessment

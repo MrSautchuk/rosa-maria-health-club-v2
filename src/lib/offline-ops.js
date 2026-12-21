@@ -36,6 +36,17 @@ export function attendanceOp(appt, status, { uid, now = new Date() }) {
   return makeOp('attendance.set', { appointment_id: appt.id, status }, { uid, now, baseVersion: appt.version ?? 0 });
 }
 
+/** Avaliação física nova lançada no celular (CA-11.7). assessment_uid = op_uid: chave de idempotência do envio. */
+export function assessmentOp(studentId, { date, notes = '', values }, { uid, now = new Date() }) {
+  return makeOp('assessment.create', {
+    assessment_uid: uid,
+    student_id: studentId,
+    date,
+    notes,
+    values,
+  }, { uid, now });
+}
+
 /** Atendimento com a marcação (mark) ou sem ela (null) no exercício da posição, e o progresso recalculado. */
 export function optimisticMark(appt, blockId, position, mark) {
   return {

@@ -17,6 +17,7 @@
     "first-login.test.js": "46024d1e4083f8dbac5faebec3c1be2ae50372ba4612fea3986e56e4a36019c3",
     "mobile-assessment.test.js": "0a0ac79080206c230563f6723e0da5c70d2fe1a4ab3a1c676a85e2f560a2b9dd",
     "notifications.test.js": "62ce5b71ac5cbc68c6c080ba0a55f447311d4dbb12736cd615ed3f4537fc4b4b",
+    "offline-assessment-op.test.js": "98e417019498dbf210320ce89e146802f05cafb50a411f5d024bfe6ff7568f59",
     "offline-ops.test.js": "e0ef9759690fbac4d0808f525f84c287493d4c41f67bdb3213cdd305cf119284",
     "password-rules.test.js": "707f5ecd3d0a0c614dda7e21b06244dcf0f1585731255ccf71ab2599cd33d393",
     "permissions.test.js": "0d272c55060d4c48048fd2e10caa3cb1e12af058003a0f412cc284cbbf07f4c0",
