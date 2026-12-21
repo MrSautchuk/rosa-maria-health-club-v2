@@ -1,7 +1,7 @@
 {
   "tests_dir": "tests",
   "files": {
-    "api-contract.test.js": "dcf91bf445b7c032c8b9faddc224597a316a43e9d5015657c9b7aca498bc9fb7",
+    "api-contract.test.js": "397a0eb228ae52fbfadc13eb6af2974dca442f9ac3f8b6903b9ef65ae81aed85",
     "auth.test.js": "a55c92638e4b6a7e472e234924bbcf701e85d41e754da9d8ddbef2be8e8fd5e1",
     "contrast-tokens.test.js": "1697af3d1d8c3b3e87e7f3670102b7a6aa36dc250b8b3263167cb27f986cd269",
     "domain.test.js": "8c89af88a754632f97742f71165c87128708d49d8396c571ac210e69e85f2d06",
