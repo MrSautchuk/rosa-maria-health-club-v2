@@ -74,9 +74,9 @@ desabilitado (`aria-disabled` + motivo visível, nunca `disabled` em botão), er
 | `AccessCodeField` | W03, W04, W05c, Acesso | prefixo fixo `RM-` + 1 campo de 6 números + "Mostrar/Esconder" · variante escura (celular) · erro · desabilitado na espera | Um campo só (não 6 caixinhas); `type=password`, `inputmode=numeric`, `autocomplete=current-password`, `username` oculto; colar liberado; erro com `aria-invalid` + `aria-describedby` |
 | `RecoveryCodeField` | W06, W12b, W14 | Aceita colar, põe maiúsculas e traços sozinho, recusa I/O/0/1 com T-12.18 | `autocomplete=off`, `autocapitalize=characters`, `spellcheck=false` |
 | `WaitCountdown` | W03b, W06, W12b | `m:ss` visual a cada segundo + hora fixa opcional ("às 08:42") | Leitor ouve só início e fim (T-03.6); a região do número tem `aria-live=off` |
-| `IdleWarningDialog` | W16 | computador 60 s (T-16.1) · celular 30 s (T-16.2) | `dialog` modal; foco no "Continuar usando"; Esc **não** fecha; contagem não anunciada a cada segundo |
+| `IdleWarningDialog` | W16 | computador 60 s (T-16.1) · celular: removido em 21/12/2026 por decisão do Allan (T-16.2) | `dialog` modal; foco no "Continuar usando"; Esc **não** fecha; contagem não anunciada a cada segundo |
 | `LockScreen` | W03, W04, W05 | computador (cartão central) · celular (cabeçalho preto) · motivo "falta de uso" opcional (T-03.1c) | Sobreposição que **não desmonta** a rota de baixo (rascunho preservado); `inert` no conteúdo de baixo |
-| `BiometricPrompt` | W05, W05b | leitor aberto · falhou (T-05.5) · indisponível por IP (T-05.6) | Botão "Usar o código" sempre visível |
+| `BiometricPrompt` | W05, W05b | leitor aberto · falhou (T-05.5) · indisponível por IP (T-05.6) | Botão "Usar a senha" sempre visível (aprovado em 21/12/2026; antes "Usar o código") |
 | `ConnectionIndicator` | W07 (todas as telas do celular) | conectado (`MonitorCheck`) · sem computador (`MonitorOff`, `gold-on-dark` sobre `graphite`) | `button` com `aria-expanded`/`aria-controls` abrindo a folha T-07.4; 44 px |
 | `PendingLine` | W07, W08 | "aguardando envio" com `Clock`, `text-muted` sobre `surface-sunken` | Texto visível (não só ícone) |
 | `BellBadge` | W07, barra lateral | número em `gold` sobre `ink` | Nome "Avisos, {n} não lidos" (T-07.8) |
@@ -217,16 +217,17 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 - Componentes: passo 1 arquivo (arrastar **ou** "Escolher arquivo"), passo 2 `RecoveryCodeField`, progresso "Restaurando… não desligue o computador".
 - Estados: ok T-12.16 (→ W03 com o código do backup); falhou T-12.17 `BKP-201`; código inválido T-12.18. Textos T-12.15.
 
-### W15 — Celular não acha o computador (2 min) · CA-16.4
+### W15 — Celular sem conexão (2 min) · CA-16.4 · NET-102 (revisado em 21/12/2026)
 - Faixa dentro do atendimento. Card **#37**.
-- Contrato: local (`connection.js`, NET- depois de 2 min na mesma rede).
-- Componentes: `notice-warning` com passos numerados, "Procurar de novo" ("Procurando…"), código `NET-102`, frase final.
+- Contrato: nenhum endpoint novo. O laço de sincronização (`src/lib/sync-loop.js`) conta 2 minutos seguidos sem alcançar o sistema (erro de rede ou resposta 5xx) e então mostra o aviso (`SyncNetNotice`). Some sozinho quando a conexão volta. Não depende de estar na mesma rede nem de o computador estar ligado: o sistema fica na nuvem.
+- Componentes: `notice-warning` com o texto do catálogo, "Tentar de novo" (pede ao laço um envio agora, mesmo dentro da espera), código `NET-102`. Sem passos de Wi-Fi.
 - Textos: T-15.1.
 
 ### W16 — Aviso antes de travar por falta de uso · RN-11, CA-13.2, WCAG 2.2.1 · **ajuste da aprovação 3**
 - Card **#27**. Componente `IdleWarningDialog`.
-- **Só** antes do bloqueio por falta de uso: computador aos 14 min (T-16.1), celular aos 4:30 (T-16.2). Nunca ao ir para segundo plano ou bloquear a tela (trava na hora).
-- Qualquer toque/tecla ou "Continuar usando" zera. Sem resposta: computador chama `POST /auth/lock`; celular apaga a chave da memória (§6).
+- **Só** antes do bloqueio por falta de uso: computador aos 14 min (T-16.1). Celular: aviso removido em 21/12/2026 (T-16.2). Nunca ao ir para segundo plano ou bloquear a tela (trava na hora).
+- **Celular: REMOVIDO em 21/12/2026 por decisão do Allan.** Não há aviso antes de travar no celular (nenhum código desse aviso existia em `src/`). Depois dos 5 min fora, a trava apenas **tranca** a cópia local: esquece a chave de dados da memória (§6), mas **não apaga** a cópia nem a fila.
+- Computador: qualquer toque/tecla ou "Continuar usando" zera. Sem resposta: computador chama `POST /auth/lock`.
 
 ### W17 — Atualização (computador) e versão nova no celular · CA-15.4, CA-15.5
 - Card **#36**.
@@ -268,7 +269,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 | Guardar | Toda marcação vai para a `outbox` cifrada **antes** de atualizar a tela (RNF-04, RNF-05); sem prazo de validade (RN-03) |
 | Enviar | Sozinho quando o computador aparece; lote de até 100 ops; toast T-07.7; "aguardando envio" some item a item |
 | Conflito | Resolvido no computador (W10); o celular não mostra conflito |
-| 2 min sem achar o computador na mesma rede | W15 com `NET-102` |
+| 2 min sem alcançar o sistema (rede ou servidor; não depende da mesma rede) | W15 com `NET-102` |
 | 3 dias sem enviar (CA-17.4) | Aviso T-07.12 no celular (local) e T-07.11 no computador (servidor); somem no próximo envio |
 | Código trocado no computador | O antigo abre o celular até a próxima conexão; aí W05c (CA-13.8) |
 | Travou no meio | O que estava marcado já está na `outbox`; rascunho da avaliação guardado cifrado; ao destravar volta à mesma tela |

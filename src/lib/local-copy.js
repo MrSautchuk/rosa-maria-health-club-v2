@@ -8,7 +8,25 @@ export const META_KEY = 'rm_sync_meta_v1';
 export const API_CACHE = 'api';
 export const COPY_KEYS = Object.freeze([META_KEY]);
 
-/** Aviso antes de sair com marcações não enviadas; null se a fila está vazia. */
+/**
+ * Diálogo próprio do Sair com marcações pendentes (decisão do Allan, 21/12/2026). Substitui o window.confirm.
+ * A fila não é apagada ao sair: o envio usa o token do aparelho, não a sessão.
+ */
+export function pendingLogoutText(queueLength) {
+  const head = queueLength === 1 ? 'Há 1 marcação não enviada.' : `Há ${queueLength} marcações não enviadas.`;
+  return `${head} Elas ficam guardadas neste celular e seguem quando você voltar a ter internet. Sair mesmo assim?`;
+}
+
+/**
+ * O que o Sair faz depois de tentar enviar: 'leave' sai direto; 'ask' mostra o diálogo com as pendências.
+ * Com aparelho revogado, sai (a revogação já descartou a fila e o login mostra o aviso).
+ */
+export function logoutAction({ remaining = 0, revoked = false } = {}) {
+  if (revoked) return 'leave';
+  return remaining > 0 ? 'ask' : 'leave';
+}
+
+/** Aviso antes de sair com marcações não enviadas; null se a fila está vazia. Não usado pelo Sair desde 21/12/2026 (ver pendingLogoutText). */
 export function logoutWarning(queueLength) {
   if (queueLength <= 0) return null;
   return queueLength === 1
