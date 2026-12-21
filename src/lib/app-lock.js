@@ -4,8 +4,11 @@
 export const LOCK_CREDENTIAL_KEY = 'rm_lock_cred_v1';
 const CEREMONY_TIMEOUT_MS = 60000;
 const RP_NAME = 'Rosa Maria Health Club';
+// Id fixo do usuário da credencial: se a credencial for recriada, o aparelho substitui a antiga.
+const USER_HANDLE = new Uint8Array([82, 77, 45, 67, 69, 76, 42, 49, 50, 51, 52, 53, 54, 55, 56, 57]);
 
 let unlockedThisSession = false;
+let lastAttemptFailed = false;
 
 /** Desbloqueio pela senha (login) ou pela trava: a página não pede a trava de novo até recarregar. */
 export function markUnlockedThisSession() {
@@ -16,7 +19,7 @@ export function isUnlockedThisSession() {
   return unlockedThisSession;
 }
 
-/** Só para os testes de navegador e de remontagem: volta ao estado de página recém-aberta. */
+/** Volta ao estado de página recém-aberta; usado quando a trava volta depois de 5 minutos fora. */
 export function resetUnlockedThisSession() {
   unlockedThisSession = false;
 }
@@ -57,7 +60,7 @@ function registrationOptions() {
   return {
     challenge: randomBytes(32),
     rp: { name: RP_NAME },
-    user: { id: randomBytes(16), name: 'rosa-maria-celular', displayName: 'Rosa Maria' },
+    user: { id: USER_HANDLE, name: 'rosa-maria-celular', displayName: 'Rosa Maria' },
     pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
     authenticatorSelection: {
       authenticatorAttachment: 'platform',
@@ -79,14 +82,14 @@ function requestOptions(credentialId) {
 }
 
 /**
- * Pede a digital ou o código do aparelho. Resultado:
+ * Pede a digital ou o código do aparelho, direto no toque (sem esperar outra checagem: o Safari
+ * exige o gesto do usuário). Resultado:
  * - 'ok': desbloqueou (na primeira vez, cria a credencial e guarda o id);
- * - 'no-lock': o aparelho não tem o que pedir; o app abre sem trava;
+ * - 'no-lock': o aparelho não tem o que pedir (a falha é o sinal); o app abre sem trava;
  * - 'cancel': a pessoa cancelou ou não reconheceu; a tela continua trancada;
  * - 'error': outra falha; a tela continua trancada e oferece a senha.
  */
 export async function authenticateDevice(storage) {
-  if (!(await isLockAvailable())) return { status: 'no-lock' };
   const credentialId = storage.getItem(LOCK_CREDENTIAL_KEY);
   try {
     if (credentialId) {
@@ -95,8 +98,20 @@ export async function authenticateDevice(storage) {
       const credential = await globalThis.navigator.credentials.create({ publicKey: registrationOptions() });
       storage.setItem(LOCK_CREDENTIAL_KEY, toBase64Url(new Uint8Array(credential.rawId)));
     }
+    lastAttemptFailed = false;
     return { status: 'ok' };
   } catch (err) {
+    if (!(await isLockAvailable())) return { status: 'no-lock' };
+    lastAttemptFailed = true;
     return { status: err?.name === 'NotAllowedError' ? 'cancel' : 'error' };
   }
+}
+
+/**
+ * Entrou com a senha depois de uma tentativa de trava que falhou: esquece a credencial guardada.
+ * Se a credencial foi apagada no aparelho, a próxima abertura cria outra (ADR-0015, limites).
+ */
+export function forgetLockCredentialAfterPasswordLogin(storage) {
+  if (lastAttemptFailed) storage.removeItem(LOCK_CREDENTIAL_KEY);
+  lastAttemptFailed = false;
 }

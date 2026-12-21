@@ -71,6 +71,8 @@ Como Rosa, quero que só eu abra o sistema, para proteger os dados dos alunos.
   que o app é fechado, vai para segundo plano ou a tela do aparelho é bloqueada, e após 5 min sem uso.
   **Revisado em 21/12/2026:** no celular, a trava passa a ser feita pelo próprio PWA (digital ou código do
   aparelho, ADR-0015), em iPhone e Android pelo navegador; a casca Android mantém a trava nativa (ADR-0009).
+  Decisão do Allan (21/12/2026) **substitui** a trava imediata ao ir para o segundo plano: o celular trava
+  ao abrir do zero e ao voltar depois de mais de 5 min fora. O texto acima (trava imediata) fica como histórico.
   O aviso "Continuar usando" aparece só antes do bloqueio por falta de uso (60 s antes no computador,
   30 s no celular). (T)
 - **CA-13.3** A conferência funciona no celular sem o computador (offline). (T)

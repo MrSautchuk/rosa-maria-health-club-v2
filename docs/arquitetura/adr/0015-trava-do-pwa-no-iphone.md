@@ -1,6 +1,7 @@
 # ADR-0015: Trava do PWA no iPhone (e no Android pelo navegador)
 
-**Status:** ACEITO (decisão do Allan em 21/12/2026) · **Data:** 21/12/2026 · **Requisitos:** CA-13.2,
+**Status:** ACEITO (decisão do Allan em 21/12/2026) · **Data:** 21/12/2026 · **Requisitos:** CA-13.2 (trocado
+nesta parte: ver Contexto, 5 minutos fora em vez de trava imediata ao ir para o segundo plano),
 CA-13.7, RN-11, RNF-SEG-01, RNF-SEG-03, CA-17.5 · **Relacionados:** ADR-0009 (referência cruzada, a
 trava nativa do Android), ADR-0002 (dados no celular, sem criptografia do app), ADR-0012 (login e senha)
 
@@ -51,9 +52,10 @@ trava nativa do Android), ADR-0002 (dados no celular, sem criptografia do app), 
    Se a verificação falhar **e** essa consulta disser que há biometria/código, a falha é tratada como cancelamento
    (a tela continua trancada e oferece "Desbloquear" de novo e "Usar a senha"). A falha de `userVerification`
    é o sinal de que o aparelho não tem o que pedir.
-10. **Só no celular, no navegador ou no PWA instalado.** A trava vale quando a tela é de celular (largura do
-    ramo mobile de `src/App.jsx`). No computador a trava não muda: este ADR não cria trava por WebAuthn lá
-    (a regra de 15 minutos do computador, RN-11, segue como está). **Não se ativa dentro da casca Android** (user agent com
+10. **Pelo aparelho, não pela largura da tela.** A trava vale quando o navegador é de iPhone, iPad, iPod ou
+    Android (o mesmo critério de `detectPlatform`). Girar o iPhone não tira a trava, e um computador com janela
+    estreita não trava. No computador a trava não muda: este ADR não cria trava por WebAuthn lá (a regra de
+    15 minutos do computador, RN-11, segue como está). **Não se ativa dentro da casca Android** (user agent com
     `RosaMariaMobileApp`), para não travar duas vezes: a casca continua com a trava nativa do ADR-0009.
 11. **Aviso de instalação no iPhone.** Só no Safari do iPhone e fora do modo app instalado (`display-mode:
     standalone` e `navigator.standalone` falsos). Texto curto: "Instale o app: toque em Compartilhar e depois em
@@ -71,8 +73,18 @@ trava nativa do Android), ADR-0002 (dados no celular, sem criptografia do app), 
   pendências (ADR-0002, consequências).
 - Não há como detectar com certeza se existe código de tela (decisão 9).
 - A credencial de plataforma pode ser apagada pelo aparelho (ex.: redefinir o Face ID). Nesse caso a
-  verificação falha e a Rosa usa "Usar a senha"; a credencial nova é criada no próximo desbloqueio sem
-  credencial guardada. Hoje não há botão para esquecer a credencial (limite conhecido).
+  verificação falha e a Rosa usa "Usar a senha". Ao entrar com a senha depois de uma tentativa de trava que
+  falhou, o app esquece o id guardado; o próximo desbloqueio cria a credencial de novo. O usuário do WebAuthn
+  é fixo, então a credencial nova substitui a antiga no aparelho. Não há botão "esquecer a digital".
+- Girar o aparelho ou mudar a largura não muda a trava (decisão 10).
+- A trava desmonta as telas. Texto digitado e ainda não salvo some ao travar: o que já foi marcado
+  (presença, exercício, avaliação) está na fila e não se perde, mas um rascunho de formulário não é guardado.
+  Hoje não há rascunho guardado; é um limite conhecido a decidir.
+- Enquanto a tela está trancada, a sincronização também fica parada: a fila só sobe depois do desbloqueio.
+  Na casca Android a trava nativa só cobre a tela, então a sincronização continua como antes. Pergunta ao
+  Allan: deve continuar sincronizando com o aparelho trancado?
+- O iOS pode fechar um PWA em segundo plano antes de 5 minutos. Ao reabrir, conta como "abrir do zero" e a
+  trava aparece (é o comportamento seguro).
 - Na 1ª instalação o iOS pede a biometria só ao criar a credencial; por isso o primeiro desbloqueio cria a
   credencial e já abre o app.
 

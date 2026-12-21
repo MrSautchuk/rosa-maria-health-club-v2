@@ -1,7 +1,7 @@
 // Regra pura da trava do celular (ADR-0015, RN-11): tempo fora, abrir do zero e quais aparelhos travam.
 import { describe, it, expect } from 'vitest';
 import {
-  LOCK_AFTER_MS, isAndroidShell, isIosSafari, shouldShowInstallHint, lockEnabled,
+  LOCK_AFTER_MS, isAndroidShell, isIosSafari, shouldShowInstallHint, lockEnabled, isPhoneUserAgent,
   measureAway, shouldLockAfterAway, initialLockState,
 } from '../shared/domain/app-lock.js';
 
@@ -9,6 +9,8 @@ const MIN = 60 * 1000;
 const IPHONE_SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1';
 const IPHONE_CHROME = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1';
 const ANDROID_CHROME = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const WINDOWS_CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const IPHONE_LANDSCAPE = IPHONE_SAFARI;
 const ANDROID_SHELL = 'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 RosaMariaMobileApp/1.0 (Android)';
 
 describe('limite de 5 minutos (RN-11)', () => {
@@ -68,10 +70,19 @@ describe('abrir do zero', () => {
 });
 
 describe('quais aparelhos têm a trava web', () => {
-  it('só no ramo de celular e fora da casca Android', () => {
-    expect(lockEnabled({ mobile: true, shell: false })).toBe(true);
-    expect(lockEnabled({ mobile: false, shell: false })).toBe(false);
-    expect(lockEnabled({ mobile: true, shell: true })).toBe(false);
+  it('celular pelo navegador trava (iPhone e Android), sem depender da largura da tela', () => {
+    expect(lockEnabled({ userAgent: IPHONE_SAFARI })).toBe(true);
+    expect(lockEnabled({ userAgent: IPHONE_LANDSCAPE })).toBe(true);
+    expect(lockEnabled({ userAgent: ANDROID_CHROME })).toBe(true);
+  });
+
+  it('computador (Windows) nunca trava, mesmo com janela estreita', () => {
+    expect(lockEnabled({ userAgent: WINDOWS_CHROME })).toBe(false);
+    expect(isPhoneUserAgent(WINDOWS_CHROME)).toBe(false);
+  });
+
+  it('a casca Android não ativa a trava web', () => {
+    expect(lockEnabled({ userAgent: ANDROID_SHELL })).toBe(false);
   });
 
   it('reconhece a casca Android pelo user agent do WebView', () => {

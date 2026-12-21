@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Info } from 'lucide-react';
 import { useAuth } from '../../lib/auth.jsx';
-import { useMediaQuery } from '../../lib/hooks.js';
 import {
-  isLockAvailable, isUnlockedThisSession, markUnlockedThisSession,
+  isLockAvailable, isUnlockedThisSession, markUnlockedThisSession, resetUnlockedThisSession,
 } from '../../lib/app-lock.js';
 import {
-  initialLockState, isAndroidShell, lockEnabled, measureAway, shouldLockAfterAway, shouldShowInstallHint,
+  initialLockState, lockEnabled, measureAway, shouldLockAfterAway, shouldShowInstallHint,
 } from '../../../shared/domain/app-lock.js';
 import { LockScreen } from './LockScreen.jsx';
 
@@ -29,9 +28,9 @@ function isStandalone() {
  */
 export function AppLockGate({ children }) {
   const { leaveToPassword } = useAuth();
-  const isMobile = useMediaQuery('(max-width: 760px)');
   const userAgent = globalThis.navigator?.userAgent ?? '';
-  const enabled = lockEnabled({ mobile: isMobile, shell: isAndroidShell(userAgent) });
+  // Pelo aparelho (não pela largura): girar o iPhone não tira a trava; PC estreito não trava.
+  const enabled = lockEnabled({ userAgent });
 
   const [coldLocked] = useState(() => initialLockState({
     enabled, unlockedThisSession: isUnlockedThisSession(),
@@ -53,6 +52,7 @@ export function AppLockGate({ children }) {
   }, [coldLocked]);
 
   // Voltar ao app: trava se ficou fora mais de 5 minutos (medido por Date.now e performance.now).
+  // Trava na hora (dados somem antes de qualquer checagem); se o aparelho não tiver trava, abre de novo com aviso.
   useEffect(() => {
     if (!enabled) return undefined;
     let awayStart = null;
@@ -62,10 +62,11 @@ export function AppLockGate({ children }) {
       const away = measureAway(awayStart, now());
       awayStart = null;
       if (!shouldLockAfterAway(away)) return;
+      resetUnlockedThisSession();
+      setByIdle(true);
+      setLocked(true);
       isLockAvailable().then((ok) => {
-        if (!ok) return;
-        setByIdle(true);
-        setLocked(true);
+        if (!ok) { setLocked(false); setNoLock(true); }
       });
     }
     document.addEventListener('visibilitychange', onVisibility);

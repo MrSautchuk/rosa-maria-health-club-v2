@@ -4,7 +4,7 @@ import { api, setUnauthorizedHandler } from './api.js';
 import { readQueue } from './sync-outbox.js';
 import { applyWipe, logoutWarning, wipePlan } from './local-copy.js';
 import { SESSION_EXPIRED_TEXT } from './session.js';
-import { markUnlockedThisSession } from './app-lock.js';
+import { forgetLockCredentialAfterPasswordLogin, markUnlockedThisSession } from './app-lock.js';
 
 const AuthContext = createContext(null);
 
@@ -37,6 +37,7 @@ export function AuthProvider({ children }) {
     setState({ user: data.user, loading: false, notice: null });
     // Entrou com a senha: o celular não pede a trava de novo nesta página (ADR-0015 §5).
     markUnlockedThisSession();
+    forgetLockCredentialAfterPasswordLogin(globalThis.localStorage);
     // Celular (card #77): entrou de novo, então o aparelho se registra (uma vez) e guarda o token.
     const platform = detectPlatform(globalThis.navigator?.userAgent);
     clearRevokedMarker(globalThis.localStorage);

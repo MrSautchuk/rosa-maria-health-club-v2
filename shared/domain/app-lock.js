@@ -27,9 +27,17 @@ export function shouldShowInstallHint({ userAgent = '', standalone = false } = {
   return isIosSafari(userAgent) && !standalone;
 }
 
-/** A trava vale neste aparelho? Só no ramo de celular e fora da casca Android. */
-export function lockEnabled({ mobile = false, shell = false } = {}) {
-  return Boolean(mobile) && !shell;
+/** Celular pelo navegador (mesmo critério de detectPlatform: iPhone/iPad/iPod ou Android). */
+export function isPhoneUserAgent(userAgent = '') {
+  return /iPhone|iPad|iPod|Android/i.test(userAgent);
+}
+
+/**
+ * A trava vale neste aparelho? Pelo aparelho, não pela largura da tela (girar o iPhone muda a largura
+ * e um PC estreito não é celular). Fora a casca Android, que tem a trava nativa.
+ */
+export function lockEnabled({ userAgent = '' } = {}) {
+  return isPhoneUserAgent(userAgent) && !isAndroidShell(userAgent);
 }
 
 /**
