@@ -22,6 +22,9 @@ export const PUBLIC_ROUTES = Object.freeze([
   'POST /auth/logout',
   'GET /public/anamnesis/{token}',
   'POST /public/anamnesis/{token}',
+  // Sincronização do celular: sem sessão de usuário, só o device token (ADR-0002 §4, ADR-0011).
+  'GET /sync/snapshot',
+  'POST /sync/push',
 ]);
 
 // Enquanto a senha provisória não foi trocada (must_change_password = 1), só esta rota passa (decisão de 17/12/2026).
@@ -46,6 +49,10 @@ export const ROUTE_ROLES = Object.freeze({
   'GET /notifications': PERSONAL,
   'POST /notifications/{id}/read': PERSONAL,
   'POST /notifications/{id}/dismiss': PERSONAL,
+
+  // Conflitos de alterações (RF-12): conferir as duas versões.
+  'GET /conflicts': PERSONAL,
+  'POST /conflicts/{id}/resolve': PERSONAL,
 
   // Alunos, saúde e avaliações.
   'GET /students': PERSONAL,
@@ -85,6 +92,12 @@ export const ROUTE_ROLES = Object.freeze({
   'POST /schedules': PERSONAL,
   'PUT /schedules/{id}': PERSONAL,
   'DELETE /schedules/{id}': PERSONAL,
+
+  // Celulares (ADR-0011, RF-13): lista, registro pelo celular, renomear e revogar.
+  'GET /devices': PERSONAL,
+  'POST /devices': PERSONAL,
+  'PATCH /devices/{deviceId}': PERSONAL,
+  'DELETE /devices/{deviceId}': PERSONAL,
 
   // Atendimentos.
   'GET /day': PERSONAL,

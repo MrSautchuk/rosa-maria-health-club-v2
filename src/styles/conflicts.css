@@ -1,0 +1,61 @@
+/* Marcação para conferir (RF-12, W10). Cores pelos tokens de tokens.css; empilha abaixo de 720 px. */
+
+.conflict-explain { color: var(--text); max-width: 60ch; }
+.conflict-context { color: var(--text-muted); margin: 0; }
+.conflict-code { color: var(--text-subtle); font-size: var(--fs-sm); margin: 0; }
+.conflict-blocked {
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--warning-line);
+  border-radius: var(--r-md);
+  background: var(--warning-soft);
+  color: var(--text);
+}
+.conflict-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
+.conflict-done-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  margin: 0;
+}
+
+.version-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+.version-card {
+  background: var(--surface-card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: var(--s-4);
+  box-shadow: var(--shadow-card);
+}
+.version-card--current {
+  border: 2px solid var(--ink);
+  border-top: 4px solid var(--gold);
+}
+.version-card--other { color: var(--text-muted); }
+.version-card-label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  margin: 0 0 var(--s-2);
+}
+.version-card-value { font-size: var(--fs-xl); font-weight: 700; margin: 0 0 var(--s-3); color: var(--text); }
+.version-card-meta {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.version-card-meta dt { color: var(--text-subtle); }
+.version-card-meta dd { margin: 0; color: var(--text); }
+
+@media (max-width: 720px) {
+  .version-pair { grid-template-columns: minmax(0, 1fr); }
+}

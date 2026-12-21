@@ -315,3 +315,6 @@
 .m-empty { margin-top: var(--s-6); }
 
 .m-desktop-link { display: block; text-align: center; padding: var(--s-4); }
+
+/* Pendências de envio do celular (card #77, ADR-0002): visível, mas sem alarme. */
+.m-sync-pending { margin: 0; padding: 8px 12px; font-size: 14px; background: var(--paper-2, #fff7e6); border-bottom: 1px solid var(--line); }

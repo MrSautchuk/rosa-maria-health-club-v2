@@ -2,6 +2,9 @@ import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ChevronDown, ChevronRight, CornerDownRight, RotateCcw, ShieldAlert, X } from 'lucide-react';
 import { api } from '../../lib/api.js';
+import { newUid } from '../../lib/uid.js';
+import { enqueueOp, removeOp } from '../../lib/sync-outbox.js';
+import { attendanceOp, optimisticAttendance } from '../../lib/offline-ops.js';
 import { useToast } from '../../components/Toast.jsx';
 import { AttendanceTag, HealthAlertBanner, RescheduleTag, initialsOf } from '../../components/ui.jsx';
 import { ProgressTag } from '../../components/ProgressTag.jsx';
@@ -21,8 +24,11 @@ export function StudentSlotCard({ appt, date, slotTime, isOpen, onToggle, onChan
 
   async function setAttendance(status, { undoFrom } = {}) {
     setBusy(true);
+    const op = attendanceOp(appt, status, { uid: newUid(), now: new Date() });
+    enqueueOp(op);
     try {
       const updated = await api.put(`/appointments/${appt.id}/attendance`, { status });
+      removeOp(op.op_uid);
       onChange(updated);
       const previous = undoFrom ?? appt.attendance;
       const msg = status === 'presente'
@@ -34,7 +40,13 @@ export function StudentSlotCard({ appt, date, slotTime, isOpen, onToggle, onChan
         action: { label: 'Desfazer', onClick: () => setAttendance(previous, { undoFrom: status }) },
       });
     } catch (e) {
-      toast.error(e.message);
+      if (e.status === 0) {
+        onChange(optimisticAttendance(appt, status));
+        toast.announce(`${appt.student_name}: presença salva no celular. Envia sozinha quando tiver internet.`);
+      } else {
+        removeOp(op.op_uid);
+        toast.error(e.message);
+      }
     } finally {
       setBusy(false);
     }

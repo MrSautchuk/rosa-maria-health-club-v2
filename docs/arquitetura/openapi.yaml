@@ -704,13 +704,12 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/devices":
     get:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Aparelhos
       summary: Aparelhos registrados (celulares)
       operationId: listDevices
       x-requirement: RF-13, RF-16
+      x-roles: [personal]
       responses:
         "200":
           description: OK
@@ -725,13 +724,12 @@ paths:
         "500":
           $ref: "#/components/responses/ServerError"
     post:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Aparelhos
       summary: Registra este celular (exige sessão aberta pelo código)
       operationId: registerDevice
       x-requirement: RF-11, RF-13
+      x-roles: [personal]
       description: "O device_token aparece só nesta resposta; o celular guarda cifrado (ADR-0004). No banco fica só o resumo. Nome automático (CA-17.5, ADR-0011): o celular manda só o tipo do aparelho; o servidor dá o nome \"Android\" ou \"iPhone\" e, se já houver um celular ativo com esse nome, acrescenta \" 2\", \" 3\"… (T-12.23). Não se lê o modelo do aparelho."
       requestBody:
         required: true
@@ -780,13 +778,12 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/devices/{deviceId}":
     patch:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Aparelhos
       summary: "Renomeia um celular (Configurações › Celular)"
       operationId: renameDevice
       x-requirement: CA-17.5, RF-13
+      x-roles: [personal]
       description: "O servidor tira os espaços do começo e do fim. Regras (ADR-0011): 1 a 30 caracteres; sem repetir o nome de outro celular ativo (sem diferenciar maiúsculas). Erros em errors.name (422): vazio, longo ou repetido (T-12.25). Celular revogado ou inexistente: 404. O nome novo vale na hora na lista, nos conflitos (device_name) e no título do aviso de 3 dias que estiver aberto."
       security:
         - cookieSession: []
@@ -828,13 +825,12 @@ paths:
         "500":
           $ref: "#/components/responses/ServerError"
     delete:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Aparelhos
       summary: Revoga um celular (perdido ou trocado). O token para de valer na hora
       operationId: revokeDevice
       x-requirement: RF-13
+      x-roles: [personal]
       description: Também resolve o aviso de 3 dias (device_stale) desse celular, se houver.
       parameters:
         - name: deviceId
@@ -854,8 +850,7 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/sync/snapshot":
     get:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      x-auth: "Device token (Authorization: Bearer); sem sessão de usuário (ADR-0002 §4, ADR-0011)"
       tags:
         - Sincronização
       summary: "Cópia para o celular: hoje−30 até hoje+14"
@@ -875,8 +870,7 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/sync/push":
     post:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      x-auth: "Device token (Authorization: Bearer); sem sessão de usuário (ADR-0002 §4, ADR-0011)"
       tags:
         - Sincronização
       summary: Envia um lote de até 100 operações da fila do celular
@@ -917,8 +911,6 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/conflicts":
     get:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Conflitos
       summary: Conflitos com as duas versões
@@ -957,8 +949,6 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/conflicts/{id}/resolve":
     post:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Conflitos
       summary: "Rosa confere: mantém a que valeu ou troca pela outra"
@@ -3663,6 +3653,16 @@ components:
             - string
             - "null"
           format: date-time
+        swap_blocked_reason:
+          type:
+            - string
+            - "null"
+          description: Texto para a Rosa quando can_swap é false (T-10.6); null quando pode trocar ou o conflito é recusado
+        rescheduled_to:
+          type:
+            - string
+            - "null"
+          description: Data e hora da remarcação da falta (AAAA-MM-DDTHH:MM) quando a falta já foi remarcada; null nos demais casos
     Notification:
       type: object
       required:
