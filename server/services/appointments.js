@@ -331,8 +331,12 @@ export function setAttendance(db, id, status) {
   const appt = getAppointment(db, id);
   const check = canChangeAttendance(appt, status, hasChild(db, id));
   if (!check.ok) throw new AppError(409, check.error);
-  db.prepare('UPDATE appointments SET attendance = ?, attendance_at = ? WHERE id = ?')
-    .run(status, status === ATTENDANCE.PENDENTE ? null : nowIso(), id);
+  // Versão e autor da presença (ADR-0002 §1): o envio do celular confere a versão antes de gravar.
+  if (appt.attendance !== status) {
+    db.prepare(`UPDATE appointments SET attendance = ?, attendance_at = ?, version = version + 1,
+      attendance_changed_by = 'computer' WHERE id = ?`)
+      .run(status, status === ATTENDANCE.PENDENTE ? null : nowIso(), id);
+  }
   // CA-18.1 cria o aviso "remarcar?"; deixar de ser falta resolve o aviso (decisão do coordenador).
   if (status === ATTENDANCE.FALTA) {
     notifyAbsence(db, { appointmentId: id, studentName: appt.student_name, date: appt.date, startTime: appt.start_time });

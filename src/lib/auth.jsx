@@ -1,3 +1,4 @@
+import { detectPlatform, ensureDevice, clearRevokedMarker } from './device-token.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, setUnauthorizedHandler } from './api.js';
 
@@ -24,6 +25,10 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (username, password) => {
     const data = await api.post('/auth/login', { username, password });
     setState({ user: data.user, loading: false });
+    // Celular (card #77): entrou de novo, então o aparelho se registra (uma vez) e guarda o token.
+    const platform = detectPlatform(globalThis.navigator?.userAgent);
+    clearRevokedMarker(globalThis.localStorage);
+    if (platform) ensureDevice({ storage: globalThis.localStorage, post: api.post, platform }).catch(() => {});
     return data.user;
   }, []);
 

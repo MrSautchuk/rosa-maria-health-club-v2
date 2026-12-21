@@ -42,6 +42,7 @@ export const api = {
   get: (url) => request('GET', url),
   post: (url, body = {}) => request('POST', url, body),
   put: (url, body = {}) => request('PUT', url, body),
+  patch: (url, body = {}) => request('PATCH', url, body),
   del: (url) => request('DELETE', url),
   upload: (url, blob) => request('PUT', url, blob, { 'Content-Type': blob.type }),
 };

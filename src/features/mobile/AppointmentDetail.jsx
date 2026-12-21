@@ -3,6 +3,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, Check, X, RotateCcw, CornerDownRight } from 'lucide-react';
 import { useApi } from '../../lib/hooks.js';
 import { api } from '../../lib/api.js';
+import { newUid } from '../../lib/uid.js';
+import { enqueueOp, removeOp } from '../../lib/sync-outbox.js';
+import { attendanceOp, optimisticAttendance } from '../../lib/offline-ops.js';
 import { useToast } from '../../components/Toast.jsx';
 import { Loading, ErrorState, AttendanceTag, HealthAlertBanner, initialsOf } from '../../components/ui.jsx';
 import { SessionFeedbackCard } from '../../components/SessionFeedbackCard.jsx';
@@ -28,13 +31,24 @@ export function AppointmentDetail({ id }) {
 
   async function setAttendance(status, { undoFrom } = {}) {
     setBusy(true);
+    const op = attendanceOp(a, status, { uid: newUid(), now: new Date() });
+    enqueueOp(op);
     try {
       const updated = await api.put(`/appointments/${a.id}/attendance`, { status });
+      removeOp(op.op_uid);
       state.setData(updated);
       const previous = undoFrom ?? a.attendance;
       const msg = status === 'presente' ? 'Presença registrada.' : status === 'falta' ? 'Falta registrada.' : 'Registro de presença removido.';
       toast.success(msg, undoFrom ? undefined : { action: { label: 'Desfazer', onClick: () => setAttendance(previous, { undoFrom: status }) } });
-    } catch (e) { toast.error(e.message); } finally { setBusy(false); }
+    } catch (e) {
+      if (e.status === 0) {
+        state.setData(optimisticAttendance(a, status));
+        toast.announce('Presença salva no celular. Envia sozinha quando tiver internet.');
+      } else {
+        removeOp(op.op_uid);
+        toast.error(e.message);
+      }
+    } finally { setBusy(false); }
   }
 
   const toggle = (status) => setAttendance(a.attendance === status ? 'pendente' : status);

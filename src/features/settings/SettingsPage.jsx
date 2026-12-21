@@ -8,6 +8,7 @@ import { PageHeader, Field, ConfirmDialog } from '../../components/ui.jsx';
 import { NewMeasurementType } from '../evolution/AssessmentForm.jsx';
 import { AnamnesisSettings } from './AnamnesisSettings.jsx';
 import { PasswordSettings } from './PasswordForm.jsx';
+import { DevicesSettings } from './DevicesSettings.jsx';
 import { validateCapacity } from '../../../shared/domain/validation.js';
 
 function RoutineSettings() {
@@ -219,6 +220,7 @@ export function SettingsPage() {
         <RoutineSettings />
         <AnamnesisSettings />
         <PasswordSettings />
+        <DevicesSettings />
         <MeasurementTypes />
         <InstallHelp />
         <DemoReset />
