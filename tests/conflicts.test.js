@@ -1,6 +1,7 @@
 // Testes dos conflitos de alterações (RF-12, RN-01, CA-12.1..12.3, CA-17.3): serviço, aviso na central,
 // troca e manter, e rotas HTTP com permissões. Banco em memória; servidor local sem porta fixa.
 import http from 'node:http';
+import crypto from 'node:crypto';
 import { describe, it, expect, beforeEach, beforeAll, afterAll } from 'vitest';
 import { openDb } from '../server/db.js';
 import { createApp } from '../server/app.js';
@@ -32,6 +33,18 @@ beforeEach(() => {
   deviceId = registerDevice(db, { platform: 'android' }).device_id;
 });
 
+// Uids de operação em formato UUID (sync_ops exige 36 caracteres).
+const UID_REJEITADA = '22222222-2222-2222-2222-222222222222';
+const UID_RECUSADA = '33333333-3333-3333-3333-333333333333';
+const UID_HTTP = '44444444-4444-4444-4444-444444444444';
+const UID_SEGUNDO = '55555555-5555-5555-5555-555555555555';
+
+// Operação já registrada no envio (sync_ops): sync_conflicts.op_uid é FK e o envio grava sync_ops antes do conflito.
+function registerOp(database, opUid, device, result = 'conflict') {
+  database.prepare(`INSERT INTO sync_ops (op_uid, device_id, kind, result, response) VALUES (?, ?, 'attendance.set', ?, '{}')`)
+    .run(opUid, device, result);
+}
+
 // Cria um atendimento direto no banco (o foco aqui é o conflito, não a agenda).
 function appointment({ attendance = 'presente', origin = null, kind = 'regular' } = {}) {
   const info = db.prepare(`INSERT INTO appointments (student_id, date, start_time, duration_min, kind, origin_appointment_id, attendance)
@@ -41,8 +54,10 @@ function appointment({ attendance = 'presente', origin = null, kind = 'regular' 
 
 // Conflito de presença em que o celular mudou depois (vale a presença do celular).
 function presenceConflict(apptId, overrides = {}) {
+  const opUid = overrides.opUid ?? crypto.randomUUID();
+  registerOp(db, opUid, deviceId);
   return recordConflict(db, {
-    opUid: `op-${Math.random().toString(36).slice(2)}`,
+    opUid,
     kind: 'both_changed',
     rule: 'latest_wins',
     entityType: 'appointment',
@@ -85,8 +100,9 @@ describe('recordConflict (aviso e registro)', () => {
 
   it('recusa conflito sem versão vencedora, com código de erro SYNC e sem outra versão', () => {
     const apptId = appointment();
+    registerOp(db, UID_REJEITADA, deviceId, 'rejected');
     const rejected = recordConflict(db, {
-      opUid: 'op-rejeitada',
+      opUid: UID_REJEITADA,
       kind: 'rejected',
       rule: 'target_missing',
       entityType: 'appointment',
@@ -112,7 +128,7 @@ describe('listar conflitos (CA-12.3)', () => {
   it('lista os abertos com o contador e aceita o filtro all', () => {
     const apptId = appointment();
     presenceConflict(apptId);
-    presenceConflict(apptId, { opUid: 'segundo' });
+    presenceConflict(apptId, { opUid: UID_SEGUNDO });
     const open = listConflicts(db);
     expect(open.open_count).toBe(2);
     expect(open.items).toHaveLength(2);
@@ -162,8 +178,9 @@ describe('resolver: manter ou trocar (CA-12.2)', () => {
 
   it('conflito recusado: "Entendi" mantém e a troca não é aceita', () => {
     const apptId = appointment();
+    registerOp(db, UID_RECUSADA, deviceId, 'rejected');
     const rejected = recordConflict(db, {
-      opUid: 'op-recusada', kind: 'rejected', rule: 'rule_violation', entityType: 'appointment', entityId: apptId,
+      opUid: UID_RECUSADA, kind: 'rejected', rule: 'rule_violation', entityType: 'appointment', entityId: apptId,
       field: 'attendance', deviceValue: 'presente', deviceChangedAt: DEVICE_AT, deviceId, errorCode: 'SYNC-204',
     });
     expect(() => resolveConflict(db, rejected.id, 'swap')).toThrow();
@@ -206,8 +223,9 @@ describe('rotas HTTP dos conflitos', () => {
     const dev = registerDevice(httpDb, { platform: 'iphone' }).device_id;
     const apptId = Number(httpDb.prepare(`INSERT INTO appointments (student_id, date, start_time, duration_min, attendance)
       VALUES (?, '2026-12-22', '08:00', 60, 'presente')`).run(sid).lastInsertRowid);
+    registerOp(httpDb, UID_HTTP, dev);
     conflictId = recordConflict(httpDb, {
-      opUid: 'op-http', kind: 'both_changed', rule: 'latest_wins', entityType: 'appointment', entityId: apptId,
+      opUid: UID_HTTP, kind: 'both_changed', rule: 'latest_wins', entityType: 'appointment', entityId: apptId,
       field: 'attendance', winner: 'device', serverValue: 'falta', serverChangedAt: SERVER_AT, serverChangedBy: 'computer',
       deviceValue: 'presente', deviceChangedAt: DEVICE_AT, deviceId: dev,
     }).id;

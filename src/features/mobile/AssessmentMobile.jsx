@@ -49,7 +49,8 @@ export function AssessmentMobile({ id }) {
     const queued = assessmentOp(a.student_id, v, { uid });
     enqueueOp(queued);
     try {
-      await api.post(`/students/${a.student_id}/assessments`, v);
+      // Mesmo uid da operação da fila: se o envio da fila chegar antes ou depois, o computador não cria duas.
+      await api.post(`/students/${a.student_id}/assessments`, { ...v, assessment_uid: uid });
       removeOp(queued.op_uid);
       toast.success('Avaliação enviada ao computador.');
       navigate(`/atendimento/${id}`);
