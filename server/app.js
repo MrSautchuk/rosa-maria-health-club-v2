@@ -187,14 +187,9 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
   api.put('/appointments/:id/attendance', r((req) => appts.setAttendance(db, id(req), req.body.status)));
   api.post('/appointments/:id/reschedule', r((req) => appts.rescheduleAppointment(db, id(req), req.body, { force: !!req.body.force })));
   api.get('/appointments/:id/reschedule-suggestions', r((req) => getRescheduleSuggestions(db, id(req))));
-  // RF-19 (ADR-0008): marcação por exercício. A rota de treino inteiro (executions) saiu.
+  // RF-19 (ADR-0008): marcação por exercício. A rota de treino inteiro (executions) saiu de vez.
   api.post('/appointments/:id/exercise-marks', r((req) => markExercise(db, id(req), req.body ?? {})));
   api.post('/exercise-marks/:uid/undo', r((req) => undoExerciseMark(db, req.params.uid)));
-  api.put('/appointments/:id/executions/items', r((req) => appts.toggleExecutionItem(db, id(req), {
-    blockId: Number(req.body?.block_id),
-    itemId: Number(req.body?.item_id),
-    done: Boolean(req.body?.done),
-  })));
   api.put('/appointments/:id/executions/items/adjust', r((req) => appts.adjustExecutionItem(db, id(req), {
     blockId: Number(req.body?.block_id),
     itemId: Number(req.body?.item_id),

@@ -579,48 +579,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/ServerError"
-  "/appointments/{id}/executions/items":
-    put:
-      tags:
-        - Atendimentos
-      summary: "Marcar ou desmarcar um exercício feito no atendimento"
-      operationId: toggleExecutionItem
-      x-requirement: RF-19
-      x-roles: [personal]
-      description: "Marca (done true) ou desmarca (done false) um item do bloco previsto. Quando todos os itens do bloco ficam feitos, o bloco é registrado como execução feita. Não funciona com falta no atendimento."
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            minimum: 1
-          description: Identificador do atendimento
-      requestBody:
-        required: true
-        content:
-          "application/json":
-            schema:
-              $ref: "#/components/schemas/ExecutionItemToggleInput"
-      responses:
-        "200":
-          description: OK. Devolve o atendimento atualizado.
-          content:
-            "application/json":
-              schema:
-                $ref: "#/components/schemas/AppointmentView"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/ServerError"
   "/appointments/{id}/executions/items/adjust":
     put:
       tags:
@@ -2878,22 +2836,6 @@ components:
                 format: date
               value:
                 type: number
-    ExecutionItemToggleInput:
-      type: object
-      required:
-        - block_id
-        - item_id
-        - done
-      properties:
-        block_id:
-          type: integer
-          minimum: 1
-        item_id:
-          type: integer
-          minimum: 1
-          description: Identificador do item do bloco (block_items)
-        done:
-          type: boolean
     ExecutionItemAdjustInput:
       type: object
       description: "Ajuste só deste atendimento. Campos vazios voltam ao valor previsto no bloco"

@@ -25,8 +25,6 @@ function conflictsByExercise(conflicts = []) {
 /** Ação do toque: desmarca a marcação existente, ou marca um exercício novo com uid novo. */
 function requestToggle(appt, block, it, index) {
   if (it.mark) return api.post(`/exercise-marks/${it.mark.uid}/undo`);
-  // Treino marcado antes da troca de modelo (sem marcação por exercício): desmarca pela rota antiga.
-  if (it.done) return api.put(`/appointments/${appt.id}/executions/items`, { block_id: block.id, item_id: it.id, done: false });
   return api.post(`/appointments/${appt.id}/exercise-marks`, {
     uid: newUid(),
     block_id: block.id,
@@ -124,7 +122,8 @@ export function BlockAccordion({ block, appt, defaultOpen, onChange }) {
                 key={it.id}
                 it={it}
                 index={index}
-                disabled={busyIds.has(it.id) || falta}
+                // Registro antigo de treino inteiro (sem marcação por exercício): só leitura, não desmarca.
+                disabled={busyIds.has(it.id) || falta || (it.done && !it.mark)}
                 canEdit={canEdit}
                 isEditing={isEditing}
                 conflicts={conflictsOf.get(it.exercise_id) ?? []}

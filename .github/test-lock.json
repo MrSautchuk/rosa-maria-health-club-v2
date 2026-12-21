@@ -18,7 +18,7 @@
     "reschedule-texts.test.js": "d68b2a250f8b9d68b1df277258250046cb74c8fb21028499acc01a6069969e5e",
     "roles.test.js": "843b03f28c7baceea1c53fabec5635e57c604ca82bad721a662b48a77a6b0fad",
     "security-headers.test.js": "c3f0e97205bd44d16530b5779d2b87c81dca1733dd26ee39986dbe03f31a2a3f",
-    "services.test.js": "4cae1b405e53193358322663d6ddc4130fccc79a7bd8bcffa2c0848139ee3d56",
+    "services.test.js": "988367b03cb2a67479feadca3bb0d0668ef2015e1fb95852a5f1989ace33f621",
     "training-progress.test.js": "335bae6b8099e27e392cfeca2b97a5f7b0a1705e1927a4d4fffc7c5be8db560a",
     "uploads-access.test.js": "fdcd2c0613bdd0da39e9468fdf7c8800801dee53b57ff34354eb19bcd67caf1c"
   }
