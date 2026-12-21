@@ -15,6 +15,7 @@
     "exercise-marks-routes.test.js": "2641ef347fd8c3be2cad3c63652a1be0bbd39f43e0b00c7bb0e500777eb4b737",
     "exercise-marks.test.js": "0b9fb60221cd3e758637e02a6fa649b41ffc4dc5c8f1503ccf01692695277745",
     "first-login.test.js": "46024d1e4083f8dbac5faebec3c1be2ae50372ba4612fea3986e56e4a36019c3",
+    "local-copy.test.js": "641c3591b279513c83a5f8aff3b1f46f6d971cbbc27d1a6fdbbe77a51878d4da",
     "mobile-assessment.test.js": "0a0ac79080206c230563f6723e0da5c70d2fe1a4ab3a1c676a85e2f560a2b9dd",
     "notifications.test.js": "62ce5b71ac5cbc68c6c080ba0a55f447311d4dbb12736cd615ed3f4537fc4b4b",
     "offline-assessment-op.test.js": "98e417019498dbf210320ce89e146802f05cafb50a411f5d024bfe6ff7568f59",
@@ -28,10 +29,12 @@
     "roles.test.js": "843b03f28c7baceea1c53fabec5635e57c604ca82bad721a662b48a77a6b0fad",
     "security-headers.test.js": "c3f0e97205bd44d16530b5779d2b87c81dca1733dd26ee39986dbe03f31a2a3f",
     "services.test.js": "29773417d22666b13492e99a4e6f2ee8fde56ac35e1892eb8440043f20a8d19c",
+    "session-expiry.test.js": "0fcb0f1a3a45d8fff426cb62e2ddfb8b1333fa37a09d8261f72b32b8d849e722",
     "sync-api.test.js": "58ac5789852685424e5c3922e735681c33bddfec3ec6a87cc6f31b2ae8d23921",
     "sync-conflict-wiring.test.js": "b8353fa14729d5245daf8ed98c9ec66bd7f00910f6befee9a17d33ad5fdaf98d",
     "sync-loop.test.js": "75371f664e43a3caa98c5da2be6ae88d8c84f21c604768f452e47c8c6446c19e",
     "sync-queue.test.js": "1c67b331c8de86552e872ec55beac51f500d6888f8e68c4342f619dc29f21f69",
+    "sync-snapshot-abertura.test.js": "4d22e5b6735a4cf0757a6dd1ac1d4addd12d963261ad694e0b80b7b134a29f63",
     "training-progress.test.js": "335bae6b8099e27e392cfeca2b97a5f7b0a1705e1927a4d4fffc7c5be8db560a",
     "uploads-access.test.js": "fdcd2c0613bdd0da39e9468fdf7c8800801dee53b57ff34354eb19bcd67caf1c"
   }

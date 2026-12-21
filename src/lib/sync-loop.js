@@ -1,13 +1,16 @@
-// Laço de sincronização do celular (ADR-0002 §3): push da fila e, só depois de a fila esvaziar, o snapshot.
-// Quando: ao abrir, ao voltar o foco, ao ficar online, ao gravar uma marcação e a cada 30 s.
+// Laço de sincronização do celular (ADR-0002 §3). Quando roda: ao abrir, ao voltar o foco, ao ficar online,
+// ao gravar uma marcação e a cada 30 s (se houver fila). Toda rodada envia a fila (push).
+// A cópia (snapshot) é baixada só na abertura: uma vez por carregamento, depois de a fila esvaziar. Se a fila
+// não esvaziar, tenta de novo na rodada seguinte até conseguir uma vez.
 // Sem internet ou com falha, espera crescente (5 s, 15 s, 60 s). Sem sessão e sem token, não roda.
-// A parte pura (quando rodar, o que fazer depois de falhar) fica aqui em cima e é testada; o resto é efeito fino.
+// A parte pura (quando rodar, o que fazer depois de falhar, quando baixar a cópia) fica aqui em cima e é testada.
 import { backoffMs, nextBatch, buildPushBody, applyResults, markAttempt } from './sync-queue.js';
 import { readQueue, writeQueue, OUTBOX_EVENT } from './sync-outbox.js';
 import { loadDevice, clearDevice, markRevoked } from './device-token.js';
+import { META_KEY, applyWipe, wipePlan } from './local-copy.js';
 
+export { META_KEY };
 export const SYNC_INTERVAL_MS = 30000;
-export const META_KEY = 'rm_sync_meta_v1';
 export const INITIAL_STATE = Object.freeze({ failures: 0, nextAllowedAt: 0 });
 
 /** Pode rodar agora? Não se já está rodando, offline, sem aparelho ou antes da espera da última falha. */
@@ -29,6 +32,11 @@ export function snapshotAllowed(queue) {
 /** 401 do servidor nas rotas do celular = aparelho revogado (SYNC-302). */
 export const isRevoked = (status) => status === 401;
 
+/** Baixar a cópia agora? Só uma vez por carregamento do app (na abertura) e com a fila vazia. */
+export function snapshotDue({ snapshotDone, queue }) {
+  return !snapshotDone && snapshotAllowed(queue);
+}
+
 const jsonHeaders = (token) => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' });
 
 /**
@@ -48,12 +56,17 @@ export function createSyncLoop({
   let busy = false;
   let timer = null;
   let stopped = false;
+  // Cada laço é um carregamento do app: a cópia é baixada uma vez por ele.
+  let snapshotDone = false;
 
-  const revoke = () => {
+  // Revogado no computador: a fila é descartada (o aviso sai por onRevoked) e a cópia some.
+  const revoke = async () => {
+    const discarded = readQueue(storage).length;
     clearDevice(storage);
     markRevoked(storage);
     stopped = true;
-    onRevoked();
+    await applyWipe(wipePlan('revoked'), storage);
+    onRevoked({ discarded });
   };
 
   async function pushQueue(device) {
@@ -71,7 +84,7 @@ export function createSyncLoop({
       state = afterFailure(state, now());
       return false;
     }
-    if (isRevoked(res.status)) { revoke(); return false; }
+    if (isRevoked(res.status)) { await revoke(); return false; }
     if (!res.ok) {
       writeQueue(markAttempt(readQueue(storage), batch.map((op) => op.op_uid)), storage);
       state = afterFailure(state, now());
@@ -83,12 +96,14 @@ export function createSyncLoop({
     return true;
   }
 
+  /** Baixa a cópia. true se ela foi gravada; false se falhou (a próxima rodada tenta de novo). */
   async function downloadCopy(device) {
     const res = await fetchImpl('/api/sync/snapshot', { headers: jsonHeaders(device.device_token) });
-    if (isRevoked(res.status)) { revoke(); return; }
-    if (!res.ok) return;
+    if (isRevoked(res.status)) { await revoke(); return false; }
+    if (!res.ok) return false;
     const body = await res.json();
     storage.setItem(META_KEY, JSON.stringify({ last_sync_at: body.server_time }));
+    return true;
   }
 
   async function cycle() {
@@ -100,7 +115,9 @@ export function createSyncLoop({
         const pushed = await pushQueue(device);
         if (!pushed) return;
       }
-      if (snapshotAllowed(readQueue(storage))) await downloadCopy(device);
+      if (snapshotDue({ snapshotDone, queue: readQueue(storage) })) {
+        snapshotDone = await downloadCopy(device);
+      }
     } catch {
       state = afterFailure(state, now());
     } finally {
