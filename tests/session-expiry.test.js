@@ -24,6 +24,6 @@ describe('isSessionExpired', () => {
   });
 
   it('texto do aviso na tela de login', () => {
-    expect(SESSION_EXPIRED_TEXT).toBe('Sua sessão venceu. Entre novamente.');
+    expect(SESSION_EXPIRED_TEXT).toBe('Seu acesso venceu. Entre de novo para continuar.');
   });
 });
