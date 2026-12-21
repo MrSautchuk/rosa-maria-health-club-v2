@@ -123,3 +123,29 @@ describe('revogar (DELETE /devices/{id})', () => {
     expect(() => devices.revokeDevice(db, 'nao-existe')).toThrow(AppError);
   });
 });
+
+describe('título do aviso de 3 dias acompanha o nome (ADR-0011 §2)', () => {
+  it('renomear reescreve só o aviso aberto desse celular, na mesma transação', () => {
+    const { device_id } = devices.registerDevice(db, { platform: 'android' });
+    const other = devices.registerDevice(db, { platform: 'iphone' }).device_id;
+    const insert = db.prepare(`INSERT INTO notifications (kind, ref_type, ref_id, title, requires_action, resolved_at)
+      VALUES ('device_stale', 'device', ?, ?, 1, ?)`);
+    insert.run(device_id, 'O celular Android não sincroniza há 3 dias', null);
+    insert.run(other, 'O celular iPhone não sincroniza há 3 dias', null);
+    insert.run(device_id, 'Antigo', '2026-12-01T00:00:00.000Z');
+    devices.renameDevice(db, device_id, { name: 'Celular da Rosa' });
+    const titles = db.prepare("SELECT ref_id, title FROM notifications WHERE kind = 'device_stale' ORDER BY id").all();
+    expect(titles[0].title).toBe('O celular Celular da Rosa não sincroniza há 3 dias');
+    expect(titles[1].title).toBe('O celular iPhone não sincroniza há 3 dias');
+    expect(titles[2].title).toBe('Antigo');
+  });
+
+  it('nome inválido não muda nem o celular nem o aviso (transação desfeita)', () => {
+    const { device_id } = devices.registerDevice(db, { platform: 'android' });
+    db.prepare(`INSERT INTO notifications (kind, ref_type, ref_id, title, requires_action)
+      VALUES ('device_stale', 'device', ?, 'O celular Android não sincroniza há 3 dias', 1)`).run(device_id);
+    expect(errorOf(() => devices.renameDevice(db, device_id, { name: '' }))).toBeDefined();
+    expect(db.prepare('SELECT name FROM devices WHERE id = ?').get(device_id).name).toBe('Android');
+    expect(db.prepare('SELECT title FROM notifications WHERE ref_id = ?').get(device_id).title).toBe('O celular Android não sincroniza há 3 dias');
+  });
+});

@@ -36,3 +36,8 @@ export function daysSince(reference, now = Date.now()) {
   if (!Number.isFinite(ref) || !Number.isFinite(current)) return 0;
   return Math.max(0, Math.floor((current - ref) / DAY_MS));
 }
+
+/** Título do aviso device_stale (T-07.11). Fica aqui para o job e o renomear usarem o mesmo texto. */
+export function staleTitle(name) {
+  return `O celular ${name} não sincroniza há 3 dias`;
+}

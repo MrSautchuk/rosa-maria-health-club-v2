@@ -751,6 +751,7 @@ paths:
       summary: Aparelhos registrados (celulares)
       operationId: listDevices
       x-requirement: RF-13, RF-16
+      x-roles: [personal]
       responses:
         "200":
           description: OK
@@ -770,6 +771,7 @@ paths:
       summary: Registra este celular (exige sessão aberta pelo código)
       operationId: registerDevice
       x-requirement: RF-11, RF-13
+      x-roles: [personal]
       description: "O device_token aparece só nesta resposta; o celular guarda cifrado (ADR-0004). No banco fica só o resumo. Nome automático (CA-17.5, ADR-0011): o celular manda só o tipo do aparelho; o servidor dá o nome \"Android\" ou \"iPhone\" e, se já houver um celular ativo com esse nome, acrescenta \" 2\", \" 3\"… (T-12.23). Não se lê o modelo do aparelho."
       requestBody:
         required: true
@@ -823,6 +825,7 @@ paths:
       summary: "Renomeia um celular (Configurações › Celular)"
       operationId: renameDevice
       x-requirement: CA-17.5, RF-13
+      x-roles: [personal]
       description: "O servidor tira os espaços do começo e do fim. Regras (ADR-0011): 1 a 30 caracteres; sem repetir o nome de outro celular ativo (sem diferenciar maiúsculas). Erros em errors.name (422): vazio, longo ou repetido (T-12.25). Celular revogado ou inexistente: 404. O nome novo vale na hora na lista, nos conflitos (device_name) e no título do aviso de 3 dias que estiver aberto."
       security:
         - cookieSession: []
@@ -869,6 +872,7 @@ paths:
       summary: Revoga um celular (perdido ou trocado). O token para de valer na hora
       operationId: revokeDevice
       x-requirement: RF-13
+      x-roles: [personal]
       description: Também resolve o aviso de 3 dias (device_stale) desse celular, se houver.
       parameters:
         - name: deviceId

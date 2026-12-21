@@ -1,10 +1,10 @@
 // Celulares conectados (ADR-0011, RF-13, RF-16, CA-17.4, CA-17.5). Registro pelo celular, lista,
 // renomear e revogar. O device_token aparece só na resposta do registro; no banco fica o SHA-256.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { nowIso } from '../db.js';
+import { nowIso, tx } from '../db.js';
 import { assertValid, notFound, AppError } from './errors.js';
 import { autoName, cleanName, validateName, DEVICE_PLATFORMS } from '../../shared/domain/device-name.js';
-import { isStale } from '../../shared/domain/device-staleness.js';
+import { isStale, staleTitle } from '../../shared/domain/device-staleness.js';
 
 const sha256 = (value) => createHash('sha256').update(String(value)).digest('hex');
 
@@ -61,22 +61,29 @@ export function registerDevice(db, body = {}) {
 }
 
 /** Renomeia um celular ativo. O nome novo vale na hora na lista e nos avisos. */
+// Na mesma transação, o título do aviso de 3 dias aberto desse celular também muda (ADR-0011 §2).
 export function renameDevice(db, deviceId, body = {}, now = new Date()) {
-  const row = findActive(db, deviceId);
-  const errors = validateName(body?.name, activeNames(db, row.id));
-  assertValid(errors);
-  const name = cleanName(body.name);
-  db.prepare('UPDATE devices SET name = ? WHERE id = ?').run(name, row.id);
-  return toDevice({ ...row, name }, now);
+  return tx(db, () => {
+    const row = findActive(db, deviceId);
+    assertValid(validateName(body?.name, activeNames(db, row.id)));
+    const name = cleanName(body.name);
+    db.prepare('UPDATE devices SET name = ? WHERE id = ?').run(name, row.id);
+    db.prepare(`UPDATE notifications SET title = ?
+      WHERE kind = 'device_stale' AND ref_type = 'device' AND ref_id = ? AND resolved_at IS NULL AND dismissed_at IS NULL`)
+      .run(staleTitle(name), row.id);
+    return toDevice({ ...row, name }, now);
+  });
 }
 
 /** Revoga o celular: o token deixa de valer e o aviso de 3 dias dele (se houver) se resolve. */
 export function revokeDevice(db, deviceId) {
-  const row = findActive(db, deviceId);
-  const at = nowIso();
-  db.prepare('UPDATE devices SET revoked_at = ? WHERE id = ?').run(at, row.id);
-  db.prepare(`UPDATE notifications SET resolved_at = ?
-    WHERE kind = 'device_stale' AND ref_type = 'device' AND ref_id = ? AND resolved_at IS NULL`)
-    .run(at, row.id);
-  return { ok: true };
+  return tx(db, () => {
+    const row = findActive(db, deviceId);
+    const at = nowIso();
+    db.prepare('UPDATE devices SET revoked_at = ? WHERE id = ?').run(at, row.id);
+    db.prepare(`UPDATE notifications SET resolved_at = ?
+      WHERE kind = 'device_stale' AND ref_type = 'device' AND ref_id = ? AND resolved_at IS NULL`)
+      .run(at, row.id);
+    return { ok: true };
+  });
 }
