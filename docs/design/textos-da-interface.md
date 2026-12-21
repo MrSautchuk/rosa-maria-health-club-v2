@@ -65,12 +65,12 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | ID | Onde | Texto |
 | --- | --- | --- |
 | T-05.1 | W05 | Toque no leitor de digital · O leitor do celular já abriu. |
-| T-05.2 | Botões | Usar a digital / Usar o código |
-| T-05.3 | W05b | Quer abrir com a digital? · É mais rápido que digitar o código. O código continua valendo. · Usar a digital / Agora não |
+| T-05.2 | Botões | Usar a digital / ~~Usar o código~~ *Usar a senha (a aprovar)* |
+| T-05.3 | W05b | Quer abrir com a digital? · É mais rápido que digitar a senha. ~~O código continua valendo.~~ *A senha continua valendo (a aprovar).* · Usar a digital / Agora não |
 | T-05.4 | W05b sucesso | Pronto. Na próxima vez, é só tocar no leitor. |
-| T-05.5 | Falhou | A digital não foi reconhecida. Use o código de acesso. |
-| T-05.6 | Endereço por IP | Neste endereço o celular só abre com o código de acesso. |
-| T-05.7 | W05c | O código de acesso mudou · Você trocou o código no computador. Digite o código novo uma vez para continuar usando a digital. · Confirmar |
+| T-05.5 | Falhou | A digital não foi reconhecida. Use ~~o código de acesso~~ *a senha (a aprovar)*. |
+| ~~T-05.6~~ | ~~Endereço por IP~~ | ~~Neste endereço o celular só abre com o código de acesso.~~ *Superado em 20/12/2026: sem IP na nuvem.* |
+| ~~T-05.7 | W05c | O código de acesso mudou · Você trocou o código no computador. Digite o código novo uma vez para continuar usando a digital. · Confirmar~~ | *Superado em 20/12/2026 (ADR-0012): não há código a trocar.* |
 
 ## T-07 — Conexão, pendências e avisos
 
@@ -182,7 +182,7 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | --- | --- | --- |
 | T-15.1 | Celular não acha (2 min) | *Proposta de 20/12/2026 (nuvem; o texto antigo falava em computador e Wi-Fi do estúdio, ver nota acima):* Não estou conseguindo falar com o sistema · 1. Confira se o celular tem internet (Wi-Fi ou dados). 2. Toque em Procurar de novo. Se continuar, avise o Allan. · Procurar de novo · Cód. de erro NET-102 · Você pode continuar marcando normalmente. || T-16.1 | Aviso de bloqueio, computador (só por falta de uso: 60 s antes dos 15 min) | Vai travar por segurança · O sistema trava em {m:ss} por falta de uso. O que você digitou fica guardado. · Continuar usando |
 | T-16.1 | Aviso de bloqueio, computador (só por falta de uso: 60 s antes dos 15 min) | Vai travar por segurança · O sistema trava em {m:ss} por falta de uso. O que você digitou fica guardado. · Continuar usando |
-| T-16.2 | Aviso de bloqueio, celular (só por falta de uso: 30 s antes dos 5 min) | Vai travar por segurança · O app trava em {m:ss} por falta de uso. O que você marcou fica guardado. · Continuar usando · (app em segundo plano ou tela do aparelho bloqueada: trava na hora, sem aviso) |
+| T-16.2 | Aviso de bloqueio, celular (só por falta de uso: 30 s antes dos 5 min) *(a decidir em 20/12/2026: depende de o bloqueio apagar ou não a cópia local)* | Vai travar por segurança · O app trava em {m:ss} por falta de uso. O que você marcou fica guardado. · Continuar usando · (app em segundo plano ou tela do aparelho bloqueada: trava na hora, sem aviso) |
 | T-17.1 | Atualização ok | Atualização concluída · Versão {v} instalada. Seus dados foram preservados. · Abrir o sistema |
 | T-17.2 | Atualização falhou | A atualização não deu certo · Voltamos para a versão {v anterior}. Seus dados estão como antes. Avise o Allan. · Cód. de erro UPD-201 |
 | T-17.3 | Celular atualizado | App atualizado para a versão {v}. |

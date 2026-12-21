@@ -7,7 +7,7 @@
 
 O protótipo (RF-01 a RF-10) já roda em JavaScript: React 18 + Vite 6 + vite-plugin-pwa nas telas,
 Express 4 no servidor e SQLite pelo módulo nativo `node:sqlite` (Node ≥ 22.13). Esta rodada traz
-celular sem o computador (RF-11), conflitos (RF-12), código de acesso e digital (RF-13), backup por
+celular sem o computador (RF-11), conflitos (RF-12), ~~código de acesso~~ *(superado por login e senha, ADR-0012)* e digital (RF-13), backup por
 e-mail (RF-14), atualização por pendrive (RF-15), avisos (RF-16, RF-17), falta com sugestão (RF-18) e
 marcação por exercício (RF-19).
 
@@ -56,7 +56,7 @@ Versão do Node fixada: **Node 22 LTS (≥ 22.13)**, levado em versão portátil
 | ADR | Assunto |
 | --- | --- |
 | 0002 | Protocolo de sincronização offline e conflitos |
-| 0003 | Nome fixo do computador na rede e certificado |
+| 0003 | Nome fixo do computador na rede e certificado — *DESCARTADO em 20/12/2026 (nuvem)* |
 | 0004 | Acesso: código, sessões, aparelhos, criptografia no celular e digital |
 | 0005 | Backup por e-mail e restauração |
 | 0006 | Pacote de atualização por pendrive |

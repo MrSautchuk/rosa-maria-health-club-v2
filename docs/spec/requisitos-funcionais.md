@@ -72,7 +72,7 @@ Como Rosa, quero que só eu abra o sistema, para proteger os dados dos alunos.
 - **CA-13.2** O sistema bloqueia conforme RN-11: no computador após 15 min sem uso; no celular sempre
   que o app é fechado, vai para segundo plano ou a tela do aparelho é bloqueada, e após 5 min sem uso.
   O aviso "Continuar usando" aparece só antes do bloqueio por falta de uso (60 s antes no computador,
-  30 s no celular). (T)
+  30 s no celular, *a decidir em 20/12/2026*). (T)
 - **CA-13.3** A conferência funciona no celular sem o computador (offline). (T)
 - **CA-13.4** Depois de 5 erros seguidos, cada nova tentativa exige uma espera crescente (RN-04). (T)
 - ~~**CA-13.5** No computador, com o código de recuperação, a Rosa gera um novo código de acesso; o
@@ -144,7 +144,7 @@ Como Rosa, quero um lugar único com os avisos do sistema, para não deixar nada
   {nome} não sincroniza há 3 dias" e o celular avisa "Este celular não sincroniza há 3
   dias"; os dois avisos somem na próxima sincronização (Allan, 29/11/2026). (T)
 - **CA-17.5** O nome do celular nos avisos e conflitos é "Android" ou "iPhone", conforme o aparelho,
-  e pode ser renomeado no computador (Allan, 29/11/2026). (T)
+  e pode ser renomeado no computador (Allan, 29/11/2026). (T) *Revisado em 20/12/2026 (decisão do Allan): o iPhone tem paridade com o Android em tudo. A solução de trava de tela no iPhone está **a decidir** (ver RNF-SEG-03).*
 
 ### RF-18 — Falta com sugestão de remarcação (Must)
 
