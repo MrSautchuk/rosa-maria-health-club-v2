@@ -15,7 +15,7 @@ import { activeMarksByAppointment, markedExerciseRows } from './marks-queries.js
 import { normalizeAnamnesis, hasParqAlert, findRestrictionConflicts } from '../../shared/domain/health.js';
 import { validateRescheduleTarget } from '../../shared/domain/validation.js';
 import { assertValid } from './errors.js';
-import { notifyAbsence } from './notifications.js';
+import { notifyAbsence, resolveNotification } from './notifications.js';
 import { toISODate, weekdayOf, addDays, isValidDate, parseTime, minutesOfDay } from '../../shared/domain/time.js';
 
 /** Gera (sem duplicar) os atendimentos regulares de uma data a partir da programação. */
@@ -333,8 +333,11 @@ export function setAttendance(db, id, status) {
   if (!check.ok) throw new AppError(409, check.error);
   db.prepare('UPDATE appointments SET attendance = ?, attendance_at = ? WHERE id = ?')
     .run(status, status === ATTENDANCE.PENDENTE ? null : nowIso(), id);
+  // CA-18.1 cria o aviso "remarcar?"; deixar de ser falta resolve o aviso (decisão do coordenador).
   if (status === ATTENDANCE.FALTA) {
     notifyAbsence(db, { appointmentId: id, studentName: appt.student_name, date: appt.date, startTime: appt.start_time });
+  } else {
+    resolveNotification(db, 'absence', 'appointment', id);
   }
   return getAppointmentView(db, id);
 }
@@ -375,6 +378,8 @@ export function rescheduleAppointment(db, id, target, { force = false } = {}) {
       INSERT INTO appointments (student_id, date, start_time, duration_min, schedule_id, kind, origin_appointment_id, attendance, block_ids)
       VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?)`)
       .run(n.student_id, n.date, n.start_time, n.duration_min, n.kind, n.origin_appointment_id, n.attendance, JSON.stringify(n.block_ids));
+    // CA-18.3: a remarcação existe, então o aviso "remarcar?" some.
+    resolveNotification(db, 'absence', 'appointment', id);
     return getAppointmentView(db, Number(lastInsertRowid));
   });
 }

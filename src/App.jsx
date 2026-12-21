@@ -18,6 +18,7 @@ import { AttendancePage } from './features/attendance/AttendancePage.jsx';
 import { EvolutionPage } from './features/evolution/EvolutionPage.jsx';
 import { SettingsPage } from './features/settings/SettingsPage.jsx';
 import { NotificationsPage } from './features/notifications/NotificationsPage.jsx';
+import { ReschedulePage } from './features/reschedule/ReschedulePage.jsx';
 import { Atendimento } from './features/mobile/Atendimento.jsx';
 import { LoginPage } from './features/auth/LoginPage.jsx';
 import { FirstLoginPage } from './features/auth/FirstLoginPage.jsx';
@@ -80,6 +81,7 @@ function AuthenticatedApp() {
             <Route path="evolucao" element={<EvolutionPage />} />
             <Route path="configuracoes" element={<SettingsPage />} />
             <Route path="avisos" element={<NotificationsPage />} />
+            <Route path="remarcar/:appointmentId" element={<ReschedulePage />} />
             <Route path="*" element={<EmptyState title="Página não encontrada" action={<Link className="btn btn-secondary" to="/">Voltar à visão geral</Link>} />} />
           </Route>
         )}
