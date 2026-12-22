@@ -30,6 +30,7 @@ import { LoginPage } from './features/auth/LoginPage.jsx';
 import { FirstLoginPage } from './features/auth/FirstLoginPage.jsx';
 import { PublicAnamnesisPage } from './features/public/PublicAnamnesisPage.jsx';
 import { AppLockGate } from './features/lock/AppLockGate.jsx';
+import { AdminRoutes } from './features/admin/AdminRoutes.jsx';
 import { EmptyState, Brand, Monogram } from './components/ui.jsx';
 
 /** Central de avisos no celular (mesma tela, largura de celular). */
