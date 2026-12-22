@@ -3,7 +3,7 @@ import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import {
   LayoutGrid, Users, Dumbbell, Layers, CalendarDays, ClipboardCheck, LineChart, Settings,
   Smartphone, Download, WifiOff, Info, Plus, LogOut, ChevronDown, FolderKanban, CalendarRange, BarChart3,
-  HeartPulse, UserCog, TriangleAlert, ScrollText, ShieldCheck,
+  HeartPulse, UserCog, TriangleAlert, ScrollText, ShieldCheck, IdCard,
 } from 'lucide-react';
 import { BrandPill, initialsOf } from '../../components/ui.jsx';
 import { BellLink } from '../notifications/BellLink.jsx';
@@ -28,6 +28,7 @@ const ICONES_ITEM = {
   agenda: CalendarDays,
   frequencia: ClipboardCheck,
   evolucao: LineChart,
+  'admin-alunos': IdCard,
   'admin-saude': HeartPulse,
   'admin-usuarios': UserCog,
   'admin-erros': TriangleAlert,

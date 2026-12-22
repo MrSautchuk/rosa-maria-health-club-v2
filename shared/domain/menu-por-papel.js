@@ -28,6 +28,7 @@ const GRUPOS = Object.freeze({
   administracao: Object.freeze({
     id: 'administracao', label: 'Administração',
     itens: Object.freeze([
+      Object.freeze({ id: 'admin-alunos', label: 'Alunos', to: '/admin/alunos' }),
       Object.freeze({ id: 'admin-saude', label: 'Saúde do sistema', to: '/admin/saude' }),
       Object.freeze({ id: 'admin-usuarios', label: 'Usuários', to: '/admin/usuarios' }),
       Object.freeze({ id: 'admin-erros', label: 'Erros', to: '/admin/erros' }),
