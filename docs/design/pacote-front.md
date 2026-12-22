@@ -1,4 +1,4 @@
-# Pacote para o front — rodada "robustez" (W01–W17)
+# Pacote para o front — rodada "robustez" (W01–W17) + Painel administrativo (W18–W22)
 
 > *Revisado em 20/12/2026 (nuvem): ADR-0012 trocou o código de acesso por usuário e senha. As telas de código e as rotas `/auth/*` de código estão riscadas como superadas; a redação de cada tela é a aprovar pelo Allan.*
 
@@ -15,10 +15,10 @@ Para: `frontend-specialist` (implementa) e QA (etapa 4, confere).
 | --- | --- | --- |
 | Identidade, cores, fontes, assinaturas | `DESIGN.md` | Não muda. Nada de cor, fonte ou raio novo |
 | Tokens já no formato da stack | `src/styles/tokens.css` | Fonte única dos valores (variáveis CSS; o projeto não usa Tailwind). Nenhum valor solto no CSS |
-| Desenho de cada tela | `wireframes/telas-rodada-2.md` (W01–W17) | Mobile first; o computador vem descrito embaixo de cada tela |
+| Desenho de cada tela | `wireframes/telas-rodada-2.md` (W01–W17); painel administrativo W18–W22 descrito só aqui (§3, sem wireframe ainda) | Mobile first; o computador vem descrito embaixo de cada tela |
 | Visual de referência | `prototipo/index.html` (código `RM-482915`) | Classes com os mesmos nomes de `src/styles` (`btn`, `tag`, `notice`, `m-head`…). Não é código de produção: é a referência de visual e de comportamento |
 | Textos finais | `textos-da-interface.md` (IDs `T-xx.y`) | Copiar exatamente. Caixa alta só por CSS (`text-transform`) |
-| Fluxos e requisito de cada passo | `fluxos.md` (F1–F13) | — |
+| Fluxos e requisito de cada passo | `fluxos.md` (F1–F13; painel F14–F19) | — |
 | Contratos | `docs/arquitetura/openapi.yaml`, `mapa-de-cards.md` | Lacunas de contrato no §10 |
 | Revisões | `revisao-usabilidade.md`, `revisao-acessibilidade.md` | 0 falhas; requisitos para o front no §8 |
 
@@ -97,6 +97,13 @@ desabilitado (`aria-disabled` + motivo visível, nunca `disabled` em botão), er
 | `RenameDeviceDialog` | W13 | campo preenchido e selecionado · erros T-12.25 · sucesso T-12.26 | Foco no campo ao abrir; volta para "Renomear" ao fechar |
 | `ChangeMailPasswordDialog` | W12b | passo 1 código de recuperação · espera (RN-04) · passo 2 senha nova · sucesso T-12.22 | `autocomplete=new-password` + `username` oculto (e-mail do backup); "Mostrar"; aceita colar com espaços |
 | `Sheet` (folha inferior) | W07, W04 "Esqueci" | aberta · fechada | Fecha com Esc e com o mesmo botão; foco volta a quem abriu |
+| `AdminCard` (lista em cartões, celular) | W18, W19, W20 | normal · foco · ação aberta ("Mais ações") · vazio · carregando (esqueleto) | `article` com nome como título; `dl` com papel, último acesso e estado; ações com 48 px e nome completo ("Redefinir senha de Maria") |
+| `AdminTable` (computador) | W18, W19, W20 | cabeçalho fixo na rolagem · linha normal · carregando | `table` com `caption` oculta visualmente ("Usuários cadastrados"), `th scope="col"`; sem colunas que só aparecem por cor |
+| `FilterBar` | W19, W20 | aberta (computador, na linha) · recolhida em folha (celular, com "Filtrar · 2 filtros") · erro de data (fim antes do início) | `form` com rótulo visível em cada campo; "Aplicar filtros" é o único botão dourado |
+| `UserStateTag` | W18 | Ativo (`success`, `UserCheck`) · Bloqueado (`danger`, `Lock`) · Troca de senha pendente (`warning`, `KeyRound`) · Desativado (`text-muted`, `UserX`) | Texto sempre visível; a cor é o segundo sinal |
+| `OneTimeSecret` | W18c | senha exibida · copiada ("Copiada ✓", 2 s) · caixa marcada (libera Fechar) · falha ao copiar | `code` com `translate="no"`; sem `input`, sem `autocomplete`, fora de URL, toast e log; some ao fechar |
+| `HealthCard` | W21 | valor · "Ainda não ligado" (neutro, `Clock`) · alerta (`danger`, `TriangleAlert`) · carregando | `section` com título; valor em texto, não só em ícone |
+| `ErrorRow` | W20 | fechada · aberta ("Ver detalhes" / "Esconder detalhes") | `button` com `aria-expanded` e `aria-controls`; código como texto, não como cor |
 
 ---
 
@@ -248,6 +255,115 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 
 ---
 
+### Painel administrativo (só superuser) — W18 a W22 · card **#72** · desenho de 20/12/2026
+
+Decisões de desenho (para o Allan aprovar, ver §12 e as perguntas no retorno):
+
+- **Endereço:** mesmo sistema, rota `/admin`, só papel `superuser` (decidido). Quem não é superuser
+  recebe a mesma tela "Página não encontrada" das outras rotas, e não o 403 cru: a spec diz que a Rosa e
+  a nutricionista não sabem que o painel existe.
+- **Funciona no celular:** sim (mobile first). Mesmas rotas e mesmos dados; as listas viram cartões
+  (`AdminCard`), sem tabela com rolagem horizontal (RNF-01). Motivo: o Allan atende de qualquer lugar e o
+  sistema agora roda na nuvem (ADR-0001, revisão de 20/12/2026), então não depende do computador do
+  estúdio. Hoje o `App.jsx` manda todas as rotas que não são de atendimento para `MobileOnlyNotice`; para
+  isso, `/admin/*` precisa sair desse ramo. (Não alterado nesta rodada: é só documentação.)
+- **`/admin` abre em "Saúde do sistema"** (W21): a primeira pergunta do Allan é "está tudo bem?".
+- **Senha provisória** aparece uma única vez (W18c), com copiar e caixa de confirmação; nunca é
+  guardada, repetida em lista ou escrita em URL.
+- **Sem dado de saúde, sem aluno, sem agenda:** o painel só lê registros, acessos e o estado do servidor.
+- Textos: T-18 a T-22. Fluxos: F14 a F19. Estados vazio, carregando e erro estão em cada tela e no §3.
+
+**Rotas:** `/admin` (redireciona para `/admin/saude`) · `/admin/saude` · `/admin/usuarios` (criar e
+editar em diálogo, na própria lista) · `/admin/erros` · `/admin/auditoria`.
+
+**Medidas:** igual ao resto do pacote. Botão principal 48 px; ações de linha 44 px no mínimo (48 px no
+celular); diálogo `min(460px, 100vw − 32px)`; no celular o diálogo ocupa a tela toda (100dvh) e as ações
+ficam no rodapé fixo com `scroll-padding` (§8.6).
+
+### W18 — Usuários: lista · spec item 3 (Lista) · `GET /admin/users`
+- Rota: `/admin/usuarios`. Card **#72**.
+- Contrato: `GET /admin/users` → `AdminUserList` (`id`, `username`, `name`, `role_code`, `contact`, `active`, `last_login_at`, `state`). O `state` vem calculado pelo servidor: inativo > bloqueado > troca pendente > ativo. Sem hash de senha.
+- Componentes: `PageHeader` (faixa "Administração"); botão **Novo usuário** (`UserPlus`), o único dourado da tela. Lista: computador `AdminTable` (Nome, Usuário, Papel, Último acesso, Estado, Ações); celular `AdminCard` por pessoa. Na linha: **Editar** (secundário) e **Mais ações** (abre uma folha com botões: Desbloquear só se bloqueado · Redefinir senha · Excluir, separado por régua). Assim cada linha tem no máximo 2 botões visíveis (Hick).
+- Estado (`UserStateTag`): Ativo (`success`, `UserCheck`) · Bloqueado (`danger`, `Lock`) · Troca de senha pendente (`warning`, `KeyRound`) · Desativado (`text-muted`, `UserX`). Sempre com texto.
+  - Mapeamento do `state` (o servidor calcula; a prioridade é de cima para baixo): `inativo` → Desativado · `bloqueado` → Bloqueado · `troca_pendente` → Troca de senha pendente · `ativo` → Ativo.
+  - Mapeamento do papel (`role_code`): `personal` → Personal · `nutritionist` → Nutricionista · `superuser` → Administrador. O código nunca aparece na tela.
+  - Os botões **Desbloquear** (em Mais ações) e a folha "Mais ações" seguem o `state`, não o contrário.
+- **Regra do último administrador (para a tela desabilitar antes):** a pessoa é `superuser`, está ativa, e é a única com esse papel e ativa (contar na lista: `role_code = superuser` e `active = true`). O servidor recusa mesmo assim (T-19.11b).
+- Último acesso: data `dd/mm/aaaa hh:mm` com `.num`; nunca entrou: "Nunca entrou" (T-19.4).
+- Estados: carregando = esqueleto de 4 linhas ou cartões (sem spinner dentro de cartão); vazio = T-19.13 com botão "Novo usuário"; erro = T-00.2 + "Tentar de novo" + T-00.4 `ERRO-500`; sucesso = toast da ação (T-19.9, T-19.10, T-19.12) e a linha muda na hora.
+- Textos: T-18.2, T-19.1 a T-19.4, T-19.13, T-19.16.
+- Responsivo: 360 px = cartões empilhados, botão "Novo usuário" em largura total no topo; ≥ 761 px = tabela dentro de `--content-max`.
+
+### W18b — Novo usuário (diálogo) · spec item 3 (Criar) · `POST /admin/users`
+- Componentes: `Field` ×4 — **Nome** (obrigatório) · **Usuário** (obrigatório; mínimo 3 caracteres, só letras, números, `.`, `_` ou `-`; o servidor põe em minúsculas; `autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`) · **Papel** (obrigatório; `select` com Personal, Nutricionista, Administrador; padrão Personal) · **Contato** (opcional, até 120 caracteres; telefone ou e-mail). Botões: **Criar usuário** (dourado; `aria-disabled` durante o envio) e Voltar.
+- Erros: junto ao campo, com `aria-invalid` e `aria-describedby` (T-19.5). Usuário já existente = resposta 409 com "Já existe um usuário com este login." no campo Usuário. Nome vazio = 422 "Informe o nome completo.".
+- Sucesso: troca o diálogo para W18c na mesma janela (não fecha e reabre).
+- Esc com dados digitados: pergunta antes de descartar (T-19.14); vazio: fecha direto.
+- Estados: carregando ("Criando…" no botão); erro de rede = T-00.2 com `ERRO-500`, dados mantidos.
+- Responsivo: celular = tela cheia, campos de largura total, botão principal no rodapé.
+
+### W18c — Senha provisória, mostrada uma vez · spec item 3 · `AdminUserCreated.temporary_password`
+- Aparece depois de **Criar usuário** (W18b) e de **Redefinir senha** (W18d). Vem só nessa resposta.
+- Componentes: `notice-warning` com T-19.6 (Anote ou copie agora); `OneTimeSecret`: senha em `code` com 4 grupos de 4 separados por hífen, `nowrap` em cada grupo, tamanho do passo de 23 px da escala de `--fs-*` (§1), `tabular-nums`; **Copiar senha** (`CopyButton`, 48 px); caixa **Já copiei ou anotei a senha**; **Fechar** (`aria-disabled` até marcar, motivo visível T-19.6).
+- Copiar: `navigator.clipboard.writeText` copia a senha **com os hífens**, do jeito que aparece na tela (é assim que ela é passada à pessoa). Anúncio na região `aria-live` única: "Senha copiada." (nunca a senha em voz alta).
+- Sair sem marcar (Esc, X ou voltar): T-19.7; "Voltar e copiar" volta à senha.
+- Proteção: sem `input`, `autocomplete` desligado, sem ir para toast, histórico de rota, URL nem log do front. Ao fechar, o estado é zerado.
+- Estados: sucesso = esta própria tela; falha ao copiar = T-19.6 ("Selecione a senha e anote à mão"); se a resposta chegar sem a senha = T-19.15 (sugere redefinir).
+- Responsivo: celular = tela cheia; a senha quebra em 2 linhas de 2 grupos (cada grupo sem quebra).
+
+### W18d — Editar, desbloquear e redefinir senha · spec item 3 (Alterar)
+- **Editar** (diálogo): `PUT /admin/users/{id}` → `AdminUserUpdateInput` (nome, contato, papel, ativo). Campos iguais aos de W18b mais o interruptor **Pessoa ativa** (checkbox com rótulo; apoio T-19.10 sobre revogar sessões). Papel e "Pessoa ativa" ficam **desabilitados** com motivo visível quando a pessoa é você ou o último administrador (T-19.11a/b). Botões: **Salvar alterações** / Voltar. Sucesso: toast T-19.10.
+- **Desbloquear** (sem confirmação; reversível): `POST /admin/users/{id}/unlock`. Sucesso: toast T-19.9, linha vira "Ativo". Falha: T-00.2 + `ERRO-500`.
+- **Redefinir senha** (confirmação): `POST /admin/users/{id}/reset-password`. Diálogo T-19.8 com "Redefinir senha" e "Voltar" (foco em **Voltar**, a ação segura). Sucesso: abre W18c. A resposta revoga as sessões da pessoa.
+- Estados: salvando ("Salvando…", aria-disabled); erro junto ao formulário; sucesso no toast.
+- Responsivo: celular = diálogo em tela cheia; ações no rodapé.
+
+### W18e — Excluir ou desativar · spec item 3 (Excluir) · `DELETE /admin/users/{id}` → `AdminDeleteResult`
+- Ação só em **Mais ações**, separada por régua, nunca ao lado de Editar. Usa `ConfirmDialog` (foco em **Voltar**).
+- Texto de confirmação (T-19.12): diz a consequência antes: a pessoa perde o acesso agora e, se tiver histórico, só é **desativada** com o histórico guardado. Não há desfazer no servidor, por isso a confirmação é o cuidado.
+- Resultado: `deleted = true` → toast "foi excluída"; `deactivated = true` → toast "tinha histórico, foi desativada". A lista atualiza.
+- Você ou o último administrador: "Excluir" desabilitado com motivo (T-19.11c/b).
+- Estados: excluindo ("Excluindo…"); erro = T-00.2 + `ERRO-500`.
+- Responsivo: diálogo 460 px no computador; tela cheia no celular com "Excluir" acima de "Voltar" e distância ≥ 16 px.
+
+### W19 — Auditoria · spec item 4 · `GET /admin/audit`
+- Rota: `/admin/auditoria`. Card **#72**.
+- Contrato: `GET /admin/audit?action=&user=&from=&to=&limit=50&offset=` → `AdminAuditList`. Campos mostrados: data e hora · quem (nome e papel) · ação · alvo · detalhe. O endereço de origem (`ip`) **não** aparece na lista (pergunta 4 ao Allan).
+- Filtros exatos no servidor: **Ação** é `select` com os valores de T-20.5 (o filtro envia o código, não o nome) · **Pessoa** é `select` alimentado por `GET /admin/users` (o filtro compara o nome de usuário exato) · **De** e **Até** `type="date"`; **Aplicar filtros** (dourado) e **Limpar filtros**. Lista: `AdminTable` (computador) ou `AdminCard` (celular). Paginação: **Mostrar mais registros** (+50), sem números de página.
+- Celular: os filtros recolhem numa folha ("Filtrar · 2 filtros"), e a contagem é anunciada ao aplicar.
+- Estados: carregando = esqueleto; vazio = T-20.3; erro = T-00.2 + `ERRO-500`; "Mostrar mais" com "Carregando…" (T-20.4).
+- Rodapé fixo (T-20.6): sem senha, CPF nem dado de saúde; guardado por 180 dias.
+- Responsivo: 360 px cartões; ≥ 761 px tabela. Sem rolagem horizontal.
+
+### W20 — Erros · spec item 1 · `GET /admin/errors`
+- Rota: `/admin/erros`. Card **#72** (e **#26** para os códigos).
+- Contrato: `GET /admin/errors?code=&user=&from=&to=&limit=&offset=` → `AdminErrorList` (`id`, `at`, `code`, `request_id`, `user_id`, `username`, `role_code`, `route`, `status`, `detail`).
+- Componentes: `FilterBar` (**Código**: campo de texto com filtro **exato** (ex.: `AUTH-306`, `BKP-101`), dica "Ex.: AUTH-306", sem busca por prefixo · **Pessoa**: `select` com o nome de usuário exato, como em W19 · **De** · **Até**). Linha `ErrorRow`: código como texto em etiqueta neutra; "dd/mm/aaaa às hh:mm · Nome (papel) · tela"; **Ver detalhes** (`aria-expanded`). Detalhe aberto: "Número do pedido" + `CopyButton` (**Copiar número do pedido**, anúncio "Número copiado."), "Resposta do sistema: {status}", "Mensagem: {detalhe}". Rodapé T-21.6 (180 dias; sem senha, CPF nem dado de saúde).
+- Não há rota de detalhe no servidor: o detalhe abre dentro da lista, com o que a lista já traz (pergunta 5).
+- Estados: carregando = esqueleto de linhas; vazio = T-21.3; erro = T-00.2 + `ERRO-500`; sem rota informada = "Tela não informada".
+- Responsivo: 360 px cartões; o código fica na primeira linha, sempre visível; ≥ 761 px lista larga.
+
+### W21 — Saúde do sistema · spec item 2 · `GET /admin/health` → `AdminHealth`
+- Rota: `/admin/saude`. Card **#72**. Entrada padrão do painel.
+- Componentes: `HealthCard` em grade: **Versão instalada** (`version`) · **Espaço livre no disco** (`disk_free_bytes` em GB) · **Banco de dados** (`db_size_bytes` em MB) · **Último backup** (`last_backup`) · **Última sincronização com o celular** (`last_sync`). Backup falhou: faixa `danger` com T-22.5, código `BKP-xxx` e link **Ver erros** (abre W20 com o código exato da falha, ex.: `BKP-101`, já no filtro).
+- Dados ainda não existentes (`last_backup` e `last_sync` nulos, como diz o contrato): T-22.4 e T-22.6 "Ainda não ligado", com ícone `Clock` e cor neutra. **Não** é alarme.
+- **Atualizar** (`RotateCw`) → "Atualizado às hh:mm" (T-22.7). Não atualiza sozinho (sem tráfego extra no 4G).
+- Estados: carregando = 5 cartões em esqueleto; erro = T-00.2 + `ERRO-500`; sucesso = valores. Não há tela vazia: o servidor sempre responde.
+- Responsivo: 360 px uma coluna; ≥ 720 px duas colunas; o aviso de backup fica no topo.
+
+### W22 — Entrada e menu (só superuser)
+- **Computador:** grupo **Administração** na barra lateral, acima de Configurações, **só para `superuser`**, com 4 itens: Saúde do sistema (`HeartPulse`), Usuários (`UserCog`), Erros (`TriangleAlert`), Auditoria (`ScrollText`). Os demais papéis não veem o grupo nem o texto (a API também recusa).
+- **Celular:** o app não tem menu. O superuser abre `/admin` (favorito) ou, se o Allan aprovar (pergunta 2), um link "Administração" no cabeçalho do atendimento, visível só para o superuser. A tela inicial do painel no celular tem 4 botões em grade 2 × 2 (`nav`, o atual com `aria-current`), sem rolagem horizontal.
+- Sessão do painel vencida: T-18.3 com **Entrar de novo** (volta ao painel depois de entrar). A sessão mais curta que a do app ainda não aparece no servidor; até confirmar, a tela usa a mesma regra do app (pergunta 3).
+- Ação recusada pela API (403): T-18.4 (AUTH-306).
+- Outro papel em `/admin/*`: "Página não encontrada" (texto existente em `App.jsx`), sem mencionar o painel.
+- Textos: T-18.1 (menu), T-18.3, T-18.4.
+- Responsivo: grupo da barra lateral recolhe como os demais; no celular, só a grade de 4 botões.
+
+**Revisão:** as telas W18 a W22 ainda não têm wireframe próprio nem protótipo (não gerados nesta rodada, conforme pedido). O §12 traz o checklist que o QA e o front devem conferir.
+
+---
+
 ## 4. Mapa tela → card do Taiga
 
 | Card | Telas e partes |
@@ -265,6 +381,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 | **#36** Atualização por pendrive | W17, aba Sistema (versão) |
 | **#37** Avisos de ambiente | W15, aviso DISK (T-12.11), aba Sistema, nome na rede em W13 |
 | **#38** Matriz de ambientes | Todas as telas: 320–2560 px, zoom 200%, alto contraste, animações desligadas (RNF-01 a RNF-03, RNF-13, RNF-14) |
+| **#72** Painel administrativo | W18 a W18e (Usuários), W19 (Auditoria), W20 (Erros), W21 (Saúde do sistema), W22 (menu e entrada). Só `superuser`; depois do portal da nutricionista (spec) |
 
 ---
 
@@ -403,3 +520,61 @@ front não deve inventar rota.
 1. Manter "sincroniza" nos dois avisos de 3 dias (T-07.11 e T-07.12): "Este celular não sincroniza há 3 dias".
 2. Nome automático: "Android" ou "iPhone", com opção de renomear (G4 resolvido: sem ler o modelo).
 3. Depois de copiar o código de recuperação, mostrar a linha de apoio de T-02.10.
+
+---
+
+## 12. Painel administrativo (W18 a W22): checklist WCAG AA e leis de IHC
+
+Checklist de **pré-revisão** para o front e o QA (a revisão formal por tela fica para a etapa 4, na tela
+implementada). Marque item a item.
+
+**WCAG 2.2 AA (RNF-13)**
+
+- [ ] 1.3.1: tabela com `th scope="col"` e `caption` oculta; cartões com `dl` (Papel, Último acesso, Estado); rótulo visível em todo campo de `FilterBar` e de W18b.
+- [ ] 1.4.3 e 1.4.11: texto ≥ 4,5:1; ícone e borda dos estados ≥ 3:1; `UserStateTag`, `ErrorRow` e `HealthCard` com texto, nunca só cor.
+- [ ] 1.4.10: 320 px sem rolagem horizontal (tabela vira `AdminCard`); zoom 200% sem perda.
+- [ ] 2.1.1 e 2.1.2: teclado em tudo; folha **Mais ações**, **Filtrar** e detalhe de erro abrem e fecham com Esc; sem armadilha de foco fora do diálogo.
+- [ ] 2.4.3 e 2.4.11: ordem de foco = ordem visual; cabeçalho e rodapé fixos com `scroll-padding`; diálogo de exclusão e de redefinição abre com foco em **Voltar**.
+- [ ] 2.5.8: alvo ≥ 24 px (o projeto usa 44 px no computador e 48 px no celular).
+- [ ] 3.3.1 e 3.3.3: erro junto ao campo (`aria-invalid`, `aria-describedby`), com a causa e o que fazer (T-19.5).
+- [ ] 4.1.2: nomes que dizem o objeto ("Redefinir senha de Maria", "Copiar número do pedido"); botão indisponível com `aria-disabled` e motivo visível.
+- [ ] 4.1.3: "Senha copiada.", "Atualizado às hh:mm" e "foi excluída" na região `aria-live` única. **A senha provisória nunca é anunciada.**
+- [ ] Senha provisória: `code` com `translate="no"`; sem `input` e sem `autocomplete`; fora de URL, toast, histórico de rota e log do front; zerada ao fechar.
+- [ ] `prefers-reduced-motion`: nenhuma animação de entrada em diálogo ou folha.
+- [ ] `lang="pt-BR"` e títulos de página ("Administração · Usuários", etc.).
+
+**Leis de usabilidade (skill `usability-hci-laws`)**
+
+| Lei | Aplicação nestas telas | Pré-revisão |
+| --- | --- | --- |
+| N1 Visibilidade do estado | toda ação tem retorno (toast, erro junto ao campo, "Atualizado às") | passa (previsto) |
+| N5 / S5 Prevenção de erros | redefinir e excluir pedem confirmação com a consequência escrita; ações proibidas aparecem desabilitadas com motivo | passa (previsto) |
+| S6 Desfazer | não se aplica à exclusão: a API não tem desfazer; a confirmação é a proteção | **atenção** (registrado) |
+| N6 Reconhecer em vez de lembrar | o código do erro tem exemplo no campo de busca ("Ex.: AUTH-306") | passa (previsto) |
+| Hick | no máximo 2 botões visíveis por linha; menu com 4 itens; um botão dourado por tela | passa (previsto) |
+| Fitts | ação destrutiva longe da principal (em "Mais ações", com régua); 48 px no celular | passa (previsto) |
+| Miller | senha em 4 grupos de 4; datas e horas em blocos; filtros em folha no celular | passa (previsto) |
+| Tesler | o servidor calcula o `state`; o sistema preenche o papel padrão (Personal) e mostra "Último acesso" sem pesquisa | passa (previsto) |
+| Doherty | lista e saúde em esqueleto; "Atualizar" manual (sem consulta automática no 4G) | passa (previsto) |
+| Von Restorff | um único botão dourado por tela (Novo usuário, Criar, Aplicar filtros, Atualizar) | passa (previsto) |
+| Gestalt | régua e grupo separam ações destrutivas; cartões agrupam cada pessoa ou erro | passa (previsto) |
+| Jakob | tabela, filtro em linha e "Mostrar mais" são padrões conhecidos | passa (previsto) |
+| Pico-fim | o momento crítico (copiar a senha) tem caixa de confirmação; o fim tem toast de conclusão | passa (previsto) |
+
+**Mudanças de risco que o front deve tratar como grave** (falha grave impede a revisão): senha em URL,
+toast ou log; tabela com rolagem horizontal no celular; ação de excluir ou redefinir sem confirmação;
+"Excluir" ao lado de "Salvar"; papel `superuser` mostrado a quem não é superuser.
+
+## 13. Perguntas abertas do painel administrativo (para o Allan)
+
+1. **Celular:** `/admin` funciona no celular (recomendado, mobile first, já desenhado em W18 a W21)? Se sim, `App.jsx` tira `/admin/*` do ramo `MobileOnlyNotice` (mudança de código, na construção).
+2. **Atalho no celular:** quer um link "Administração" no cabeçalho do atendimento, visível só para o superuser? Hoje o caminho é o endereço `/admin` (favorito). O link mexe numa tela que a Rosa usa, mas ela não o vê.
+3. **Sessão e segundo fator:** a sessão do painel deve vencer antes da do app (quantos minutos)? E o autenticador no acesso do superuser (item 5 do plano) entra agora ou depois? O servidor ainda não tem os dois.
+4. **Endereço de origem (`ip`):** mostrar na auditoria, ou só no detalhe? Por padrão ficou fora da lista.
+5. **Detalhe de erro:** o servidor não tem rota de detalhe por código; o detalhe abre dentro da lista. Aceita, ou quer uma rota `GET /admin/errors/{id}`?
+6. **Nomes dos papéis na tela:** Personal, Nutricionista, Administrador. Confirma (ou prefere outro nome para o `personal`)?
+7. **Ações da trilha:** os nomes de T-20.5 cobrem o que o servidor grava hoje (login, criação, alteração, senha, desbloqueio, desativação, exclusão). Nutricionista e exames só aparecem quando o portal existir: pode deixar assim?
+8. **Backup e sincronização:** enquanto não existirem, a tela diz "Ainda não ligado" (T-22.4 e T-22.6). Confirma o texto?
+9. **Pouco espaço no disco:** a partir de quanto (MB ou GB) o indicador vira alerta? A spec não diz; o DISK-301 do computador antigo também não tinha valor fechado.
+10. **Spec desatualizada:** `docs/spec/painel-administrativo.md` ainda diz que os logs ficam "no servidor da Rosa" e que "não há nuvem"; a revisão de 20/12/2026 (ADR-0001) colocou o sistema na nuvem. Quer atualizar a spec antes da construção? O endereço (`/admin`) já está decidido na spec de hoje.
+11. **Exclusão:** a confirmação com a consequência escrita basta, já que o servidor não tem "desfazer"?

@@ -267,3 +267,106 @@ flowchart TD
 
 - Tesler: o sistema dá o nome sozinho; renomear é opcional e fica só no computador.
 - O nome aparece em "Feita no celular ({nome})" no conflito (W10) e no aviso de 3 dias (W07c).
+
+---
+
+## Painel administrativo (só superuser) · F14 a F19 · card #72
+
+Base: `docs/spec/painel-administrativo.md` (itens 1 a 4 e "Regras de segurança"), contrato em
+`docs/arquitetura/openapi.yaml` (tag Painel, `/admin/*`). Telas: `pacote-front.md` §3, W18 a W22. Textos:
+`textos-da-interface.md` T-18 a T-22. Não há tela de pessoa nem de aluno aqui: o painel só cuida de acesso,
+registros e saúde do sistema.
+
+## F14 — Criar usuário e entregar a senha provisória · spec item 3 (Criar) · `createAdminUser`
+
+```mermaid
+flowchart TD
+  A["W18 Usuários · Novo usuário"] --> B["W18b Nome, usuário, papel e contato"]
+  B -->|campo inválido: erro junto ao campo T-19.5| B
+  B -->|Criar usuário · POST /admin/users| C["W18c Senha provisória: aparece uma única vez"]
+  C --> D{"Copiou ou anotou?"}
+  D -->|tentou fechar sem marcar| E["T-19.7 Já copiou a senha?"]
+  E -->|Voltar e copiar| C
+  E -->|Já copiei| F["W18 lista · pessoa com 'Troca de senha pendente'"]
+  D -->|marcou a caixa e fechou| F
+```
+
+- Sem a senha, o Allan não tem como recuperá-la: por isso o `Fechar` só libera depois da caixa (mesmo
+  padrão de W02, Tesler e pico-fim do aviso).
+- A pessoa troca a senha no primeiro acesso (AUTH-307, já existe na tela de troca).
+
+## F15 — Desbloquear ou redefinir senha · spec item 3 (Alterar) · `unlock`, `reset-password`
+
+```mermaid
+flowchart TD
+  A["W18 pessoa com estado 'Bloqueado'"] --> B["Desbloquear · POST /admin/users/id/unlock"]
+  B --> C["T-19.9 'pode entrar de novo' · lista atualizada"]
+  A2["W18 · Mais ações"] --> D["T-19.8 Redefinir a senha de nome? confirmação"]
+  D -->|Voltar| A2
+  D -->|Redefinir senha · POST reset-password| E["W18c senha provisória nova, uma vez"]
+  E --> F["Fechar só depois de marcar a caixa"]
+```
+
+- Redefinir derruba as sessões da pessoa: a confirmação diz isso antes de agir (N5, S5).
+- Desbloquear não pede confirmação: é reversível e não expõe senha. Falha: T-19.9 com `ERRO-500`.
+
+## F16 — Editar, desativar ou excluir · spec item 3 (Alterar e Excluir) · `updateAdminUser`, `deleteAdminUser`
+
+```mermaid
+flowchart TD
+  A["W18 · Mais ações"] --> B{"A pessoa é você ou o último administrador?"}
+  B -->|sim| C["Excluir e papel desabilitados · motivo visível T-19.11"]
+  B -->|não| D["T-19.12 Excluir nome? diz o que acontece"]
+  D -->|Voltar| A
+  D -->|Excluir · DELETE /admin/users/id| E{"Tinha histórico no sistema?"}
+  E -->|não| F["T-19.12 'foi excluída'"]
+  E -->|sim| G["T-19.12 'tinha histórico, foi desativada'"]
+  H["W18 · Editar"] --> I["Desligar 'Pessoa ativa' · T-19.10 sai de todos os aparelhos"]
+```
+
+- Não há "desfazer" na API para exclusão: por isso a confirmação descreve a consequência antes (S6 não
+  se aplica; a prevenção é a confirmação).
+
+## F17 — Investigar o erro que a pessoa viu na tela · spec item 1 · `listAdminErrors`
+
+```mermaid
+flowchart TD
+  A["Pessoa mostra o código na tela, ex. AUTH-306"] --> B["W20 Erros · campo Código"]
+  B -->|filtra por código, pessoa ou período| C["Lista do mais recente para o mais antigo"]
+  C -->|escolhe um caso| D["Ver detalhes: data, pessoa, papel, tela, mensagem"]
+  D --> E["Copiar número do pedido"]
+  C -->|nenhum resultado| F["T-21.3 Nenhum erro neste período"]
+  F --> B
+```
+
+- O código que a pessoa vê é o mesmo que o Allan procura (spec item 1). Não há tela de detalhe no servidor:
+  o detalhe abre dentro da lista, com os dados que a própria lista já traz.
+
+## F18 — Conferir a saúde do sistema · spec item 2 · `getAdminHealth`
+
+```mermaid
+flowchart TD
+  A["Administração abre em W21 Saúde do sistema"] --> B{"Estado do sistema"}
+  B -->|backup falhou| C["Faixa de alerta com código BKP-xxx · T-22.5"]
+  C --> D["Ver erros: W20 com o código exato da falha (ex.: BKP-101) já no filtro"]
+  B -->|backup ou sincronização ainda não ligados| E["T-22.4 e T-22.6 'Ainda não ligado' · sem alarme"]
+  B -->|sem alerta| F["Versão, espaço livre, tamanho do banco"]
+  F --> G["Atualizar · T-22.7"]
+```
+
+## F19 — Entrar no painel e quem não é administrador · spec "Regras de segurança"
+
+```mermaid
+flowchart TD
+  A["Endereço /admin"] --> B{"Está entrado?"}
+  B -->|não| C["Tela de entrada do sistema"]
+  C --> B
+  B -->|sim, papel superuser| D["W21 Saúde do sistema, entrada do painel"]
+  B -->|sim, outro papel| E["Página não encontrada, a mesma das outras rotas"]
+  D -->|sessão do painel venceu| F["T-18.3 Sua sessão venceu · Entrar de novo"]
+  F --> C
+  D -->|ação recusada pelo servidor| G["T-18.4 Seu acesso não permite esta ação · AUTH-306"]
+```
+
+- Quem não é administrador não vê o item de menu (W22) e não recebe a palavra "administração" em lugar
+  nenhum: a Rosa e a nutricionista não sabem que o painel existe (spec, "Quem usa").

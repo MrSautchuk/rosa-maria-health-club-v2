@@ -1,0 +1,144 @@
+/* =====================================================================
+   Painel administrativo (/admin, só superuser). Usa só os tokens de tokens.css.
+   Lista vira tabela no computador e cartões no celular; nada rola na horizontal.
+   ===================================================================== */
+
+.admin-root, .admin-standalone { min-width: 0; }
+.admin-page { min-width: 0; display: flex; flex-direction: column; gap: var(--s-4); }
+
+/* ---------- Cabeçalho e nota ---------- */
+.admin-note {
+  display: flex; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-4);
+  padding-bottom: var(--s-3); border-bottom: 1px solid var(--line);
+  font-size: var(--fs-sm); color: var(--text-muted);
+}
+.admin-note svg { width: 16px; height: 16px; flex: none; color: var(--gold-on-dark); }
+.admin-head {
+  display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap;
+  gap: var(--s-4); margin-bottom: var(--s-4);
+}
+.admin-head h1 { font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 800; line-height: 1.15; }
+.admin-sub { margin: var(--s-1) 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.admin-updated { margin: 0 0 var(--s-4); font-size: var(--fs-sm); color: var(--text-muted); }
+.admin-footnote { margin: var(--s-4) 0 0; font-size: var(--fs-xs); color: var(--text-muted); }
+.admin-reason { margin: 0; font-size: var(--fs-xs); color: var(--text-muted); }
+
+/* ---------- Ações: alvo de toque de 48 px (44 px mínimo) ---------- */
+.admin-action { min-height: var(--touch); }
+.admin-icon-action { width: var(--touch); height: var(--touch); padding: 0; }
+.admin-row-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.admin-more { display: flex; justify-content: center; padding-top: var(--s-4); }
+.admin-copy-fail { margin: var(--s-2) 0 0; font-size: var(--fs-sm); color: var(--danger); }
+
+/* Indisponível: continua legível e focável; o motivo aparece em texto ao lado, nunca só pela cor. */
+.admin-action[aria-disabled='true'] {
+  background: var(--graphite); color: var(--text-muted); border-color: var(--line-strong); cursor: not-allowed;
+}
+
+/* ---------- Abas (celular) ---------- */
+.admin-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
+.admin-tab {
+  display: flex; align-items: center; gap: var(--s-2); min-height: var(--touch); padding: 0 var(--s-3);
+  border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface);
+  color: var(--text); font-size: var(--fs-sm); font-weight: 600; text-decoration: none;
+}
+.admin-tab svg { width: 18px; height: 18px; flex: none; }
+.admin-tab[aria-current='page'] { border-color: var(--gold-dim); background: var(--gold-soft); color: var(--gold-on-dark); }
+
+/* ---------- Tabela (computador) ---------- */
+.admin-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.admin-table th {
+  text-align: left; padding: var(--s-3) var(--s-4); font-size: var(--fs-xs); font-weight: 600;
+  color: var(--text-muted); border-bottom: 1px solid var(--line-strong);
+}
+.admin-table td { padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--line); vertical-align: middle; }
+.admin-table tbody tr:last-child td { border-bottom: 0; }
+.admin-detail-row td { background: var(--surface-sunken); }
+
+/* ---------- Cartões (celular) ---------- */
+.admin-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.admin-card {
+  display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4);
+  background: var(--surface-card); border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+}
+.admin-card h3 { font-size: var(--fs-md); font-weight: 700; }
+.admin-card-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.admin-dl { display: grid; gap: var(--s-2); margin: 0; }
+.admin-dl > div { display: grid; grid-template-columns: minmax(96px, 36%) minmax(0, 1fr); gap: var(--s-3); }
+.admin-dl dt { font-size: var(--fs-sm); color: var(--text-muted); }
+.admin-dl dd { margin: 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.admin-code { font-weight: 700; letter-spacing: 0.02em; }
+.admin-summary { overflow-wrap: anywhere; }
+
+/* ---------- Detalhe aberto (erro e auditoria) ---------- */
+.admin-detail {
+  display: grid; gap: var(--s-2); padding: var(--s-3) var(--s-4);
+  background: var(--surface-sunken); border-left: 2px solid var(--gold); font-size: var(--fs-sm);
+}
+.admin-detail p { margin: 0; overflow-wrap: anywhere; }
+.admin-request { word-break: break-all; }
+
+/* ---------- Filtros ---------- */
+.admin-filters { display: flex; flex-direction: column; gap: var(--s-3); }
+.admin-filter-toggle { display: none; }
+.admin-filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s-3); align-items: end; }
+.admin-filter-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.admin-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s-3); align-items: end; margin-bottom: var(--s-4); }
+
+/* ---------- Diálogos ---------- */
+.admin-dialog .dialog-body { display: flex; flex-direction: column; gap: var(--s-4); }
+.admin-check { display: flex; align-items: center; gap: var(--s-3); min-height: var(--touch); cursor: pointer; font-size: var(--fs-sm); }
+.admin-check input { width: 24px; height: 24px; flex: none; accent-color: var(--gold); }
+.admin-check-block { display: flex; flex-direction: column; gap: var(--s-1); }
+.admin-discard { margin: 0; font-size: var(--fs-md); }
+.admin-secret-box { margin: 0; }
+.admin-secret {
+  display: block; padding: var(--s-4); font-size: var(--fs-xl); font-weight: 700; overflow-wrap: anywhere;
+  background: var(--surface-sunken); border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  font-variant-numeric: tabular-nums;
+}
+.admin-secret-group { white-space: nowrap; }
+.admin-leave-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.admin-action-list { display: flex; flex-direction: column; gap: var(--s-3); }
+.admin-action-list .admin-action { justify-content: flex-start; }
+.admin-rule { border: 0; border-top: 1px solid var(--line); margin: var(--s-2) 0; }
+
+/* ---------- Saúde do sistema ---------- */
+.admin-health-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+.admin-health-card {
+  display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4);
+  background: var(--surface-card); border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+}
+.admin-health-card h2 { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); }
+.admin-health-card h2 svg { width: 18px; height: 18px; flex: none; }
+.admin-health-value { margin: 0; display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-lg); font-weight: 700; overflow-wrap: anywhere; }
+.admin-health-note { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.admin-not-yet { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--text-muted); }
+.admin-not-yet svg { width: 18px; height: 18px; flex: none; }
+
+/* ---------- Celular: lista e filtros recolhidos ---------- */
+@media (max-width: 760px) {
+  .admin-tabs { display: grid; }
+  .admin-head { flex-direction: column; align-items: stretch; }
+  .admin-head-actions, .admin-head-actions .btn { width: 100%; }
+  .admin-filter-toggle { display: inline-flex; width: 100%; }
+  .admin-filter-body { display: none; }
+  .admin-filter-body.is-open { display: flex; flex-direction: column; gap: var(--s-3); }
+  .admin-filter-fields, .admin-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .admin-filter-actions .btn { flex: 1 1 auto; }
+  .admin-row-actions .btn { flex: 1 1 auto; }
+}
+
+/* ---------- Computador: abas escondidas (a barra lateral já tem o menu) ---------- */
+@media (min-width: 761px) {
+  .admin-tabs { display: none; }
+  .admin-health-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (forced-colors: active) {
+  .admin-card, .admin-health-card, .admin-detail, .admin-tab, .admin-secret { border: 1px solid CanvasText; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-root *, .admin-standalone * { transition: none !important; animation: none !important; }
+}
