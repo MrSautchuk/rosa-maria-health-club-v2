@@ -1,5 +1,7 @@
 # Pacote para o front — rodada "robustez" (W01–W17)
 
+> *Revisado em 20/12/2026 (nuvem): ADR-0012 trocou o código de acesso por usuário e senha. As telas de código e as rotas `/auth/*` de código estão riscadas como superadas; a redação de cada tela é a aprovar pelo Allan.*
+
 Projeto: Rosa Maria Health Club · Etapa 3, passo 9 · 29/11/2026.
 Aprovação 3 dada pelo Allan em 29/11/2026, com ajustes (`apresentacao.md`, "Decisões do Allan"),
 já aplicados neste pacote e nos artefatos abaixo.
@@ -47,7 +49,7 @@ de texto, com `aria-hidden="true"` (lista no §9). Nenhum espaço reservado de f
 | Raios | `--r-xs 2 · --r-sm 3 · --r-md 4 · --r-lg 6 · --r-pill` | Cantos vivos |
 | Sombras | `--shadow-card: none`; `--shadow-raised` (só diálogo/menu); `--shadow-toast` | Profundidade por borda |
 | Movimento | `--t-fast 120ms`, `--t-med 180ms`, `--ease` | `prefers-reduced-motion: reduce` desliga tudo |
-| Foco | `--focus` (claro), `--focus-dark` (preto), `--focus-inset` | Anel de 6,2:1 / 9,3:1 |
+| Foco | `--focus` (claro), `--focus-dark` (preto), `--focus-inset` | Anel de 6,2:1 / 9,3:1 (o app é só escuro; no código os dois valem o anel dourado `#e0be76`, 10,3:1 sobre `surface`). Em alto contraste do Windows o foco vira contorno `Highlight` (base.css, 20/12/2026) |
 | Alvo | `--touch: 48px` | Mínimo 44 px em qualquer controle novo |
 | Layout | `--sidebar-w 244px`, `--content-max 1160px` | — |
 
@@ -71,12 +73,14 @@ desabilitado (`aria-disabled` + motivo visível, nunca `disabled` em botão), er
 | --- | --- | --- | --- |
 | `CodeDisplay` | W02 | `access` (44 px, 3+3 com espaço visual) · `recovery` (23 px, grupos com traço, `nowrap`) | Texto selecionável; o espaço visual é CSS (não vai para a cópia) |
 | `CopyButton` | W02, W02 variante | normal "Copiar" (ícone `Copy`) → "Copiado ✓" (`Check`, `success` sobre `success-soft`, borda `success`) por 2 s → volta. Falha → T-02.10 | `button`; `aria-label="Copiar código de acesso"` / `"…de recuperação"`; anúncio "Código copiado." na região `aria-live` única; 44 px de altura |
-| `AccessCodeField` | W03, W04, W05c, Acesso | prefixo fixo `RM-` + 1 campo de 6 números + "Mostrar/Esconder" · variante escura (celular) · erro · desabilitado na espera | Um campo só (não 6 caixinhas); `type=password`, `inputmode=numeric`, `autocomplete=current-password`, `username` oculto; colar liberado; erro com `aria-invalid` + `aria-describedby` |
+| ~~`AccessCodeField`~~ *(superado, ADR-0012: a aprovar campo de senha)* | ~~W03, W04, W05c, Acesso~~ | prefixo fixo `RM-` + 1 campo de 6 números + "Mostrar/Esconder" · variante escura (celular) · erro · desabilitado na espera | Um campo só (não 6 caixinhas); `type=password`, `inputmode=numeric`, `autocomplete=current-password`, `username` oculto; colar liberado; erro com `aria-invalid` + `aria-describedby` |
 | `RecoveryCodeField` | W06, W12b, W14 | Aceita colar, põe maiúsculas e traços sozinho, recusa I/O/0/1 com T-12.18 | `autocomplete=off`, `autocapitalize=characters`, `spellcheck=false` |
 | `WaitCountdown` | W03b, W06, W12b | `m:ss` visual a cada segundo + hora fixa opcional ("às 08:42") | Leitor ouve só início e fim (T-03.6); a região do número tem `aria-live=off` |
 | `IdleWarningDialog` | W16 | computador 60 s (T-16.1) · celular: removido em 21/12/2026 por decisão do Allan (T-16.2) | `dialog` modal; foco no "Continuar usando"; Esc **não** fecha; contagem não anunciada a cada segundo |
 | `LockScreen` | W03, W04, W05 | computador (cartão central) · celular (cabeçalho preto) · motivo "falta de uso" opcional (T-03.1c) | Sobreposição que **não desmonta** a rota de baixo (rascunho preservado); `inert` no conteúdo de baixo |
+
 | `BiometricPrompt` | W05, W05b | leitor aberto · falhou (T-05.5) · indisponível por IP (T-05.6) | Botão "Usar a senha" sempre visível (aprovado em 21/12/2026; antes "Usar o código") |
+ main
 | `ConnectionIndicator` | W07 (todas as telas do celular) | conectado (`MonitorCheck`) · sem computador (`MonitorOff`, `gold-on-dark` sobre `graphite`) | `button` com `aria-expanded`/`aria-controls` abrindo a folha T-07.4; 44 px |
 | `PendingLine` | W07, W08 | "aguardando envio" com `Clock`, `text-muted` sobre `surface-sunken` | Texto visível (não só ícone) |
 | `BellBadge` | W07, barra lateral | número em `gold` sobre `ink` | Nome "Avisos, {n} não lidos" (T-07.8) |
@@ -103,7 +107,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 
 ### W01 — Primeira configuração: como começar (computador) · F1
 - Rota: `/primeira-configuracao` (quando `GET /auth/status` → `configured=false`). Card **#27** (+ **#35** pelo caminho "Restaurar").
-- Contrato: `GET /auth/status`; "Começar do zero" → `POST /auth/setup`.
+- Contrato: ~~`GET /auth/status`; "Começar do zero" → `POST /auth/setup`~~ *(superado, ADR-0012; a aprovar)*.
 - Componentes: `PageHeader` (faixa), 2 cartões-botão inteiros clicáveis (`button`), ícone de seta.
 - Estados: carregando = esqueleto dos 2 cartões; erro ao gerar = `notice-danger` + "Tentar de novo" (T-00.2) + `AUTH-9xx`; sucesso = W02.
 - Textos: T-02.1, T-02.2, T-02.3.
@@ -111,7 +115,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 
 ### W02 — Seus códigos (uma única vez) · CA-13.1, RN-05 · **ajuste da aprovação 3**
 - Rota: continua em `/primeira-configuracao` (passo 2). Card **#27**.
-- Contrato: resposta do `POST /auth/setup` (os dois códigos só nela; não guardar no front depois de sair da tela). Variante "código novo": resposta de `POST /auth/recover` (W06) ou `POST /auth/access-code/rotate` (Acesso).
+- Contrato: ~~resposta do `POST /auth/setup`~~ *(superado, ADR-0012: senha provisória mostrada uma vez; a aprovar)* (os dois códigos só nela; não guardar no front depois de sair da tela). Variante "código novo": resposta de `POST /auth/recover` (W06) ou `POST /auth/access-code/rotate` (Acesso).
 - Componentes: `notice-warning` (T-02.4), 2 × (`CodeDisplay` + `CopyButton`), caixa "Anotei…", botão "Continuar" (`aria-disabled` até marcar, motivo T-02.8 visível e ligado por `aria-describedby`), diálogo de saída T-02.6.
 - Comportamento do Copiar (Allan, 29/11/2026): `navigator.clipboard.writeText(código sem espaços)`; o computador abre por `localhost`/HTTPS (contexto seguro). Rótulo "Copiado ✓" por 2 s (timer reinicia a cada clique). Falhou → T-02.10. **Copiar não marca a caixa nem libera o Continuar.** Sem "Imprimir".
 - Estados: sucesso = anilha "Tudo pronto" + "Configurar backup" (F1); sair sem marcar = T-02.6.
@@ -120,28 +124,28 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 
 ### W03 / W03b — Sistema travado e espera (computador) · CA-13.2, CA-13.4, RN-04
 - Sobreposição `LockScreen` sobre a rota atual (não é rota). Card **#27**.
-- Contrato: `POST /auth/unlock` (429 com `retry_after_seconds` → `WaitCountdown`); `GET /auth/status` ao recarregar a página.
-- Componentes: `AccessCodeField`, botão "Abrir" ("Conferindo…" ≤ 1 s), link-botão "Esqueci o código" → W06 (sempre ativo, inclusive na espera).
+- Contrato: ~~`POST /auth/unlock`~~ *(superado: login por senha, a aprovar)* (429 com `retry_after_seconds` → `WaitCountdown`); ~~`GET /auth/status` ao recarregar a página.~~
+- Componentes: ~~`AccessCodeField`~~ campo de senha (a aprovar), botão "Abrir" ("Conferindo…" ≤ 1 s), link-botão "Esqueci o código" → W06 (sempre ativo, inclusive na espera).
 - Estados: erro 1º–4º T-03.4; 5º T-03.4b; incompleto T-03.5 (não conta como erro); espera T-03.6; falha inesperada T-03.7 `AUTH-901`; sucesso = some a sobreposição, mesma tela e rascunho.
 - Textos: T-03.1 a T-03.8.
 
-### W04 — Código de acesso no celular · CA-13.3 · **ajuste da aprovação 3**
+### W04 — ~~Código de acesso~~ Entrada no celular (senha ou digital) · CA-13.3 *(revisado em 20/12/2026, ADR-0012; a aprovar)* · **ajuste da aprovação 3**
 - Sobreposição `LockScreen` (variante escura). Card **#27** (conferência local, offline) + **#28** (dados cifrados).
-- Contrato: nenhum na conferência (local, ADR-0004); `POST /auth/verify` só no W05c.
-- Componentes: `AccessCodeField` escuro, "Abrir" grudado acima do teclado, "Usar a digital", "Esqueci o código" → `Sheet` T-04.4.
+- Contrato: nenhum na conferência (local, ADR-0004); ~~`POST /auth/verify`~~ só no W05c (superado).
+- Componentes: ~~`AccessCodeField`~~ campo de senha escuro (a aprovar), "Abrir" grudado acima do teclado, "Usar a digital", "Esqueci o código" → `Sheet` T-04.4.
 - **Quando trava** (CA-13.2): app em segundo plano, tela do aparelho bloqueada ou app fechado → **na hora, sem aviso**; 5 min sem toque → W16 aos 4:30. Detalhe técnico no §6.
 - Estados: iguais ao W03 (contagem de erros guardada no celular); falta de uso → apoio T-03.1c.
 - Textos: T-03.1b, T-03.1c, T-03.2 a T-03.6, T-04.4.
 
 ### W05 / W05b / W05c — Digital no celular · CA-13.7, CA-13.8
 - Card **#32** (W05, W05b); W05c **#27** + **#32**.
-- Contrato: WebAuthn local; W05c `POST /auth/verify` (com device token).
+- Contrato: WebAuthn local; W05c ~~`POST /auth/verify`~~ (superado; a aprovar) (com device token).
 - Comportamento: o leitor abre sozinho ao mostrar a tela, inclusive ao voltar do segundo plano. Se o navegador exigir um toque para abrir o leitor, o botão "Usar a digital" faz isso (o texto T-05.1 continua valendo). Falhou 3× → W04 com T-05.5. Endereço por IP → só W04 com T-05.6. W05b aparece uma vez, depois do primeiro desbloqueio por código, se o aparelho tiver digital.
 - Textos: T-05.1 a T-05.7.
 
 ### W06 — Esqueci o código: código de recuperação (computador) · CA-13.5
 - Passo dentro da `LockScreen` (não é rota; a tela de baixo e o rascunho continuam). Card **#27**.
-- Contrato: `POST /auth/recover` (erros com espera crescente, contador próprio).
+- Contrato: ~~`POST /auth/recover`~~ (superado: recuperação de senha pelo painel do superuser, ADR-0012; a aprovar), com espera crescente.
 - Componentes: `RecoveryCodeField`, botão "Criar código novo", "Voltar".
 - Estados: erro T-12.20, letras proibidas T-12.18, espera T-03.6; sucesso → W02 variante (com Copiar).
 
@@ -205,11 +209,11 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 - A senha nunca volta do servidor (`app_password_configured` só diz se existe).
 
 ### W13 — Configurações › Celular: celulares conectados e renomear · CA-17.4, CA-17.5, RF-13 · **ajuste da aprovação 3**
-- Rota: `/configuracoes/celular` (também `target_route` do aviso de 3 dias, com `?celular={id}` para destacar a linha). Card **#27** (lista, desconectar, renomear) + **#32**/**#37** (endereço, certificado, nome na rede) + **#33** (3 dias).
+- Rota: `/configuracoes/celular` (também `target_route` do aviso de 3 dias, com `?celular={id}` para destacar a linha). Card **#27** (lista, desconectar, renomear) + **#33** (3 dias). ~~**#32**/**#37** (endereço, certificado, nome na rede)~~ *superado em 20/12/2026 (nuvem): não há endereço por IP, certificado instalado nem nome na rede; o endereço é o do sistema na internet (HTTPS).*
 - Contrato: `GET /devices` (`name`, `last_seen_at`, `last_sync_at`), `DELETE /devices/{deviceId}`, `GET /info`, `GET /system/status`. Renomear: `PATCH /devices/{deviceId}` (ADR-0011).
-- Componentes: endereço + "Certificado instalado", lista de `DeviceRow`, `RenameDeviceDialog`, confirmação T-12.14.
+- Componentes: ~~endereço + "Certificado instalado"~~ (superado, nuvem), lista de `DeviceRow`, `RenameDeviceDialog`, confirmação T-12.14.
 - Nome automático (CA-17.5): definido pelo celular ao se registrar (T-12.23; ver G4 sobre o modelo do aparelho). Renomear: 1 a 30 letras, sem repetir (T-12.24 a T-12.26).
-- Estados: carregando 2 linhas-esqueleto; vazio "Nenhum celular conectado. Abra o endereço acima no celular e digite o código de acesso."; erro T-00.2; 3 dias T-12.27.
+- Estados: carregando 2 linhas-esqueleto; vazio "Nenhum celular conectado. Abra o endereço acima no celular e ~~digite o código de acesso.~~ faça login com usuário e senha (a aprovar)."; erro T-00.2; 3 dias T-12.27.
 
 ### W14 — Restaurar backup (computador novo) · CA-14.6
 - Rota: `/primeira-configuracao/restaurar`. Card **#35**.
@@ -219,8 +223,10 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 
 ### W15 — Celular sem conexão (2 min) · CA-16.4 · NET-102 (revisado em 21/12/2026)
 - Faixa dentro do atendimento. Card **#37**.
+
 - Contrato: nenhum endpoint novo. O laço de sincronização (`src/lib/sync-loop.js`) conta 2 minutos seguidos sem alcançar o sistema (erro de rede ou resposta 5xx) e então mostra o aviso (`SyncNetNotice`). Some sozinho quando a conexão volta. Não depende de estar na mesma rede nem de o computador estar ligado: o sistema fica na nuvem.
 - Componentes: `notice-warning` com o texto do catálogo, "Tentar de novo" (pede ao laço um envio agora, mesmo dentro da espera), código `NET-102`. Sem passos de Wi-Fi.
+ main
 - Textos: T-15.1.
 
 ### W16 — Aviso antes de travar por falta de uso · RN-11, CA-13.2, WCAG 2.2.1 · **ajuste da aprovação 3**
@@ -244,12 +250,12 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 | Card | Telas e partes |
 | --- | --- |
 | **#26** Códigos de erro | Todas as mensagens com "Cód. de erro" (T-00.4, T-03.7, T-10.8, T-12.1, T-12.8, T-12.11, T-12.17, T-15.1, T-17.2). Os códigos dos textos são ilustrativos até `docs/suporte/codigos-de-erro.md` existir |
-| **#27** Código de acesso | W01, W02 (+ Copiar), W03, W03b, W04, W05c, W06, W16, aba Acesso, W13 (lista, desconectar, **renomear**) |
+| **#27** ~~Código de acesso~~ Login por usuário e senha (ADR-0012) | W01, W02 (+ Copiar), W03, W03b, W04, W05c, W06, W16, aba Acesso, W13 (lista, desconectar, **renomear**) |
 | **#28** Dados no celular e sincronização | W07, `PendingLine` em W08/W09, contagem da W07b, dados cifrados por trás de W04 |
 | **#29** Conflitos | W10, aviso na Visão geral (T-10.7) |
 | **#30** Exercício por exercício | W08 |
 | **#31** Avaliação pelo celular | W09 |
-| **#32** Digital no celular | W05, W05b, W05c; endereço/certificado em W13 |
+| **#32** Digital no celular | W05, W05b, W05c; ~~endereço/certificado em W13~~ (superado) |
 | **#33** Central de notificações | W07b, W07c, `BellBadge`, **avisos de 3 dias** (computador e celular) |
 | **#34** Falta → remarcar? | W11, toast da falta no celular (W08) |
 | **#35** Backup por e-mail | W12, **W12b**, W14, `AlertBand`, caminho "Restaurar" do W01 |
@@ -269,7 +275,9 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 | Guardar | Toda marcação vai para a `outbox` cifrada **antes** de atualizar a tela (RNF-04, RNF-05); sem prazo de validade (RN-03) |
 | Enviar | Sozinho quando o computador aparece; lote de até 100 ops; toast T-07.7; "aguardando envio" some item a item |
 | Conflito | Resolvido no computador (W10); o celular não mostra conflito |
+
 | 2 min sem alcançar o sistema (rede ou servidor; não depende da mesma rede) | W15 com `NET-102` |
+ main
 | 3 dias sem enviar (CA-17.4) | Aviso T-07.12 no celular (local) e T-07.11 no computador (servidor); somem no próximo envio |
 | Código trocado no computador | O antigo abre o celular até a próxima conexão; aí W05c (CA-13.8) |
 | Travou no meio | O que estava marcado já está na `outbox`; rascunho da avaliação guardado cifrado; ao destravar volta à mesma tela |
