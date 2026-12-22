@@ -95,6 +95,39 @@ export function dismissNotification(db, id) {
   return toNotification(queries.findById(db, id));
 }
 
+/**
+ * Janela do "Desfazer" (fluxos.md, pacote-front.md e revisao-usabilidade.md: 5 s). O servidor aceita mais
+ * UNDO_GRACE_MS de folga, porque o aviso é gravado antes de o toast aparecer na tela e a resposta leva um tempo.
+ */
+export const UNDO_WINDOW_MS = 5000;
+export const UNDO_GRACE_MS = 3000;
+
+/**
+ * Desfaz a dispensa (ou a marca de lido) dentro da janela. Dispensa: o aviso volta a ficar aberto.
+ * 404 se não existe; 409 se já foi resolvido, se a janela passou, se nada há para desfazer ou se o assunto
+ * já tem outro aviso aberto (o aviso não pode voltar, para não duplicar).
+ */
+export function undoNotification(db, id, now = Date.now()) {
+  const row = queries.findById(db, id);
+  if (!row) throw notFound('Aviso');
+  if (row.resolved_at !== null) throw new AppError(409, 'Este aviso já foi resolvido. Não dá para desfazer.');
+  const within = (iso) => iso !== null && now - Date.parse(iso) <= UNDO_WINDOW_MS + UNDO_GRACE_MS;
+  if (row.dismissed_at !== null) {
+    if (!within(row.dismissed_at)) throw new AppError(409, 'O prazo para desfazer passou.');
+    if (queries.findOtherOpenSameSubject(db, row)) {
+      throw new AppError(409, 'Já existe um aviso aberto deste assunto. Não dá para desfazer.');
+    }
+    queries.reopenDismissed(db, id, row.dismissed_at);
+    return toNotification(queries.findById(db, id));
+  }
+  if (row.read_at !== null) {
+    if (!within(row.read_at)) throw new AppError(409, 'O prazo para desfazer passou.');
+    queries.unmarkRead(db, id);
+    return toNotification(queries.findById(db, id));
+  }
+  throw new AppError(409, 'Não há o que desfazer neste aviso.');
+}
+
 /** Avisos abertos que ainda não foram lidos (Dashboard.notifications_unread, CA-17.2). */
 export function countUnreadNotifications(db) {
   return queries.countUnread(db);

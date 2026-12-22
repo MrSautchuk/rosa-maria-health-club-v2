@@ -9,7 +9,7 @@
 import { backoffMs, nextBatch, buildPushBody, applyResults, markAttempt } from './sync-queue.js';
 import { readQueue, writeQueue, OUTBOX_EVENT } from './sync-outbox.js';
 import { loadDevice, clearDevice, markRevoked } from './device-token.js';
-import { META_KEY, applyWipe, wipePlan } from './local-copy.js';
+import { META_KEY, applyWipe, wipePlan, copyOverLimit, measureCopy } from './local-copy.js';
 import { getSyncStatus, publishSyncStatus, SYNC_RETRY_EVENT } from './sync-status.js';
 import { withBgStore, defaultBgStore, reconcileOutbox, mirrorDevice, clearOutboxMirror } from './bg-sync-store.js';
 import { requestBgSync } from './bg-sync-core.js';
@@ -38,8 +38,18 @@ export function snapshotAllowed(queue) {
   return queue.length === 0;
 }
 
-/** 401 do servidor nas rotas do celular = aparelho revogado (SYNC-302). */
+/** 401 do servidor nas rotas do celular = aparelho recusado. Revogado traz AUTH-305; sem token, SYNC-302. */
 export const isRevoked = (status) => status === 401;
+
+/** Código do corpo de um 401 (null se o corpo não vier ou não for JSON). Nunca lança. */
+export async function revokedCodeOf(res) {
+  try {
+    const body = await res.json();
+    return typeof body?.code === 'string' ? body.code : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Baixar a cópia agora? Só uma vez por carregamento do app (na abertura) e com a fila vazia. */
 export function snapshotDue({ snapshotDone, queue }) {
@@ -105,7 +115,9 @@ export async function flushOutbox({
         writeQueue(markAttempt(readQueue(storage), batch.map((op) => op.op_uid)), storage);
         return { remaining: left(), ok: false, revoked: false, reason: 'offline' };
       }
-      if (isRevoked(res.status)) return { remaining: left(), ok: false, revoked: true, reason: 'revoked' };
+      if (isRevoked(res.status)) {
+        return { remaining: left(), ok: false, revoked: true, reason: 'revoked', code: await revokedCodeOf(res) };
+      }
       if (!res.ok) {
         writeQueue(markAttempt(readQueue(storage), batch.map((op) => op.op_uid)), storage);
         return { remaining: left(), ok: false, revoked: false, reason: 'server' };
@@ -132,6 +144,8 @@ export function createSyncLoop({
   target = globalThis.window,
   doc = globalThis.document,
   onRevoked = () => {},
+  // Medida dos dados no celular (navigator.storage.estimate). Sem ela, não há aviso SYNC-301.
+  estimate = () => globalThis.navigator?.storage?.estimate?.(),
 } = {}) {
   let state = { ...INITIAL_STATE };
   let busy = false;
@@ -148,15 +162,27 @@ export function createSyncLoop({
   };
 
   // Revogado no computador: a fila é descartada (o aviso sai por onRevoked) e a cópia some.
-  const revoke = async () => {
+  const revoke = async (code = null) => {
     const discarded = readQueue(storage).length;
     clearDevice(storage);
     markRevoked(storage);
     stopped = true;
     await applyWipe(wipePlan('revoked'), storage);
     await withBgStore((store) => clearOutboxMirror(store));
-    onRevoked({ discarded });
+    onRevoked(code ? { discarded, code } : { discarded });
   };
+
+  // SYNC-301 (modelo-de-dados §6): mede depois de uma sincronização que deu certo. Falha de medida não conta
+  // como falha de sincronização (não ativa a espera) e, sem medida, não avisa.
+  async function checkStorage() {
+    try {
+      const bytes = await measureCopy(estimate);
+      if (bytes === null) return;
+      publishSyncStatus({ storageOver: copyOverLimit(bytes) }, target);
+    } catch {
+      // sem medida agora: a próxima sincronização tenta de novo
+    }
+  }
 
   // Ao abrir (ADR-0016): o que o service worker já confirmou sai da fila daqui. Depois, o espelho volta a
   // igualar a fila e o aparelho, e, se sobrou fila, pede o envio em segundo plano. Nunca apaga o que não foi confirmado.
@@ -188,7 +214,7 @@ export function createSyncLoop({
       return false;
     }
     publishSyncStatus({ sending: false }, target);
-    if (isRevoked(res.status)) { setReach(true); await revoke(); return false; }
+    if (isRevoked(res.status)) { setReach(true); await revoke(await revokedCodeOf(res)); return false; }
     setReach(res.status < 500);
     if (!res.ok) {
       writeQueue(markAttempt(readQueue(storage), batch.map((op) => op.op_uid)), storage);
@@ -210,7 +236,7 @@ export function createSyncLoop({
       setReach(false);
       throw err;
     }
-    if (isRevoked(res.status)) { setReach(true); await revoke(); return false; }
+    if (isRevoked(res.status)) { setReach(true); await revoke(await revokedCodeOf(res)); return false; }
     setReach(res.status < 500);
     if (!res.ok) return false;
     const body = await res.json();
@@ -228,13 +254,17 @@ export function createSyncLoop({
     if (!canRun({ busy, online, hasDevice: !!device, now: at, nextAllowedAt: state.nextAllowedAt }) || stopped) return;
     busy = true;
     try {
+      let synced = false;
       if (readQueue(storage).length > 0) {
         const pushed = await pushQueue(device);
         if (!pushed) return;
+        synced = true;
       }
       if (snapshotDue({ snapshotDone, queue: readQueue(storage) })) {
         snapshotDone = await downloadCopy(device);
+        synced = synced || snapshotDone;
       }
+      if (synced) await checkStorage();
     } catch {
       state = afterFailure(state, now());
     } finally {

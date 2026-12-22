@@ -11,6 +11,7 @@ import { Async, ConfirmDialog, PageHeader } from '../../components/ui.jsx';
 import {
   absenceLine, shortDay, REASON_TEXT, occupancyText, crowdedBody, doneText, SUGGESTION_CARDS,
 } from './reschedule-texts.js';
+import { undoDismissAction } from '../notifications/undo-dismiss.js';
 import '../../styles/reschedule.css';
 
 const DISMISS_TEXT = {
@@ -111,7 +112,8 @@ export function ReschedulePage() {
       const open = await api.get('/notifications?status=open');
       const notice = open.items.find((n) => n.kind === 'absence' && n.ref_id === String(appointmentId));
       if (notice) await api.post(`/notifications/${notice.id}/dismiss`);
-      toast.success(DISMISS_TEXT.done);
+      const action = notice ? undoDismissAction({ post: (url) => api.post(url), toast }, notice) : undefined;
+      toast.success(DISMISS_TEXT.done, { action });
       navigate('/avisos');
     } catch (err) {
       setFormError(err.message);

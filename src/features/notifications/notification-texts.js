@@ -22,6 +22,8 @@ export const NOTIFICATION_TEXT = {
   dismissConfirm: 'Dispensar',
   dismissCancel: 'Voltar',
   dismissed: 'Aviso dispensado.',
+  undoLabel: 'Desfazer',
+  restored: 'Aviso de volta na lista.',
   loadError: 'Não deu para carregar esta parte.',
 };
 

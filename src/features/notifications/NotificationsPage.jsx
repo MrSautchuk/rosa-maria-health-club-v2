@@ -9,6 +9,7 @@ import { useToast } from '../../components/Toast.jsx';
 import { Async, ConfirmDialog, EmptyState, PageHeader } from '../../components/ui.jsx';
 import { NotificationItem } from './NotificationItem.jsx';
 import { NOTIFICATION_TEXT, unreadPhrase } from './notification-texts.js';
+import { undoDismissAction } from './undo-dismiss.js';
 import '../../styles/notifications.css';
 
 // "Para resolver": avisos que pedem ação e faltas (a falta tem a remarcação como ação, CA-18.1).
@@ -65,8 +66,10 @@ function useNoticeActions(state) {
   const confirmDismiss = async () => {
     setBusy(true);
     try {
-      await api.post(`/notifications/${dismissing.id}/dismiss`);
-      toast.success(NOTIFICATION_TEXT.dismissed);
+      const notice = dismissing;
+      await api.post(`/notifications/${notice.id}/dismiss`);
+      const action = undoDismissAction({ post: (url) => api.post(url), toast, onUndone: () => reload({ silent: true }) }, notice);
+      toast.success(NOTIFICATION_TEXT.dismissed, { action });
       setDismissing(null);
       reload({ silent: true });
     } catch (err) {
