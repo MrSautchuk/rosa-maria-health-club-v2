@@ -11,6 +11,8 @@ import { readQueue, writeQueue, OUTBOX_EVENT } from './sync-outbox.js';
 import { loadDevice, clearDevice, markRevoked } from './device-token.js';
 import { META_KEY, applyWipe, wipePlan } from './local-copy.js';
 import { getSyncStatus, publishSyncStatus, SYNC_RETRY_EVENT } from './sync-status.js';
+import { withBgStore, defaultBgStore, reconcileOutbox, mirrorDevice, clearOutboxMirror } from './bg-sync-store.js';
+import { requestBgSync } from './bg-sync-core.js';
 
 export { META_KEY };
 export const SYNC_INTERVAL_MS = 30000;
@@ -152,8 +154,20 @@ export function createSyncLoop({
     markRevoked(storage);
     stopped = true;
     await applyWipe(wipePlan('revoked'), storage);
+    await withBgStore((store) => clearOutboxMirror(store));
     onRevoked({ discarded });
   };
+
+  // Ao abrir (ADR-0016): o que o service worker já confirmou sai da fila daqui. Depois, o espelho volta a
+  // igualar a fila e o aparelho, e, se sobrou fila, pede o envio em segundo plano. Nunca apaga o que não foi confirmado.
+  async function reconcileBg() {
+    await withBgStore(async (store) => {
+      const { queue, changed } = await reconcileOutbox(store, readQueue(storage));
+      if (changed) writeQueue(queue, storage);
+      await mirrorDevice(store, loadDevice(storage));
+      if (queue.length > 0) requestBgSync();
+    });
+  }
 
   async function pushQueue(device) {
     const queue = readQueue(storage);
@@ -243,7 +257,9 @@ export function createSyncLoop({
       listen(target, SYNC_RETRY_EVENT, retry);
       listen(doc, 'visibilitychange', onVisible);
       timer = setInterval(kick, SYNC_INTERVAL_MS);
-      kick();
+      // Com IndexedDB, reconcilia antes da primeira rodada; sem ele (testes, navegador antigo) envia no mesmo tick.
+      if (defaultBgStore()) reconcileBg().then(kick);
+      else kick();
     },
     stop() {
       clearInterval(timer);

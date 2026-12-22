@@ -20,6 +20,7 @@ ADR aceito não é editado; se a decisão mudar, escreve-se um ADR novo que "sub
 | [0013](0013-pre-homologacao-oracle.md) | Lista do que trocar antes de subir para a Oracle (temporário) | Temporário | 19/12/2026 |
 | [0014](0014-backup-em-outra-hospedagem.md) | Backup diário criptografado em outra hospedagem | PROPOSTO | 20/12/2026 |
 | [0015](0015-trava-do-pwa-no-iphone.md) | Trava do PWA no iPhone e no Android pelo navegador (WebAuthn local, 5 min) | Aceito | 21/12/2026 |
+| [0016](0016-envio-em-segundo-plano.md) | Envio em segundo plano no Android (Background Sync) e espelho no IndexedDB | PROPOSTO (implementado; falta aprovação e teste em aparelho) | 21/12/2026 |
 
 ## Como criar um ADR novo
 
