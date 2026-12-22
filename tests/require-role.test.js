@@ -24,7 +24,8 @@ const routes = Object.keys(ROUTE_ROLES)
 // Rotas /admin/* são do superuser. Os testes do superuser usam só as demais (a Rosa e a sessão).
 const isAdminRoute = ([, routePath]) => routePath.startsWith('/admin/');
 const adminRoutes = routes.filter(isAdminRoute);
-const nonAdminRoutes = routes.filter((route) => !isAdminRoute(route));
+// GET /system/status é só do superuser (autorizado em 22/12/2026): sai desta lista de não-admin.
+const nonAdminRoutes = routes.filter((route) => !isAdminRoute(route) && route[1] !== '/system/status');
 
 // Quem recebe 403 AUTH-306 nesta lista de rotas (sem chamar o handler, então sem efeito colateral).
 async function collectForbiddenFailures(roles, routeList) {

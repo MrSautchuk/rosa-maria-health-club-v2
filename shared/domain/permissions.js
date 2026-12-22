@@ -96,6 +96,7 @@ export const ROUTE_ROLES = Object.freeze({
 
   // Celulares (ADR-0011, RF-13): lista, registro pelo celular, renomear e revogar.
   'GET /devices': PERSONAL,
+  'GET /system/status': SUPERUSER,
   'POST /devices': PERSONAL,
   'PATCH /devices/{deviceId}': PERSONAL,
   'DELETE /devices/{deviceId}': PERSONAL,

@@ -19,7 +19,6 @@ const ROUTES_MISSING_FROM_CONTRACT = [];
 // Rotas que estão no yaml (ADRs 0002, 0011 e 0014: sync, dispositivos, backup, acesso) mas ainda não
 // foram implementadas no app. Trabalho futuro das próximas tarefas da spec.
 const ROUTES_MISSING_FROM_APP = [
-  'GET /system/status',
   'GET /backup',
   'POST /backup/run',
 ];

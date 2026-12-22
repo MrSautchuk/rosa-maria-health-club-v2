@@ -685,13 +685,12 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/system/status":
     get:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Sistema
       summary: Versão, espaço em disco e aparelhos
       operationId: getSystemStatus
       x-requirement: RF-16, RF-15, CA-16.2
+      x-roles: [superuser]
       responses:
         "200":
           description: OK
@@ -2632,7 +2631,7 @@ paths:
     get:
       tags:
         - Painel
-      summary: "Saúde do sistema: versão, disco, tamanho do banco; backup e sincronização nulos (ainda não existem)"
+      summary: "Saúde do sistema: versão, disco (livre, total, percentual), tamanho do banco, status do backup e alertas; backup e sincronização nulos"
       operationId: getAdminHealth
       x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 2)"
       x-roles: [superuser]
@@ -3398,12 +3397,32 @@ components:
           type: integer
         offset:
           type: integer
+    HealthAlert:
+      type: object
+      required:
+        - code
+        - title
+        - body
+      properties:
+        code:
+          type: string
+          example: DISK-301
+        title:
+          type: string
+          example: Pouco espaço no computador.
+        body:
+          type: string
+          example: Restam 850 MB. Avise o Allan para liberar espaço.
     AdminHealth:
       type: object
       required:
         - version
         - disk_free_bytes
+        - disk_total_bytes
+        - disk_free_percent
         - db_size_bytes
+        - backup_status
+        - alerts
         - last_backup
         - last_sync
       properties:
@@ -3411,8 +3430,23 @@ components:
           type: string
         disk_free_bytes:
           type: integer
+        disk_total_bytes:
+          type: integer
+        disk_free_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Espaço livre em percentual do total do disco (arredondado)
         db_size_bytes:
           type: integer
+        backup_status:
+          type: string
+          description: Texto fixo "ainda não configurado" até o backup real existir
+        alerts:
+          type: array
+          description: Alertas ativos (DISK-301 abaixo de 1 GB)
+          items:
+            $ref: "#/components/schemas/HealthAlert"
         last_backup:
           type: ["string", "null"]
           description: Nulo até existir o backup (ADR-0014)
@@ -3470,18 +3504,33 @@ components:
         - version
         - schema_version
         - disk_free_bytes
+        - disk_total_bytes
+        - disk_free_percent
         - disk_low
+        - alerts
         - devices
       properties:
         version:
           type: string
         schema_version:
           type: integer
+          description: Versão do esquema do banco (PRAGMA user_version)
         disk_free_bytes:
           type: integer
+          description: Espaço livre para o usuário na pasta de dados (statfs, bavail x bsize)
+        disk_total_bytes:
+          type: integer
+        disk_free_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
         disk_low:
           type: boolean
-          description: true abaixo de 1 GB (CA-16.2)
+          description: true abaixo de 1 GB (CA-16.2); o alerta DISK-301 sai junto em alerts
+        alerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/HealthAlert"
         devices:
           type: array
           items:

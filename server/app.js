@@ -20,6 +20,7 @@ import * as health from './services/health.js';
 import { dashboard } from './services/dashboard.js';
 import { listNotifications, markNotificationRead, dismissNotification } from './services/notifications.js';
 import * as devices from './services/devices.js';
+import { systemStatus } from './services/system.js';
 import { listConflicts, resolveConflict } from './services/conflicts.js';
 import { buildSnapshot } from './services/sync-snapshot.js';
 import { pushOps } from './services/sync-push.js';
@@ -169,6 +170,7 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
   api.post('/conflicts/:id/resolve', r((req) => resolveConflict(db, id(req), req.body?.choice)));
 
   // Celulares (ADR-0011, RF-13): registro pelo celular (201), lista, renomear e revogar (204).
+  api.get('/system/status', r(() => systemStatus(db)));
   api.get('/devices', r(() => devices.listDevices(db)));
   api.post('/devices', (req, res, next) => {
     try { res.status(201).json(devices.registerDevice(db, req.body ?? {})); } catch (err) { next(err); }
