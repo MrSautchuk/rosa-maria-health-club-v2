@@ -1,4 +1,4 @@
-// Serviço do backup (ADR-0014, RF-14): execução ok, fotos incrementais, retenção de 30 dias, avisos BKP-*,
+// Serviço do backup (ADR-0014, RF-14): execução ok, fotos incrementais, retenção de 30 dias, códigos BKP-* do resultado,
 // situação para o painel, recuperação de execução interrompida e job diário. R2 de mentira em memória.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -136,12 +136,12 @@ describe('execução do backup (ADR-0014)', () => {
   });
 });
 
-describe('erros BKP-* e aviso na central', () => {
-  it('sem chave pública: falha com BKP-202 e aviso na central', async () => {
+describe('erros BKP-* (sem aviso na central da Rosa)', () => {
+  it('sem chave pública: falha com BKP-202 e nenhum aviso na central', async () => {
     const { client } = fakeR2();
     const run = await runBackupNow(db, deps(client, { publicKeyPem: '' }), { now: AT });
     expect(run).toMatchObject({ status: 'failed', error_code: 'BKP-202' });
-    expect(notices()).toEqual([expect.objectContaining({ error_code: 'BKP-202', resolved_at: null })]);
+    expect(notices()).toEqual([]);
   });
 
   it('sem hospedagem configurada: BKP-101', async () => {
@@ -161,12 +161,12 @@ describe('erros BKP-* e aviso na central', () => {
     expect(run).toMatchObject({ status: 'failed', error_code: 'BKP-901' });
   });
 
-  it('um backup ok resolve o aviso de falha anterior', async () => {
+  it('falhas e sucessos não mexem na central de avisos da Rosa', async () => {
     await runBackupNow(db, deps(null), { now: AT });
-    expect(notices()[0].resolved_at).toBeNull();
+    expect(notices()).toEqual([]);
     const { client } = fakeR2();
     expect((await runBackupNow(db, deps(client), { now: AT })).status).toBe('ok');
-    expect(notices()[0].resolved_at).not.toBeNull();
+    expect(notices()).toEqual([]);
   });
 
   it('a falha não derruba o processo: o resultado fica em backup_runs', async () => {
@@ -207,6 +207,7 @@ describe('situação para o painel (getBackupStatus)', () => {
     const run = await runBackupNow(db, deps(client), { now: AT });
     const status = getBackupStatus(db, deps(client), new Date(AT.getTime() + 60_000));
     expect(status).toMatchObject({ last_ok: true, last_size_bytes: run.size_bytes, destination_configured: true, alert: null });
+    expect(status.last_ok_at).not.toBeNull();
   });
 
   it('último backup falhou: alerta com o código e o texto da lista oficial', async () => {

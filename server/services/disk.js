@@ -1,15 +1,10 @@
 // Espaço em disco da pasta de dados (CA-16.2, DISK-301). O medidor aceita um statfs injetado,
-// para o teste não depender do disco de verdade. O alerta vira aviso na central (kind disk_low).
+// para o teste não depender do disco de verdade. O alerta aparece só na saúde do painel (DISK-301), não na central da Rosa.
 import fs from 'node:fs';
 import path from 'node:path';
-import { createNotification, resolveNotification } from './notifications.js';
 
 /** CA-16.2: abaixo de 1 GB (1024³ bytes) aparece o aviso. Limite fechado na spec; não há alerta de 10%. */
 export const DISK_LOW_BYTES = 1024 ** 3;
-
-const DISK_KIND = 'disk_low';
-const DISK_REF_TYPE = 'disco';
-const DISK_REF_ID = 'dados';
 
 /**
  * Mede o disco onde mora a pasta. Devolve bytes livres (do usuário, `bavail`), total e percentual livre
@@ -41,25 +36,13 @@ export function diskAlertTexts(freeBytes) {
 }
 
 /**
- * Atualiza o aviso de disco na central e devolve os alertas ativos para a saúde.
- * Abaixo de 1 GB: cria o aviso (sem duplicar) e devolve o alerta DISK-301. Acima: resolve o aviso aberto.
+ * Alertas do disco para a saúde do painel. Abaixo de 1 GB devolve o alerta DISK-301; acima, lista vazia.
+ * Não cria aviso na central da Rosa (assunto do servidor).
  * @returns {{code: string, title: string, body: string}[]}
  */
-export function checkDiskAlert(db, disk) {
-  if (!isDiskLow(disk.free_bytes)) {
-    resolveNotification(db, DISK_KIND, DISK_REF_TYPE, DISK_REF_ID);
-    return [];
-  }
-  const texts = diskAlertTexts(disk.free_bytes);
-  createNotification(db, {
-    kind: DISK_KIND,
-    refType: DISK_REF_TYPE,
-    refId: DISK_REF_ID,
-    title: texts.title,
-    body: texts.body,
-    errorCode: 'DISK-301',
-  });
-  return [{ code: 'DISK-301', ...texts }];
+export function checkDiskAlert(disk) {
+  if (!isDiskLow(disk.free_bytes)) return [];
+  return [{ code: 'DISK-301', ...diskAlertTexts(disk.free_bytes) }];
 }
 
 /** Pasta onde o banco mora (é ali que o disco importa). Banco em memória (testes) usa a pasta atual. */

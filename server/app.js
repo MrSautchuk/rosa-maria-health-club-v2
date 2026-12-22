@@ -264,11 +264,11 @@ export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}
   api.post('/admin/users/:id/unlock', r((req) => admin.unlockUser(db, actorOf(req), id(req))));
   api.get('/admin/audit', r((req) => admin.listAudit(db, req.query)));
   api.get('/admin/errors', r((req) => admin.listErrors(db, req.query)));
-  api.get('/admin/health', r(() => admin.health(db)));
   // Exclusão de aluno (decisão do Allan, 22/12/2026): só o superuser; a confirmação por nome é conferida aqui.
   api.get('/admin/students', r((req) => adminStudents.listStudentsForAdmin(db, req.query.busca)));
   api.delete('/admin/students/:id', r((req) => adminStudents.deleteStudentForAdmin(
     db, { actor: actorOf(req), uploadsDir }, id(req), req.body?.confirmacao)));
+  api.get('/admin/health', r(() => admin.health(db, { backup })));
 
   api.use((req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
   app.use('/api', api);

@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { checkDiskAlert, dataFolder, measureDisk } from './disk.js';
-import { getBackupStatus } from './backup-status.js';
+import { getBackupStatus } from './backup/index.js';
 
 const PACKAGE_FILE = fileURLToPath(new URL('../../package.json', import.meta.url));
 const APP_VERSION = JSON.parse(fs.readFileSync(PACKAGE_FILE, 'utf8')).version;
@@ -14,18 +14,30 @@ function databaseBytes(db) {
   return pages * pageSize;
 }
 
-/** Estado do servidor para a tela de saúde. `statfs` é injetável nos testes. */
-export function health(db, { statfs = fs.statfsSync } = {}) {
+/** Uma palavra para o resumo do backup na saúde. */
+function backupSummary(status) {
+  if (!status.destination_configured) return 'ainda não configurado';
+  if (status.last_ok === null) return 'ainda não rodou';
+  return status.last_ok ? 'deu certo' : 'não deu certo';
+}
+
+/**
+ * Estado do servidor para a tela de saúde. `statfs` e `backup` (client e chave do R2) são injetáveis nos testes.
+ * `backup` traz a situação completa (último, tamanho, próximo, alerta); `backup_status` é o resumo em uma palavra.
+ */
+export function health(db, { statfs = fs.statfsSync, backup = {} } = {}) {
   const disk = measureDisk(dataFolder(db), statfs);
+  const backupStatus = getBackupStatus(db, backup);
   return {
     version: APP_VERSION,
     disk_free_bytes: disk.free_bytes,
     disk_total_bytes: disk.total_bytes,
     disk_free_percent: disk.free_percent,
     db_size_bytes: databaseBytes(db),
-    backup_status: getBackupStatus(),
-    alerts: checkDiskAlert(db, disk),
-    last_backup: null,
+    backup_status: backupSummary(backupStatus),
+    backup: backupStatus,
+    alerts: checkDiskAlert(disk),
+    last_backup: backupStatus.last_ok_at,
     last_sync: null,
   };
 }
