@@ -18,12 +18,16 @@ const concreteRoutes = Object.keys(ROUTE_ROLES).map((key) => {
   return [method, routePath.replace(/\{[^}]+\}/g, '1'), key];
 });
 
+// Painel do Allan (/admin/*): só o superuser. As demais são as rotas da Rosa e da sessão.
+const ADMIN_ROUTES = concreteRoutes.filter(([, concrete]) => concrete.startsWith('/admin/'));
+const CURRENT_ROUTES = concreteRoutes.filter(([, concrete]) => !concrete.startsWith('/admin/'));
+
 describe('rotas atuais (tabela ROUTE_ROLES)', () => {
-  it.each(concreteRoutes)('personal acessa %s %s', (method, concrete) => {
+  it.each(CURRENT_ROUTES)('personal acessa %s %s', (method, concrete) => {
     expect(rolesForRoute(method, concrete)).toContain('personal');
   });
 
-  it.each(concreteRoutes.filter(([, , key]) => key !== CHANGE_PASSWORD))(
+  it.each(CURRENT_ROUTES.filter(([, , key]) => key !== CHANGE_PASSWORD))(
     'nutritionist e superuser recebem 403 em %s %s (e fora da tabela não há brecha)',
     (method, concrete) => {
       const roles = rolesForRoute(method, concrete) ?? [];
@@ -33,6 +37,17 @@ describe('rotas atuais (tabela ROUTE_ROLES)', () => {
 
   it('troca de senha vale para qualquer papel logado (sessão, não é do negócio)', () => {
     expect(rolesForRoute('POST', '/auth/change-password')).toEqual(['personal', 'nutritionist', 'superuser']);
+  });
+});
+
+describe('rotas /admin/ (painel do superuser)', () => {
+  it('a tabela tem as rotas /admin/ (teste não ficou vazio)', () => {
+    expect(ADMIN_ROUTES.length).toBeGreaterThan(0);
+  });
+
+  // Personal e nutritionist ficam de fora; só o superuser passa.
+  it.each(ADMIN_ROUTES)('%s %s: só superuser (personal e nutritionist negados)', (method, concrete) => {
+    expect(rolesForRoute(method, concrete)).toEqual(['superuser']);
   });
 });
 

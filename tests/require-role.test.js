@@ -21,6 +21,24 @@ const routes = Object.keys(ROUTE_ROLES)
     return [method, routePath.replace(/\{[^}]+\}/g, '1')];
   });
 
+// Rotas /admin/* são do superuser. Os testes do superuser usam só as demais (a Rosa e a sessão).
+const isAdminRoute = ([, routePath]) => routePath.startsWith('/admin/');
+const adminRoutes = routes.filter(isAdminRoute);
+const nonAdminRoutes = routes.filter((route) => !isAdminRoute(route));
+
+// Quem recebe 403 AUTH-306 nesta lista de rotas (sem chamar o handler, então sem efeito colateral).
+async function collectForbiddenFailures(roles, routeList) {
+  const failures = [];
+  for (const role of roles) {
+    for (const [method, routePath] of routeList) {
+      const res = await call(role, method, routePath);
+      const body = await res.json().catch(() => ({}));
+      if (res.status !== 403 || body.code !== 'AUTH-306') failures.push(`${role} ${method} ${routePath} -> ${res.status}`);
+    }
+  }
+  return failures;
+}
+
 async function call(role, method, routePath, extraHeaders = {}) {
   return fetch(`${base}/api${routePath}`, {
     method,
@@ -54,16 +72,21 @@ describe('requireRole na API', () => {
     expect(res.status).toBe(200);
   });
 
-  it('nutritionist e superuser recebem 403 AUTH-306 em TODAS as rotas atuais (antes de qualquer handler)', async () => {
-    const failures = [];
-    for (const role of ['nutritionist', 'superuser']) {
-      for (const [method, routePath] of routes) {
-        const res = await call(role, method, routePath);
-        const body = await res.json().catch(() => ({}));
-        if (res.status !== 403 || body.code !== 'AUTH-306') failures.push(`${role} ${method} ${routePath} -> ${res.status}`);
-      }
-    }
-    expect(failures).toEqual([]);
+  it('nutritionist recebe 403 AUTH-306 em TODAS as rotas atuais (antes de qualquer handler)', async () => {
+    expect(await collectForbiddenFailures(['nutritionist'], routes)).toEqual([]);
+  });
+
+  it('superuser recebe 403 AUTH-306 nas rotas que não são /admin/ (antes de qualquer handler)', async () => {
+    expect(await collectForbiddenFailures(['superuser'], nonAdminRoutes)).toEqual([]);
+  });
+
+  it('nutritionist e personal recebem 403 AUTH-306 em todas as rotas /admin/ (painel só do superuser)', async () => {
+    expect(await collectForbiddenFailures(['nutritionist', 'personal'], adminRoutes)).toEqual([]);
+  });
+
+  it('superuser passa nas rotas de leitura do painel: GET /admin/users e GET /admin/health não dão 403', async () => {
+    expect((await call('superuser', 'GET', '/admin/users')).status).not.toBe(403);
+    expect((await call('superuser', 'GET', '/admin/health')).status).not.toBe(403);
   });
 
   it('o 403 traz a mensagem existente de erro (campo error) para a tela', async () => {

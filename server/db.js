@@ -211,6 +211,8 @@ CREATE TABLE IF NOT EXISTS users (
   role_code     TEXT NOT NULL DEFAULT 'personal' CHECK (role_code IN ('personal','nutritionist','superuser')),
   password_hash TEXT NOT NULL,
   active        INTEGER NOT NULL DEFAULT 1,
+  contact       TEXT NOT NULL DEFAULT '',
+  last_login_at TEXT,
   created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
