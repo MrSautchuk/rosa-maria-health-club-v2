@@ -43,6 +43,7 @@
     "offline-ops.test.js": "e0ef9759690fbac4d0808f525f84c287493d4c41f67bdb3213cdd305cf119284",
     "password-rules.test.js": "707f5ecd3d0a0c614dda7e21b06244dcf0f1585731255ccf71ab2599cd33d393",
     "permissions.test.js": "4045d93683fae480f85752a7c4af04a4a2a678550c8f05b769c385a930b40af6",
+    "purge-cache-aluno.test.js": "fef4698e36c0fcafd60bd5a33389eabd8df26628e10f8809353aba56c6d4c912",
     "require-role.test.js": "b59bbc5ccd1a147758bfe6c66cd4c8aba7ead59ad9f48268ac258bfacaff2b05",
     "reschedule-notices.test.js": "d776e980b0cea77b4ceb4485e00360b2fee34d27df8cc4582740d0aa285c3561",
     "reschedule-suggestions.test.js": "634dd283cecc9adc7fb6f4e46e57e71301a61853f0a291f95bd52a37e6f3d0e5",

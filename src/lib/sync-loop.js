@@ -13,6 +13,7 @@ import { META_KEY, applyWipe, wipePlan, copyOverLimit, measureCopy } from './loc
 import { getSyncStatus, publishSyncStatus, SYNC_RETRY_EVENT } from './sync-status.js';
 import { withBgStore, defaultBgStore, reconcileOutbox, mirrorDevice, clearOutboxMirror } from './bg-sync-store.js';
 import { requestBgSync } from './bg-sync-core.js';
+import { purgeDeletedStudents } from './purge-cache-core.js';
 
 export { META_KEY };
 export const SYNC_INTERVAL_MS = 30000;
@@ -146,6 +147,8 @@ export function createSyncLoop({
   onRevoked = () => {},
   // Medida dos dados no celular (navigator.storage.estimate). Sem ela, não há aviso SYNC-301.
   estimate = () => globalThis.navigator?.storage?.estimate?.(),
+  // Aluno excluído some também do cache offline, depois de uma cópia que deu certo (recebe os ids do snapshot).
+  purgeCache = (ids) => purgeDeletedStudents({ activeIds: ids }),
 } = {}) {
   let state = { ...INITIAL_STATE };
   let busy = false;
@@ -241,6 +244,12 @@ export function createSyncLoop({
     if (!res.ok) return false;
     const body = await res.json();
     storage.setItem(META_KEY, JSON.stringify({ last_sync_at: body.server_time }));
+    // Falha aqui não desfaz a cópia: a próxima abertura tenta de novo a limpeza (idempotente).
+    try {
+      await purgeCache(Array.isArray(body.students) ? body.students.map((s) => s?.id) : null);
+    } catch {
+      // cache indisponível agora
+    }
     return true;
   }
 
