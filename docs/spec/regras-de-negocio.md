@@ -9,7 +9,7 @@
 | RN-E3 | Falta permanece no histórico; remarcação cria outro atendimento, marcado e ligado ao original; falta remarcada não pode ser apagada | §5.8 |
 | RN-E4 | Treino em uso: ao editar, escolher "atualizar para todos" ou "criar cópia independente"; nunca alterar em silêncio | §5.4 |
 | RN-E5 | Execução grava fotografia da prescrição; mudar o treino depois não altera o passado; desfazer mantém registro "desfeito" | §5.4, §5.10 |
-| RN-E6 | Exclusão sempre lógica (inativar/arquivar) quando há histórico | §5.10 |
+| RN-E6 | Exclusão sempre lógica (inativar/arquivar) quando há histórico. Exceção (22/12/2026): só o superuser pode excluir aluno de vez, com tudo o que é dele (painel-administrativo.md, item 5) | §5.10 |
 | RN-E7 | Horário atual no celular: começa agora → em andamento → próximo do dia → vazio com navegação | §5.5 |
 | RN-E8 | Medidas extensíveis; sem IMC, diagnóstico ou julgamento "bom/ruim" | §5.9 |
 

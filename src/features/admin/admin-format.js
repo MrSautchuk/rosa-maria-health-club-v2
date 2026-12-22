@@ -26,6 +26,7 @@ export const ACTION_LABELS = {
   usuario_desbloqueado: 'Desbloqueou usuário',
   usuario_desativado: 'Desativou usuário',
   usuario_excluido: 'Excluiu usuário',
+  aluno_excluido: 'Excluiu aluno',
 };
 
 const toOptions = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));
@@ -46,7 +47,8 @@ export function actorLabel(username, roleCode) {
 /** Alvo da ação na trilha. O tipo "usuario" vem do servidor; o número é o id da pessoa. */
 export function targetLabel(targetType, targetId) {
   if (!targetId) return '—';
-  return targetType === 'usuario' ? `Usuário nº ${targetId}` : String(targetId);
+  if (targetType === 'usuario') return `Usuário nº ${targetId}`;
+  return targetType === 'aluno' ? `Aluno nº ${targetId}` : String(targetId);
 }
 
 /** Tela informada no erro; quando o servidor não tem a rota, a lista diz isso. */

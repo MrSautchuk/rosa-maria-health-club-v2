@@ -124,6 +124,8 @@ export const ROUTE_ROLES = Object.freeze({
   'GET /admin/audit': SUPERUSER,
   'GET /admin/errors': SUPERUSER,
   'GET /admin/health': SUPERUSER,
+  'GET /admin/students': SUPERUSER,
+  'DELETE /admin/students/{id}': SUPERUSER,
 
   // Backup em outra hospedagem (RF-14, ADR-0014): situação e rodar agora, só o superuser.
   'GET /backup': SUPERUSER,

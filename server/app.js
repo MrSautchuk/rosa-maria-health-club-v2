@@ -9,6 +9,7 @@ import { loginAndAudit } from './services/login-audit.js';
 import { logRequestError } from './middleware/error-log.js';
 import { getSetting, setSetting } from './db.js';
 import * as students from './services/students.js';
+import * as adminStudents from './services/admin-students.js';
 import * as exercises from './services/exercises.js';
 import * as blocks from './services/blocks.js';
 import * as schedules from './services/schedules.js';
@@ -264,6 +265,10 @@ export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}
   api.get('/admin/audit', r((req) => admin.listAudit(db, req.query)));
   api.get('/admin/errors', r((req) => admin.listErrors(db, req.query)));
   api.get('/admin/health', r(() => admin.health(db)));
+  // Exclusão de aluno (decisão do Allan, 22/12/2026): só o superuser; a confirmação por nome é conferida aqui.
+  api.get('/admin/students', r((req) => adminStudents.listStudentsForAdmin(db, req.query.busca)));
+  api.delete('/admin/students/:id', r((req) => adminStudents.deleteStudentForAdmin(
+    db, { actor: actorOf(req), uploadsDir }, id(req), req.body?.confirmacao)));
 
   api.use((req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
   app.use('/api', api);

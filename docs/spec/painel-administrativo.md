@@ -39,11 +39,17 @@ Dar ao Allan, como operador do sistema, um lugar único para **receber os logs**
 4. **Trilha de auditoria:** quem fez o quê e quando nas ações críticas (entradas e falhas, criação e
    desativação de usuários, acesso da nutricionista a dado de saúde, envio e aprovação de exame). A lista mostra
    data, quem, ação, alvo e detalhe. O **endereço de origem (IP)** aparece **só no detalhe** do registro, não na lista.
+5. **Exclusão de aluno (decisão de 22/12/2026):** só o `superuser` exclui aluno; a personal só **inativa** (e reativa).
+   A exclusão apaga tudo ligado ao aluno (ficha, anamnese, agenda, atendimentos, execuções, marcações, avaliações,
+   avisos, conflitos de sincronização e fotos no disco). Não há como desfazer. A confirmação pede **digitar o nome**
+   do aluno. A trilha guarda só o id e as contagens (`aluno_excluido`), sem nome nem dado de saúde. As cópias de
+   segurança já enviadas ao backup não são apagadas pela exclusão.
 
 ## O que o painel NÃO faz
 - **Não mostra dado de saúde** do aluno (anamnese, restrições, medidas, exames). O log guarda o código e o
   contexto técnico, nunca o conteúdo (LGPD).
-- **Não edita treinos, alunos ou agenda** da Rosa. Suporte é olhar e destravar, não trabalhar no lugar dela.
+- **Não edita treinos, alunos ou agenda** da Rosa. Suporte é olhar e destravar, não trabalhar no lugar dela. A única
+  exceção é excluir aluno, reservada ao superuser (item 5).
 - **Não envia dados para serviço de fora.** Os logs ficam no servidor da Oracle; o Allan os lê entrando em `/admin`.
 - Não é um painel de vários estúdios nem de cobrança (isso é do SaaS, que está parado).
 

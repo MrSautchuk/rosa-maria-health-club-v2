@@ -2552,6 +2552,103 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/ServerError"
+  "/admin/students":
+    get:
+      tags:
+        - Painel
+      summary: "Lista enxuta de alunos (id, nome e ativo) para achar quem vai ser excluído; busca sem acento"
+      operationId: listAdminStudents
+      x-requirement: "Exclusão de aluno (decisão do Allan, 22/12/2026); docs/spec/painel-administrativo.md"
+      x-roles: [superuser]
+      parameters:
+        - name: busca
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+          description: Parte do nome; sem diferença de acento nem de maiúsculas
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, active]
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          type: string
+                        active:
+                          type: boolean
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/admin/students/{id}":
+    delete:
+      tags:
+        - Painel
+      summary: "Exclui o aluno e tudo o que é dele (irreversível). Só o superuser; a personal inativa."
+      operationId: deleteAdminStudent
+      x-requirement: "Exclusão de aluno (decisão do Allan, 22/12/2026); docs/spec/painel-administrativo.md"
+      x-roles: [superuser]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required: [confirmacao]
+              properties:
+                confirmacao:
+                  type: string
+                  description: Nome do aluno digitado para confirmar (sem diferença de acento nem de maiúsculas)
+      responses:
+        "200":
+          description: "OK. removed traz a contagem do que foi apagado; fotos_nao_removidas diz quantas fotos o disco não deixou apagar."
+          content:
+            "application/json":
+              schema:
+                type: object
+                required: [deleted, removed, fotos_nao_removidas]
+                properties:
+                  deleted:
+                    type: boolean
+                  removed:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                  fotos_nao_removidas:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
   "/admin/audit":
     get:
       tags:

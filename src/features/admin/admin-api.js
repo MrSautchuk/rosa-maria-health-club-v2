@@ -6,6 +6,8 @@ export const listAdminUsers = () => api.get('/admin/users');
 export const createAdminUser = (body) => api.post('/admin/users', body);
 export const updateAdminUser = (id, body) => api.put(`/admin/users/${id}`, body);
 export const deleteAdminUser = (id) => api.del(`/admin/users/${id}`);
+export const listAdminStudents = (busca) => api.get(`/admin/students${buildQuery({ busca })}`);
+export const deleteAdminStudent = (id, confirmacao) => api.del(`/admin/students/${id}`, { confirmacao });
 export const resetAdminUserPassword = (id) => api.post(`/admin/users/${id}/reset-password`);
 export const unlockAdminUser = (id) => api.post(`/admin/users/${id}/unlock`);
 export const getAdminHealth = () => api.get('/admin/health');
