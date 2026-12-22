@@ -17,7 +17,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $raiz = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$destino = '/home/ubuntu/rosa-v2'
+# Pasta em /tmp do servidor: o rosa precisa ler o pacote, e o diretório pessoal do ubuntu é 750.
+$destino = '/tmp/rosa-pacote'
 $pasta = Join-Path $raiz 'deploy\oracle'
 $sshOpts = @('-o', 'BatchMode=yes')
 
@@ -34,7 +35,17 @@ function Copiar-LF([string]$origem, [string]$alvo) {
 
 if ($Voltar) {
   Write-Host 'Voltando para a versão anterior no servidor...'
-  Invoke-Remoto "bash $destino/envio/atualizar.sh --voltar"
+  # O atualizar.sh vai junto (a pasta /tmp pode ter sido limpa desde a última publicação).
+  $atualizarVoltar = Join-Path ([IO.Path]::GetTempPath()) 'rosa-atualizar-voltar.sh'
+  try {
+    Copiar-LF (Join-Path $pasta 'atualizar.sh') $atualizarVoltar
+    Invoke-Remoto "mkdir -p $destino"
+    & scp @sshOpts $atualizarVoltar "${Alias}:$destino/atualizar.sh"
+    if ($LASTEXITCODE -ne 0) { throw 'Falha no envio do atualizar.sh.' }
+  } finally {
+    Remove-Item -Force -ErrorAction SilentlyContinue $atualizarVoltar
+  }
+  Invoke-Remoto "bash $destino/atualizar.sh --voltar"
   Write-Host 'Pronto.'
   exit 0
 }
@@ -81,24 +92,24 @@ try {
   Copiar-LF (Join-Path $pasta 'atualizar.sh') $atualizarLF
 
   Write-Host "Enviando para o servidor (alias ssh: $Alias)..."
-  Invoke-Remoto "mkdir -p $destino/envio"
-  & scp @sshOpts $pacote "${Alias}:$destino/envio/"
+  Invoke-Remoto "mkdir -p $destino"
+  & scp @sshOpts $pacote "${Alias}:$destino/"
   if ($LASTEXITCODE -ne 0) { throw 'Falha no envio do pacote.' }
-  & scp @sshOpts $atualizarLF "${Alias}:$destino/envio/atualizar.sh"
+  & scp @sshOpts $atualizarLF "${Alias}:$destino/atualizar.sh"
   if ($LASTEXITCODE -ne 0) { throw 'Falha no envio do atualizar.sh.' }
   # Arquivos de configuração do servidor: copiados para o lugar certo à mão (ver LEIA-ME-DEPLOY.md).
   foreach ($extra in @('rosa.service', 'Caddyfile.oracle', 'journald-rosa.conf')) {
     $origemExtra = Join-Path $pasta $extra
     $temporario = Join-Path $tmp $extra
     Copiar-LF $origemExtra $temporario
-    & scp @sshOpts $temporario "${Alias}:$destino/envio/$extra"
+    & scp @sshOpts $temporario "${Alias}:$destino/$extra"
     if ($LASTEXITCODE -ne 0) { throw "Falha no envio de $extra." }
   }
 
   Write-Host 'Atualizando no servidor (atualizar.sh)...'
   $flag = ''
   if ($PrimeiraVez) { $flag = ' --primeira-vez' }
-  Invoke-Remoto "bash $destino/envio/atualizar.sh $destino/envio/$nomePacote$flag"
+  Invoke-Remoto "bash $destino/atualizar.sh $destino/$nomePacote$flag"
   Write-Host 'Publicação concluída.'
 } finally {
   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $tmp

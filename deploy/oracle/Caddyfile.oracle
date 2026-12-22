@@ -6,8 +6,8 @@
 #   1. Veja se o Caddy é do sistema:  systemctl status caddy   e   ls /etc/caddy/Caddyfile
 #      (se ele roda em Docker, o bloco entra no Caddyfile desse contêiner, não neste.)
 #   2. Copie este bloco (sem apagar nada) para o FINAL de /etc/caddy/Caddyfile:
-#        sudo sh -c 'cat ~/rosa-v2/envio/Caddyfile.oracle >> /etc/caddy/Caddyfile'
-#      (o arquivo enviado pelo publicar.ps1 é este mesmo.)
+#        sudo sh -c 'cat /tmp/rosa-pacote/Caddyfile.oracle >> /etc/caddy/Caddyfile'
+#      (o arquivo enviado pelo publicar.ps1 para /tmp/rosa-pacote é este mesmo.)
 #   3. Valide ANTES de recarregar:  sudo caddy validate --config /etc/caddy/Caddyfile
 #   4. Só então recarregue:          sudo systemctl reload caddy
 #   Se a validação falhar, NÃO recarregue: corrija o trecho colado.

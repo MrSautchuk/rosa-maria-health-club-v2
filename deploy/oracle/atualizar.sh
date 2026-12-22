@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Atualiza o Rosa Maria Health Club (versão nova) NO SERVIDOR da Oracle.
-# Chamado pelo publicar.ps1 (que envia o pacote e este arquivo para ~/rosa-v2/envio).
+# Chamado pelo publicar.ps1 (que envia o pacote e este arquivo para /tmp/rosa-pacote).
+#
+# Quem roda este script é o usuário `ubuntu` (o que conecta por SSH, com sudo sem senha).
+# A pasta do app é do usuário `rosa` (sistema, sem login, /home/rosa/app em 750) e o .env é 600:
+# por isso tudo que mexe na pasta do app roda como `rosa` (função como_rosa).
 #
 # Uso:
 #   bash atualizar.sh <pacote.tar.gz>                   atualização normal
@@ -8,8 +12,8 @@
 #   bash atualizar.sh --voltar                          volta para a release anterior
 #
 # Passos da atualização:
-#   1. Confere o pacote e cria a release em releases/<data-hora>.
-#   2. npm ci --omit=dev (só dependências de produção).
+#   1. Confere o pacote e cria a release em releases/<data-hora> (como rosa).
+#   2. npm ci --omit=dev (só dependências de produção, como rosa).
 #   3. Copia o banco (VACUUM INTO) para data/backups-pre-deploy, sem parar o serviço.
 #   4. Ensaio: sobe a release nova numa CÓPIA do banco (roda as migrações ali). Se falhar, para aqui.
 #   5. Troca o link current e reinicia o serviço.
@@ -19,9 +23,10 @@
 # Não guarda senha. Não toca no MercadoFácil nem em outros serviços da máquina.
 set -euo pipefail
 
-BASE=/home/ubuntu/rosa-v2
+BASE=/home/rosa/app
+USUARIO_APP=rosa
 SERVICO=rosa
-NODE_BIN=/home/ubuntu/.local/node22/bin
+NODE_BIN=/opt/node22/bin
 NODE="$NODE_BIN/node"
 PORTA_ENSAIO=3199
 MANTER_RELEASES=3
@@ -29,14 +34,21 @@ MANTER_BACKUPS=10
 DOMINIO=https://rosamaria.204.216.176.48.sslip.io
 
 export PATH="$NODE_BIN:$PATH"
+# Começa numa pasta que todos acessam (o diretório pessoal do ubuntu não é legível pelo rosa).
+cd /tmp
 
 log() { printf '[%s] %s\n' "$(date '+%d/%m %H:%M:%S')" "$*"; }
 falha() { log "ERRO: $*"; exit 1; }
 
-# Porta do app, lida do .env (o mesmo valor que o serviço usa).
+# Roda um comando como o usuário rosa (sem login). Sem subshell: o PID continua sendo o do sudo.
+como_rosa() {
+  sudo -n -H -u "$USUARIO_APP" env PATH="$NODE_BIN:/usr/local/bin:/usr/bin:/bin" "$@"
+}
+
+# Porta do app, lida do .env (o mesmo valor que o serviço usa). O .env só o rosa lê.
 porta_app() {
   local p
-  p=$(grep -E '^PORT=' "$BASE/.env" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '"' | tr -d "'") || true
+  p=$(como_rosa grep -E '^PORT=' "$BASE/.env" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '"' | tr -d "'") || true
   echo "${p:-3100}"
 }
 
@@ -54,10 +66,10 @@ espera_saude() {
   done
 }
 
-# Aponta current para a release dada (troca atômica do link).
+# Aponta current para a release dada (troca atômica do link, feita como rosa).
 troca() {
-  ln -sfn "$1" "$BASE/current.tmp"
-  mv -Tf "$BASE/current.tmp" "$BASE/current"
+  como_rosa ln -sfn "$1" "$BASE/current.tmp"
+  como_rosa mv -Tf "$BASE/current.tmp" "$BASE/current"
 }
 
 reinicia() {
@@ -67,52 +79,59 @@ reinicia() {
 # Roda a release nova numa cópia do banco, na porta de ensaio. Não toca no banco real.
 ensaio() {
   local rel="$1" copia="$2" dir="$BASE/ensaio" pid ok=0
-  rm -rf "$dir"
-  mkdir -p "$dir/data"
-  if [ -n "$copia" ]; then cp "$copia" "$dir/data/rosamaria.db"; fi
-  (
+  como_rosa rm -rf "$dir"
+  como_rosa mkdir -p "$dir/data"
+  if [ -n "$copia" ]; then como_rosa cp "$copia" "$dir/data/rosamaria.db"; fi
+  # O ensaio roda como rosa: lê o .env dele e grava o log só dentro da pasta de ensaio.
+  sudo -n -H -u "$USUARIO_APP" env PATH="$NODE_BIN:/usr/local/bin:/usr/bin:/bin" bash -c '
     set -a
-    . "$BASE/.env"
+    . "$1/.env"
     set +a
-    cd "$rel"
-    export DATA_DIR="$dir/data" PORT="$PORTA_ENSAIO" HOST=127.0.0.1 NODE_ENV=production
-    exec "$NODE" server/index.js
-  ) >"$dir/log.txt" 2>&1 &
+    cd "$2"
+    export DATA_DIR="$3/data" PORT="$4" HOST=127.0.0.1 NODE_ENV=production
+    exec "$5" server/index.js >"$3/log.txt" 2>&1
+  ' bash "$BASE" "$rel" "$dir" "$PORTA_ENSAIO" "$NODE" &
   pid=$!
   espera_saude "$PORTA_ENSAIO" 25 && ok=1 || true
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
   if [ "$ok" -ne 1 ]; then
     log "Log do ensaio (últimas linhas):"
-    tail -n 30 "$dir/log.txt" || true
+    como_rosa tail -n 30 "$dir/log.txt" || true
     return 1
   fi
-  rm -rf "$dir"
+  como_rosa rm -rf "$dir"
   return 0
 }
 
 # Apaga releases antigas (mantém as MANTER_RELEASES mais novas e a atual) e backups antigos.
 poda() {
-  local atual nome
-  atual=$(basename "$(readlink -f "$BASE/current")")
-  ls -1 "$BASE/releases" 2>/dev/null | sort -r | tail -n +$((MANTER_RELEASES + 1)) | while read -r nome; do
-    [ "$nome" = "$atual" ] || rm -rf "$BASE/releases/$nome"
-  done
-  ls -1t "$BASE"/data/backups-pre-deploy/*.db 2>/dev/null | tail -n +$((MANTER_BACKUPS + 1)) | xargs -r rm -f
+  como_rosa bash -s "$BASE" "$MANTER_RELEASES" "$MANTER_BACKUPS" <<'FIM'
+base="$1"; manter="$2"; manter_backups="$3"
+atual=$(basename "$(readlink -f "$base/current")")
+ls -1 "$base/releases" 2>/dev/null | sort -r | tail -n +$((manter + 1)) | while read -r nome; do
+  [ "$nome" = "$atual" ] || rm -rf "$base/releases/$nome"
+done
+ls -1t "$base"/data/backups-pre-deploy/*.db 2>/dev/null | tail -n +$((manter_backups + 1)) | xargs -r rm -f
+exit 0
+FIM
   return 0
 }
 
 # Release anterior à atual, pelo nome (data-hora): a imediatamente menor.
 release_anterior() {
-  local atual nome
-  atual=$(basename "$(readlink -f "$BASE/current")")
-  nome=$(ls -1 "$BASE/releases" 2>/dev/null | sort | awk -v a="$atual" '$0 < a' | tail -n1)
-  [ -n "$nome" ] && echo "$BASE/releases/$nome"
+  como_rosa bash -s "$BASE" <<'FIM'
+base="$1"
+atual=$(basename "$(readlink -f "$base/current")")
+nome=$(ls -1 "$base/releases" 2>/dev/null | sort | awk -v a="$atual" '$0 < a' | tail -n1)
+[ -n "$nome" ] && echo "$base/releases/$nome"
+exit 0
+FIM
   return 0
 }
 
 voltar() {
-  [ -L "$BASE/current" ] || falha "Não há versão atual para voltar."
+  como_rosa test -L "$BASE/current" || falha "Não há versão atual para voltar."
   local anterior
   anterior=$(release_anterior)
   [ -n "$anterior" ] || falha "Não há release anterior guardada."
@@ -132,44 +151,47 @@ atualizar() {
   porta=$(porta_app)
 
   [ -f "$pacote" ] || falha "Pacote não encontrado: $pacote"
-  [ -x "$NODE" ] || falha "Node 22 não encontrado em $NODE"
-  [ -f "$BASE/.env" ] || falha "Falta $BASE/.env (ver LEIA-ME-DEPLOY.md)."
-  if [ ! -f "$banco" ] && [ "$primeira" -ne 1 ]; then
+  como_rosa test -x "$NODE" || falha "Node 22 não encontrado em $NODE"
+  como_rosa test -f "$BASE/.env" || falha "Falta $BASE/.env (ver LEIA-ME-DEPLOY.md)."
+  if ! como_rosa test -f "$banco" && [ "$primeira" -ne 1 ]; then
     falha "O banco ainda não existe. Para a primeira instalação, use -PrimeiraVez no publicar.ps1."
   fi
 
-  mkdir -p "$BASE/releases" "$BASE/data/backups-pre-deploy" "$BASE/envio"
+  como_rosa mkdir -p "$BASE/releases" "$BASE/data/backups-pre-deploy"
   id=$(date +%Y%m%d-%H%M%S)
   rel="$BASE/releases/$id"
-  mkdir -p "$rel"
-  tar -xzf "$pacote" -C "$rel" || falha "Não consegui abrir o pacote."
-  [ -f "$rel/dist/index.html" ] && [ -f "$rel/server/index.js" ] && [ -f "$rel/ferramentas/backup-banco.mjs" ] \
-    || falha "Pacote incompleto (faltam dist, server ou ferramentas)."
-  if [ -e "$rel/.env" ]; then rm -rf "$rel"; falha "O pacote não pode conter .env."; fi
+  como_rosa mkdir -p "$rel"
+  como_rosa tar -xzf "$pacote" -C "$rel" || { como_rosa rm -rf "$rel"; falha "Não consegui abrir o pacote."; }
+  como_rosa test -f "$rel/dist/index.html" && como_rosa test -f "$rel/server/index.js" && como_rosa test -f "$rel/ferramentas/backup-banco.mjs" \
+    || { como_rosa rm -rf "$rel"; falha "Pacote incompleto (faltam dist, server ou ferramentas)."; }
+  if como_rosa test -e "$rel/.env"; then como_rosa rm -rf "$rel"; falha "O pacote não pode conter .env."; fi
 
-  log "Instalando dependências de produção..."
-  (cd "$rel" && npm ci --omit=dev --no-audit --no-fund) || { rm -rf "$rel"; falha "npm ci falhou. Versão atual intacta."; }
+  log "Instalando dependências de produção (como rosa)..."
+  como_rosa sh -c 'cd "$1" && npm ci --omit=dev --no-audit --no-fund' sh "$rel" \
+    || { como_rosa rm -rf "$rel"; falha "npm ci falhou. Versão atual intacta."; }
 
-  if [ -L "$BASE/current" ]; then anterior=$(readlink -f "$BASE/current"); fi
+  if como_rosa test -L "$BASE/current"; then anterior=$(como_rosa readlink -f "$BASE/current"); fi
 
-  if [ -f "$banco" ]; then
+  if como_rosa test -f "$banco"; then
     copia="$BASE/data/backups-pre-deploy/rosamaria-$id.db"
-    "$NODE" "$rel/ferramentas/backup-banco.mjs" "$banco" "$copia" || { rm -rf "$rel"; falha "Backup do banco falhou. Versão atual intacta."; }
+    como_rosa "$NODE" "$rel/ferramentas/backup-banco.mjs" "$banco" "$copia" \
+      || { como_rosa rm -rf "$rel"; falha "Backup do banco falhou. Versão atual intacta."; }
     log "Backup pré-deploy: $copia"
   fi
 
   log "Ensaio da versão nova numa cópia do banco..."
   if ! ensaio "$rel" "$copia"; then
-    rm -rf "$rel"
+    como_rosa rm -rf "$rel"
     falha "O ensaio falhou. A versão atual continua no ar."
   fi
   log "Ensaio ok."
 
-  if [ "$primeira" -eq 1 ] && [ ! -f "$banco" ]; then
+  if [ "$primeira" -eq 1 ] && ! como_rosa test -f "$banco"; then
     troca "$rel"
     log "Primeira instalação: versão instalada, serviço NÃO iniciado."
     log "Siga o LEIA-ME-DEPLOY.md: criar o primeiro usuário, marcar a inicialização e subir o serviço."
     poda
+    rm -f "$pacote"
     return 0
   fi
 
@@ -179,7 +201,7 @@ atualizar() {
     log "Versão $id no ar (porta $porta)."
   else
     log "A versão nova não respondeu. Voltando para a anterior."
-    if [ -n "$anterior" ] && [ -d "$anterior" ]; then
+    if [ -n "$anterior" ] && como_rosa test -d "$anterior"; then
       troca "$anterior"
       reinicia
       espera_saude "$porta" 40 && log "Versão anterior restaurada." || log "ATENÇÃO: a versão anterior também não respondeu."
@@ -193,11 +215,12 @@ atualizar() {
     log "AVISO: o endereço público não respondeu (Caddy, DNS ou portas 80/443). O app local está ok."
   fi
   poda
+  rm -f "$pacote"
   log "Concluído."
 }
 
-mkdir -p "$BASE"
-exec 9>"$BASE/.atualizar.lock"
+# Trava contra duas atualizações ao mesmo tempo (arquivo em /tmp, dono ubuntu).
+exec 9>/tmp/rosa-atualizar.lock
 flock -n 9 || falha "Outra atualização está em andamento."
 
 case "${1:-}" in

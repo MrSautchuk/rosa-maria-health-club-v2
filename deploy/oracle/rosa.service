@@ -1,29 +1,31 @@
-# Serviço systemd do Rosa Maria Health Club (versão nova, pasta /home/ubuntu/rosa-v2).
+# Serviço systemd do Rosa Maria Health Club (versão nova, pasta /home/rosa/app).
+# O app roda com o usuário próprio `rosa` (sistema, sem login). O `ubuntu` só administra.
 # Instalação (uma vez, e de novo se este arquivo mudar):
-#   sudo cp ~/rosa-v2/envio/rosa.service /etc/systemd/system/rosa.service
+#   sudo cp /tmp/rosa-pacote/rosa.service /etc/systemd/system/rosa.service
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now rosa        (só depois do primeiro usuário, ver LEIA-ME-DEPLOY.md)
-# A porta (PORT) e o endereço (HOST) vêm do arquivo /home/ubuntu/rosa-v2/.env, fora do Git.
+# A porta (PORT) e o endereço (HOST) vêm do arquivo /home/rosa/app/.env, fora do Git (dono rosa, modo 600).
 # Se a porta mudar no .env, mude também o Caddyfile.oracle.
 
 [Unit]
 Description=Rosa Maria Health Club (v2)
-Documentation=file:///home/ubuntu/rosa-v2/current/LEIA-ME-DEPLOY.md
+Documentation=file:///home/rosa/app/current/LEIA-ME-DEPLOY.md
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=ubuntu
-Group=ubuntu
-WorkingDirectory=/home/ubuntu/rosa-v2/current
+User=rosa
+Group=rosa
+WorkingDirectory=/home/rosa/app/current
 # Valores reais (PORT, DATA_DIR, HOST, TRUST_PROXY) ficam só neste arquivo, com chmod 600.
-EnvironmentFile=/home/ubuntu/rosa-v2/.env
+EnvironmentFile=/home/rosa/app/.env
 Environment=NODE_ENV=production
 # Limite de heap do Node: a máquina tem ~1 GB e divide a RAM com outros serviços.
 Environment=NODE_OPTIONS=--max-old-space-size=256
 # Node 22.13+ (o Node do sistema é mais antigo e não tem node:sqlite).
-ExecStart=/home/ubuntu/.local/node22/bin/node server/index.js
+# Node 22 de uso comum (instalado em /opt/node22, legível por todos).
+ExecStart=/opt/node22/bin/node server/index.js
 Restart=on-failure
 RestartSec=5
 StartLimitIntervalSec=300
@@ -38,7 +40,7 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=/home/ubuntu/rosa-v2/data
+ReadWritePaths=/home/rosa/app/data
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
