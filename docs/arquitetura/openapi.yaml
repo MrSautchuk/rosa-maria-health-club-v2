@@ -1098,6 +1098,37 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/ServerError"
+  "/notifications/{id}/undo":
+    post:
+      tags:
+        - Notificações
+      summary: "Desfaz a dispensa (ou a marca de lido) de um aviso dentro da janela do Desfazer"
+      operationId: undoNotification
+      x-requirement: RF-17, CA-18.3, fluxos.md (Não vai remarcar, Desfazer 5 s)
+      description: "Janela de 5 s desde a dispensa ou a marca de lido (fluxos.md, pacote-front.md). O servidor aceita mais 3 s de folga (UNDO_GRACE_MS), porque o aviso é gravado antes de o toast aparecer. Dispensa desfeita: o aviso volta a ficar aberto; o lido só volta a zero se foi gravado pela mesma dispensa. Fora da janela, já resolvido ou com outro aviso aberto do mesmo assunto: 409."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: Aviso reaberto ou marcado como não lido
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Notification"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/ServerError"
   "/backup":
     get:
       x-status: planejado

@@ -35,8 +35,8 @@ Autor: Arquiteto (tech-lead) · Data: 29/11/2026 · Etapa 2 · Base: spec aprova
 5. **Opção C**: reescrever o servidor em Python (FastAPI), mantendo o celular em JavaScript.
    **Recomendação: Opção A** (motivo na seção 7).
 
-Custo mensal para a Rosa em **todas** as opções: **R$ 0** (sem nuvem, sem hospedagem; Gmail gratuito;
-roda no computador que já existe, com 4 GB de RAM — RNF-12).
+Custo mensal para a Rosa em **todas** as opções: ~~**R$ 0** (sem nuvem, sem hospedagem; Gmail gratuito;
+roda no computador que já existe, com 4 GB de RAM — RNF-12).~~ *(Superado em 21/12/2026: hospedagem na Oracle e backup no Cloudflare R2, com custo baixo; ADR-0013 e ADR-0014.)*
 
 ## 2. O que existe hoje e o que falta
 

@@ -52,3 +52,23 @@ export function resolveOpen(db, kind, refType, refId) {
     WHERE kind = ? AND ref_type = ? AND ref_id = ? AND ${OPEN}`).run(nowIso(), kind, refType, refId);
   return result.changes;
 }
+
+/** Outro aviso aberto do mesmo assunto (o índice ux_notifications_open não deixa dois). */
+export function findOtherOpenSameSubject(db, row) {
+  return db.prepare(`
+    SELECT id FROM notifications
+    WHERE kind = ? AND ref_type = ? AND ref_id = ? AND id <> ? AND ${OPEN}`).get(row.kind, row.ref_type, row.ref_id, row.id) ?? null;
+}
+
+/** Reabre o aviso dispensado. O lido só volta a zero se foi gravado pela mesma dispensa (mesmo instante). */
+export function reopenDismissed(db, id, dismissedAt) {
+  db.prepare(`
+    UPDATE notifications
+    SET dismissed_at = NULL, read_at = CASE WHEN read_at = ? THEN NULL ELSE read_at END
+    WHERE id = ?`).run(dismissedAt, id);
+}
+
+/** Tira a marca de lido (desfazer "lido"). */
+export function unmarkRead(db, id) {
+  db.prepare('UPDATE notifications SET read_at = NULL WHERE id = ?').run(id);
+}

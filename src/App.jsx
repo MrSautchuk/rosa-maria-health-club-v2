@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes, Link } from 'react-router-dom';
 import { MonitorSmartphone } from 'lucide-react';
 import { ToastProvider, useToast } from './components/Toast.jsx';
-import { revokedNotice } from './lib/local-copy.js';
+import { revokedMessage } from './lib/local-copy.js';
 import { AuthProvider, useAuth } from './lib/auth.jsx';
 import { SettingsProvider } from './lib/settings.jsx';
 import { useMediaQuery } from './lib/hooks.js';
@@ -66,7 +66,7 @@ function MobileSync() {
     const platform = detectPlatform(globalThis.navigator?.userAgent);
     if (!platform) return undefined;
     const storage = globalThis.localStorage;
-    const loop = createSyncLoop({ onRevoked: ({ discarded }) => toast.error(revokedNotice(discarded)) });
+    const loop = createSyncLoop({ onRevoked: ({ discarded, code }) => toast.error(revokedMessage({ discarded, code })) });
     if (isRevokedMarked(storage)) { loop.start(); return () => loop.stop(); }
     ensureDevice({ storage, post: (url, body) => api.post(url, body), platform })
       .then(() => loop.kick())
