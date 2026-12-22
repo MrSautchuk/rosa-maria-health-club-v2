@@ -438,9 +438,12 @@ disso: o servidor é modesto e as tabelas são pequenas.
 - **Entra:** o arquivo SQLite inteiro via `VACUUM INTO` (todas as tabelas, inclusive `schema_migrations`,
   `auth_state` com as chaves trancadas, `devices`, `sync_ops` — para a idempotência continuar valendo
   depois de restaurar — e `notifications`).
+- **Entra também:** fotos dos alunos (subpasta `data/uploads/alunos/`, a implementar) e laudos da
+  nutricionista, quando existirem; enviados de forma incremental para o Cloudflare R2 (ADR-0014).
 - **Sai:** as **linhas** de `sessions` (`DELETE FROM sessions` na cópia temporária; a tabela fica, para o
-  esquema bater com `schema_migrations`). **Fotos** (arquivos em `data/uploads`; `exercises.photo` fica
-  apontando para arquivo inexistente → "sem foto"). A senha do e-mail (`dados/segredos/email.json`) e os
+  esquema bater com `schema_migrations`). **Fotos de exercícios e aparelhos** (`data/uploads`, fora da
+  subpasta de alunos; `exercises.photo` fica apontando para arquivo inexistente → "sem foto"; a Rosa tira
+  de novo). A senha do e-mail (`dados/segredos/email.json`) e os
   certificados não estão no banco e não vão.
 
 ## 10. Dúvidas para o Arquiteto
