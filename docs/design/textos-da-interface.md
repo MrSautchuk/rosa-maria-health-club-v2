@@ -310,3 +310,16 @@ Decisão do Allan (22/12/2026): as configurações ficam separadas por papel, co
 - Textos comuns: "Perfil salvo.", "Mapeamento da balança salvo.", "Modelo do laudo salvo.", "Avisos salvos.", "Campo obrigatório.", "Use texto simples, até {n} caracteres, sem < e >.", "Use sim ou não.", "Seção desconhecida" (404, não aparece na tela).
 
 Pendente de aprovação: os rótulos das colunas do InBody devem bater com o cabeçalho real da planilha (conferir com o Allan antes da importação).
+
+## T-24 — Portal da nutricionista em preparação (a aprovar pelo Allan)
+
+Decisão do Allan (22/12/2026): enquanto o portal não está liberado, a nutricionista vê esta tela ao entrar, em qualquer endereço do sistema (computador e celular). A tela não chama nenhuma rota da Rosa.
+
+- Título: "Portal da nutricionista em preparação".
+- Saudação: "Olá, {nome}." (sem nome cadastrado: "Olá.").
+- Texto: "O portal ainda não está liberado para uso. Quando estiver pronto, avisamos você. Enquanto isso, você pode ajustar suas configurações."
+- Botão: "Ir para as configurações" (leva a Nutricionista > Configurações, T-23).
+- Botão: "Sair".
+- Computador: sem menu lateral. O acesso às configurações fica só nesta tela.
+
+Pendente de aprovação: o texto "avisamos você" pressupõe que haverá um aviso quando o portal for liberado; confirmar antes de publicar.

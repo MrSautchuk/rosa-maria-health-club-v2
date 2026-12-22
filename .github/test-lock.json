@@ -18,6 +18,8 @@
     "codigos-auth-901-login.test.js": "7d36977fd75f593941737923d59e5231eb9ce2172151f49c22fdb1ae0eb0dcda",
     "codigos-desfazer-aviso.test.js": "9121b08ae8a8a8b9757f198400247a5fd39c9493c0fec98951178e004a0b2b66",
     "codigos-sync-301-armazenamento.test.js": "ae99828dd1eabcec338e3e1d2f553a3c64bed923ddf4d1cfe208d817f0b98d1c",
+    "configuracoes-admin.test.js": "9cc63e8e5997f24d3a4f0cafa5d9ed4a275fc2ae62d5876802876591e1f2528d",
+    "configuracoes-nutricionista.test.js": "1690e5e4e42a5347d28910549e20631c3ccef2d4e9151cb203a04fcb2a5e12b9",
     "confirm-name.test.js": "c0fe4e6e009bf070010532f0c43a7e8337c5fcc8540dcc5a6fc150fadac80ede",
     "conflict-rule.test.js": "56c1e9a450e9d3314a46387e1b676f2f6e1d4c2604a3b3c7bf796a72c0d2abab",
     "conflicts.test.js": "532fff60d3279aa0da85c19561fb0e990d4615bb90c053c8606cd4e546167742",
@@ -42,9 +44,9 @@
     "offline-assessment-op.test.js": "98e417019498dbf210320ce89e146802f05cafb50a411f5d024bfe6ff7568f59",
     "offline-ops.test.js": "e0ef9759690fbac4d0808f525f84c287493d4c41f67bdb3213cdd305cf119284",
     "password-rules.test.js": "707f5ecd3d0a0c614dda7e21b06244dcf0f1585731255ccf71ab2599cd33d393",
-    "permissions.test.js": "4045d93683fae480f85752a7c4af04a4a2a678550c8f05b769c385a930b40af6",
+    "permissions.test.js": "8db630aaa88a806d5e8d04fb26c3c9d2fb8495e4774e83361c86d4914bc28ade",
     "purge-cache-aluno.test.js": "fef4698e36c0fcafd60bd5a33389eabd8df26628e10f8809353aba56c6d4c912",
-    "require-role.test.js": "b59bbc5ccd1a147758bfe6c66cd4c8aba7ead59ad9f48268ac258bfacaff2b05",
+    "require-role.test.js": "b62f6e59453002279bf94dde24f5caca3b515ed9d1d1b7fc2fad31ea6e8d7944",
     "reschedule-notices.test.js": "d776e980b0cea77b4ceb4485e00360b2fee34d27df8cc4582740d0aa285c3561",
     "reschedule-suggestions.test.js": "634dd283cecc9adc7fb6f4e46e57e71301a61853f0a291f95bd52a37e6f3d0e5",
     "reschedule-texts.test.js": "d68b2a250f8b9d68b1df277258250046cb74c8fb21028499acc01a6069969e5e",
@@ -59,6 +61,7 @@
     "sync-net-sair.test.js": "853ff5ea65b80ec41ba6333e23389051433a1b0acc0d37e3cdd52fa705147d3e",
     "sync-queue.test.js": "1c67b331c8de86552e872ec55beac51f500d6888f8e68c4342f619dc29f21f69",
     "sync-snapshot-abertura.test.js": "4d22e5b6735a4cf0757a6dd1ac1d4addd12d963261ad694e0b80b7b134a29f63",
+    "tela-inicial-por-papel.test.js": "4a96ebb1dc44254c08b075615287cd1a51de5a1baf38b332e9dc1e6330c005dd",
     "training-progress.test.js": "335bae6b8099e27e392cfeca2b97a5f7b0a1705e1927a4d4fffc7c5be8db560a",
     "uploads-access.test.js": "fdcd2c0613bdd0da39e9468fdf7c8800801dee53b57ff34354eb19bcd67caf1c"
   }

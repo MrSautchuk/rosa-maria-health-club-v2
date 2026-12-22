@@ -32,8 +32,10 @@ import { PublicAnamnesisPage } from './features/public/PublicAnamnesisPage.jsx';
 import { AppLockGate } from './features/lock/AppLockGate.jsx';
 import { AdminRoutes } from './features/admin/AdminRoutes.jsx';
 import { NutricionistaSettingsPage } from './features/nutricionista/NutricionistaSettingsPage.jsx';
+import { PortalEmPreparacao } from './features/nutricionista/PortalEmPreparacao.jsx';
 import { AdminAtalho } from './features/admin/AdminAtalho.jsx';
 import { EmptyState, Brand, Monogram } from './components/ui.jsx';
+import { telaInicialDoPapel, TELA_PORTAL_EM_PREPARACAO } from '../shared/domain/tela-inicial-por-papel.js';
 
 /** Central de avisos no celular (mesma tela, largura de celular). */
 function MobileNotifications() {
@@ -86,6 +88,16 @@ function AuthenticatedApp() {
   const isSuperuser = user?.role_code === 'superuser';
   const isNutricionista = user?.role_code === 'nutritionist';
   const paginaInicial = isSuperuser ? '/admin' : '/atendimento';
+  // Nutricionista sem portal (22/12/2026): nenhuma tela da Rosa é montada (sem SettingsProvider, sem casca,
+  // sem rotas de atendimento, agenda ou alunos). Qualquer endereço cai na tela "em preparação"; as configurações ficam acessíveis.
+  if (telaInicialDoPapel(user?.role_code) === TELA_PORTAL_EM_PREPARACAO) {
+    return (
+      <Routes>
+        <Route path="nutricionista/configuracoes" element={<NutricionistaSettingsPage standalone />} />
+        <Route path="*" element={<PortalEmPreparacao framed={!isMobile} />} />
+      </Routes>
+    );
+  }
   return (
     <SettingsProvider>
       <Routes>
@@ -147,9 +159,11 @@ function AuthGate() {
   // Sincronização (ADR-0002) fica fora da trava: continua com a tela trancada (decisão do Allan, 21/12/2026).
   // MobileSync só age em celular (detectPlatform pelo user agent), não pela largura da tela.
   // Trava do celular (ADR-0015): tela trancada não mostra dados.
+  // Sincronização da Rosa (device, sync) não roda para a nutricionista sem portal (ela não usa essas rotas).
+  const sincroniza = telaInicialDoPapel(user.role_code) !== TELA_PORTAL_EM_PREPARACAO;
   return (
     <>
-      <MobileSync />
+      {sincroniza && <MobileSync />}
       <AppLockGate><AuthenticatedApp /></AppLockGate>
     </>
   );
