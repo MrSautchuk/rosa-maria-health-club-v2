@@ -1,5 +1,7 @@
 # ADR-0009: Bloqueio do app com digital (como os apps de banco)
 
+**Status:** ACEITO (Allan, 20/12/2026: manter a digital; travar após 5 min fora do app (corrigido de 30 s no mesmo dia, para valer o que a spec já dizia); celular sem
+bloqueio de tela abre com aviso) · **Data:** 29/11/2026, reescrito em 20/12/2026 · **Requisitos:** CA-13.2, CA-13.3, RNF-07
 **Status:** ACEITO (decisão do Allan em 20/12/2026: manter a digital, travar depois de 5 min fora e
 abrir sem trava, com aviso fixo, no celular sem bloqueio de tela) · **Data:** 29/11/2026, reescrito em
 20/12/2026 · **Requisitos:** CA-13.2, CA-13.3, RNF-07
@@ -48,6 +50,12 @@ ADR-0004 (superado) e com o ADR-0002 revisado, que confia na tela de bloqueio do
 6. **Medição (RNF-07):** a abertura, contando a digital, continua em até 3 s; o tempo em que a Rosa
    encosta o dedo não conta.
 
+## Decidido (Allan, 20/12/2026)
+
+| Item | Decisão |
+| --- | --- |
+| Quando travar | **Depois de 5 min fora do app**, igual ao CA-13.2 da spec. 30 s foi considerado pouco: pediria a digital a toda hora no atendimento |
+| Celular sem bloqueio de tela (sem PIN nem digital) | **Abre sem trava e mostra um aviso fixo**, para não deixar a Rosa sem o app |
 ## Decisões fechadas em 20/12/2026 (Allan)
 
 | Item | Decisão | Observação |

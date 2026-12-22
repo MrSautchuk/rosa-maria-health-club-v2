@@ -1,6 +1,6 @@
 # ADR-0014: Backup diário criptografado em outra hospedagem
 
-**Status:** PROPOSTO (direção do Allan em 20/12/2026; faltam as escolhas marcadas "a decidir") ·
+**Status:** PROPOSTO (direção do Allan em 20/12/2026; a hospedagem só será escolhida depois do software pronto) ·
 **Data:** 20/12/2026 · **Substitui:** ADR-0005 e ADR-0010 · **Card:** #35
 
 ## Contexto
@@ -42,6 +42,7 @@ senhas e cópia impressa), nunca no repositório nem na Oracle.
 
 | Item | Sugestão |
 | --- | --- |
+| Hospedagem do backup | **Adiada pelo Allan até o software estar pronto.** Sugestão: armazenamento de objetos barato de outro provedor, acessado por chave só de gravação |
 | Hospedagem do backup | Decidido (21/12/2026): Cloudflare R2, acessado por chave só de gravação |
 | Frequência | Diária, de madrugada |
 | Retenção | Decidido (21/12/2026): 30 dias para o banco; regra para as fotos e laudos fica a definir |

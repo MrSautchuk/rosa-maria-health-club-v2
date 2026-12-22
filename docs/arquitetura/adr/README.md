@@ -13,6 +13,7 @@ ADR aceito não é editado; se a decisão mudar, escreve-se um ADR novo que "sub
 | [0006](0006-pacote-de-atualizacao.md) | Pacote de atualização por pendrive, assinado, com volta automática | DESCARTADO | 29/11/2026 |
 | [0007](0007-migrations-sqlite.md) | Migrations versionadas e reversíveis no SQLite, sem biblioteca | Aceito | 29/11/2026 |
 | [0008](0008-marcacao-por-exercicio.md) | Marcação por exercício; "treino realizado" calculado | Aceito | 29/11/2026 |
+| [0009](0009-desbloqueio-rapido-e-trava-imediata-no-celular.md) | Bloqueio do app com digital (como os apps de banco) | Aceito (20/12/2026) | 29/11/2026 |
 | [0009](0009-desbloqueio-rapido-e-trava-imediata-no-celular.md) | Bloqueio do app com digital (como os apps de banco) | ACEITO (20/12/2026) | 29/11/2026 |
 | [0010](0010-senha-do-email-com-codigo-de-recuperacao.md) | Senha do e-mail do backup só com o código de recuperação | DESCARTADO | 29/11/2026 |
 | [0011](0011-nome-do-celular-e-aviso-de-3-dias.md) | Nome automático do celular, renomear e aviso de 3 dias sem sincronizar | Aceito, revisado para a nuvem | 29/11/2026 |
