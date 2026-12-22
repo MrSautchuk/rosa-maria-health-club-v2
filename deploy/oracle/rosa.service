@@ -1,0 +1,57 @@
+# Serviço systemd do Rosa Maria Health Club (versão nova, pasta /home/ubuntu/rosa-v2).
+# Instalação (uma vez, e de novo se este arquivo mudar):
+#   sudo cp ~/rosa-v2/envio/rosa.service /etc/systemd/system/rosa.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now rosa        (só depois do primeiro usuário, ver LEIA-ME-DEPLOY.md)
+# A porta (PORT) e o endereço (HOST) vêm do arquivo /home/ubuntu/rosa-v2/.env, fora do Git.
+# Se a porta mudar no .env, mude também o Caddyfile.oracle.
+
+[Unit]
+Description=Rosa Maria Health Club (v2)
+Documentation=file:///home/ubuntu/rosa-v2/current/LEIA-ME-DEPLOY.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/rosa-v2/current
+# Valores reais (PORT, DATA_DIR, HOST, TRUST_PROXY) ficam só neste arquivo, com chmod 600.
+EnvironmentFile=/home/ubuntu/rosa-v2/.env
+Environment=NODE_ENV=production
+# Limite de heap do Node: a máquina tem ~1 GB e divide a RAM com outros serviços.
+Environment=NODE_OPTIONS=--max-old-space-size=256
+# Node 22.13+ (o Node do sistema é mais antigo e não tem node:sqlite).
+ExecStart=/home/ubuntu/.local/node22/bin/node server/index.js
+Restart=on-failure
+RestartSec=5
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+# Memória: avisa acima de 300 MB e corta acima de 400 MB, para não derrubar o MercadoFácil.
+MemoryHigh=300M
+MemoryMax=400M
+
+# Endurecimento: o processo não ganha privilégios e só escreve na pasta de dados.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/rosa-v2/data
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+CapabilityBoundingSet=
+UMask=0027
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=rosa
+
+[Install]
+WantedBy=multi-user.target
