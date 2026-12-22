@@ -42,6 +42,9 @@ a aula.
   não mostra avaliações anteriores nem a evolução. (T)
 - **CA-11.4** Dado marcações pendentes, quando o celular é desligado, o app fechado ou passam-se 30
   dias, então nada se perde (não há prazo de validade das pendências). (T)
+  *Por plataforma (ADR-0016, 21/12/2026):* no Android (Chrome ou PWA instalado) a pendência também é enviada com
+  o app fechado ou trancado, quando volta a conexão. No iPhone não há envio com o app fechado: a pendência fica no
+  celular e sobe na próxima abertura. Em todas, nada se perde.
 - **CA-11.5** Dado o computador inacessível, quando a Rosa tenta uma ação que só existe no computador
   (cadastros, remarcação, editar programação), então a tela diz que aquilo exige o computador, sem
   erro técnico. (T)

@@ -1,8 +1,13 @@
 // Celular conectado (ADR-0011, ADR-0002 §4): o device_token fica só neste navegador, para o laço de sincronização.
 // Registro único: o celular chama POST /devices depois do login e guarda o token. Sem token, não sincroniza.
 // Funções puras e de armazenamento recebem o storage por parâmetro (testável sem navegador).
+import { withBgStore, mirrorDevice } from './bg-sync-store.js';
+
 export const DEVICE_KEY = 'rm_device_v1';
 export const REVOKED_KEY = 'rm_device_revoked_v1';
+
+// Espelho do aparelho no IndexedDB para o service worker (ADR-0016). null apaga.
+const mirrorToBg = (device) => withBgStore((store) => mirrorDevice(store, device));
 
 /** 'iphone' ou 'android' pelo navegador; null se não for celular. */
 export function detectPlatform(userAgent = '') {
@@ -22,12 +27,15 @@ export function loadDevice(storage) {
 }
 
 export function saveDevice({ device_id: deviceId, device_token: deviceToken, name }, storage) {
-  storage.setItem(DEVICE_KEY, JSON.stringify({ device_id: deviceId, device_token: deviceToken, name: name ?? '' }));
+  const device = { device_id: deviceId, device_token: deviceToken, name: name ?? '' };
+  storage.setItem(DEVICE_KEY, JSON.stringify(device));
+  mirrorToBg(device);
 }
 
 /** Esquece o token (celular revogado no computador). A próxima entrada registra de novo. */
 export function clearDevice(storage) {
   storage.removeItem(DEVICE_KEY);
+  mirrorToBg(null);
 }
 
 /** Revogado no computador: não registra sozinho de novo. Só um login novo limpa o marcador. */
@@ -47,7 +55,11 @@ let inflight = null;
  */
 export function ensureDevice({ storage, post, platform }) {
   const existing = loadDevice(storage);
-  if (existing) return Promise.resolve(existing);
+  // Aparelho já registrado antes desta versão: copia o token para o espelho (o service worker precisa dele).
+  if (existing) {
+    mirrorToBg(existing);
+    return Promise.resolve(existing);
+  }
   if (!inflight) {
     inflight = post('/devices', { platform })
       .then((res) => { saveDevice(res, storage); return loadDevice(storage); })
