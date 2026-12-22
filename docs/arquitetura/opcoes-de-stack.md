@@ -3,6 +3,21 @@
 Autor: Arquiteto (tech-lead) · Data: 29/11/2026 · Etapa 2 · Base: spec aprovada em 29/11/2026
 (`docs/spec/`) e handoff `docs/handoff/2026-11-29-etapa2-tech-lead.md`.
 
+> **DOCUMENTO HISTÓRICO (aviso de 20/12/2026).** Foi escrito quando o sistema ia rodar num computador da
+> academia. A decisão de stack vale (Opção A, ADR-0001), mas o resto mudou: o sistema roda na nuvem
+> (Oracle, sem Docker). **Não usar como plano atual** estas partes, hoje DESCARTADAS ou trocadas:
+>
+> | Seção | O que era | Situação hoje |
+> | --- | --- | --- |
+> | 3.1 | Nome fixo `rosamaria.local`, mDNS, certificado próprio | Descartado (ADR-0003). HTTPS público pelo Caddy |
+> | 3.3 | Armazenamento criptografado no celular | Trocado: sem criptografia do app, vale o bloqueio do celular (ADR-0002); digital em ADR-0009 |
+> | 3.5 | Backup por Gmail | Descartado (ADR-0005, ADR-0010). Backup criptografado em outra hospedagem (ADR-0014) |
+> | 3.6 | Atualização por pendrive | Descartado: o sistema é atualizado na nuvem (ADR-0013) |
+> | Tabelas das opções A, B e C | Linhas de nome fixo, certificado, pendrive e rede local | Ignorar essas linhas |
+>
+> Planos atuais: ADR-0001 (stack, revisado), ADR-0002 (sincronização), ADR-0009 (digital), ADR-0012
+> (login e senha), ADR-0013 (subida na Oracle), ADR-0014 (backup).
+
 > **Para que serve este documento.** O Allan escolhe uma das opções abaixo (aprovação 2). Depois da
 > escolha vêm o ADR, a estrutura de pastas, o contrato da API (`openapi.yaml`) e o modelo de dados.
 > Nada disso foi escrito ainda.

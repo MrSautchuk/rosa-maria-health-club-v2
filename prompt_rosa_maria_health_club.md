@@ -472,6 +472,8 @@ cache apropriada. - Tela/experiência de instalação quando suportada. -
 Ícones adequados. - Layout que funcione em janela standalone. -
 Tratamento claro quando estiver offline ou sem conexão.
 
+> **Nota de 20/12/2026:** este trecho é do pedido original. O sistema agora roda na nuvem (Oracle, HTTPS pelo Caddy); não há rede local da academia (ADR-0001, 0013).
+
 A aplicação deve funcionar em rede local quando hospedada em um
 dispositivo/servidor acessível pelo celular. **Não presuma que
 `localhost` no celular aponta para o computador**: documente como

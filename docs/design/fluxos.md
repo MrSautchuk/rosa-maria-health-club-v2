@@ -1,5 +1,7 @@
 # Fluxos de usuário — rodada "robustez" (29/11/2026)
 
+> **Nota de 20/12/2026:** o sistema agora roda na nuvem (Oracle, HTTPS pelo Caddy). Não vale mais "rede local", "computador ligado", nome fixo nem pendrive. Ver ADR-0001, 0002, 0013.
+
 Etapa 3 · base: `DESIGN.md` (identidade existente, preto e dourado), `docs/spec/` (RF-11 a RF-19,
 RN-01 a RN-12) e `docs/arquitetura/openapi.yaml`. Cada passo aponta o requisito de origem.
 Telas: `wireframes/telas-rodada-2.md` (W01…W17). Textos: `textos-da-interface.md` (T-xx).

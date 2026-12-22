@@ -3,6 +3,19 @@
 **Etapa 2 · 29/11/2026 · Autor:** database-architect (para o tech-lead) · **Base:** ADR-0002, 0003,
 0004, 0005, 0007, 0008, 0010, 0011. Tudo aqui está **planejado, não aplicado**: as migrations nascem nos cards.
 
+> **REVISÃO 20/12/2026 (sistema na nuvem, login e senha).** Este documento é um **plano**, e parte dele
+> ficou superada. O que vale hoje: o banco real tem `users` e `sessions` (login e senha, ADR-0012, em
+> `server/db.js`). **Superado, não implementar:**
+> - §4.2 `auth_state` (código de acesso e de recuperação) e §4.3 `auth_lockout` com escopo `access`/`recovery`:
+>   trocados por `users` (senha com hash). A trava por tentativas continua, agora por usuário.
+> - §4.4 `sessions`: vale a tabela real de `server/db.js`, não a descrita aqui.
+> - Colunas `backup_*` de `auth_state` e §4.12 `backup_runs`: o backup agora é criptografado com chave
+>   pública (`age`) e enviado a outra hospedagem (ADR-0014); a tabela será redesenhada nessa história.
+> - `devices.access_code_version_seen`: não existe mais código de acesso.
+> - Configurações `lan_hostname` e `backup_email`: removidas (ADR-0003, ADR-0005, ADR-0010 descartados).
+> Segue valendo: `devices`, `sync_ops`, `sync_conflicts`, `exercise_marks`, `notifications`, o banco do
+> celular e as consultas críticas. Cards antigos citados aqui devem ser ignorados (cards vigentes: Taiga, "Rosa v2").
+
 > **Revisão 29/11/2026 (ajustes da aprovação 3, ADR-0011):** `devices.name` com 1 a 30 caracteres e
 > índice de nome único entre celulares ativos (§4.5); aviso `device_stale` em `notifications` (§4.11);
 > hora da última sincronização que deu certo no celular (§6). Como nenhuma migration foi aplicada, as
@@ -93,7 +106,7 @@ Códigos de erro seguem RN-06: `CHECK (error_code IS NULL OR error_code GLOB '[A
 
 Versão do banco = `SELECT MAX(version) FROM schema_migrations` (vai no backup e no pacote de atualização).
 
-### 4.2 `auth_state` — 0002 (+ colunas de backup na 0007) · RF-13, RF-14, RNF-SEG-04/05
+### 4.2 `auth_state` — [SUPERADO em 20/12/2026: ver aviso no topo] — 0002 (+ colunas de backup na 0007) · RF-13, RF-14, RNF-SEG-04/05
 
 Linha única. Não existe linha = sistema **ainda não configurado** (`GET /api/auth/status`).
 
@@ -115,7 +128,7 @@ Linha única. Não existe linha = sistema **ainda não configurado** (`GET /api/
 abriria. As colunas de backup são anuláveis porque a 0007 as acrescenta com `ALTER TABLE` numa linha
 que pode já existir; o serviço de backup trata `NULL` como erro `BKP-` (não há chave para trancar).
 
-### 4.3 `auth_lockout` — 0002 · RN-04, CA-13.4, RNF-SEG-02
+### 4.3 `auth_lockout` — [SUPERADO em 20/12/2026: ver aviso no topo] — 0002 · RN-04, CA-13.4, RNF-SEG-02
 
 | Coluna | Tipo | Nulo? | Padrão | CHECK | Descrição |
 | --- | --- | --- | --- | --- | --- |
@@ -126,7 +139,7 @@ que pode já existir; o serviço de backup trata `NULL` como erro `BKP-` (não h
 
 A 0002 já insere as duas linhas (`failures = 0`). Fica no banco para recarregar a página não zerar.
 
-### 4.4 `sessions` — 0002 · RN-11, RNF-SEG-01
+### 4.4 `sessions` — [vale a tabela real de `server/db.js`] — 0002 · RN-11, RNF-SEG-01
 
 | Coluna | Tipo | Nulo? | Padrão | CHECK | Descrição |
 | --- | --- | --- | --- | --- | --- |
@@ -298,7 +311,7 @@ mesma transação.
 valor fixo, ex. `ref_type='backup', ref_id=''`) a duplicação é barrada. O serviço usa
 `INSERT ... ON CONFLICT DO NOTHING`.
 
-### 4.12 `backup_runs` — 0007 · RF-14, RN-07, RN-08, CA-14.3..14.5
+### 4.12 `backup_runs` — [A REDESENHAR: ADR-0014] — 0007 · RF-14, RN-07, RN-08, CA-14.3..14.5
 
 | Coluna | Tipo | Nulo? | Padrão | CHECK | Descrição |
 | --- | --- | --- | --- | --- | --- |
@@ -320,6 +333,8 @@ entre aspas duplas. Índice: `CREATE INDEX ix_backup_runs_ok ON backup_runs(fini
 
 | Chave | Padrão | Validação no serviço | Origem |
 | --- | --- | --- | --- |
+| ~~`lan_hostname`~~ | — | **REMOVIDA** (ADR-0003 descartado) | — |
+| ~~`backup_email`~~ | — | **REMOVIDA** (ADR-0005 e ADR-0010 descartados) | — |
 | ~~`lan_hostname`~~ | ~~`''`~~ | ~~`''`, `rosamaria.local` ou `rosamaria.home.arpa`~~ | ~~ADR-0003~~ *DESCARTADO em 20/12/2026 (nuvem)* |
 | `backup_email` | `''` | e-mail válido | CA-14.1 |
 | `backup_time` | `05:00` | `HH:MM` 00:00–23:59 | CA-14.1, RN-07 |
@@ -407,10 +422,10 @@ Regras:
 | --- | --- |
 | RF-11 | `devices`, `sync_ops`, `appointments.version`, `exercise_marks.uid`, `assessments.uid/origin/received_at`; celular: `snapshot`, `outbox` |
 | RF-12 | `sync_conflicts`, `appointments.version/attendance_changed_at/attendance_changed_by`, `notifications` (`conflict`) |
-| RF-13 | `auth_state`, `auth_lockout`, `sessions`, `devices.access_code_version_seen/revoked_at/name`; celular: `meta` |
-| RF-14 | `backup_runs`, `auth_state.backup_*`, `auth_lockout` (`recovery`, também na troca da senha do e-mail, ADR-0010), `settings` (`backup_email`, `backup_time`), `notifications` (`backup_failed`) |
+| RF-13 | ~~`auth_state`, `auth_lockout`~~ (superados: `users`), `sessions`, `devices.access_code_version_seen/revoked_at/name`; celular: `meta` |
+| RF-14 | `backup_runs` (a redesenhar, ADR-0014), `settings` (`backup_time`), `notifications` (`backup_failed`) |
 | RF-15 | `schema_migrations`, `notifications` (`update`), `backup_runs.schema_version` |
-| RF-16 | `notifications` (`disk_low`), `devices.last_seen_at`, `settings.lan_hostname` |
+| RF-16 | `notifications` (`disk_low`), `devices.last_seen_at` |
 | RF-17 | `notifications` (todos os tipos, `read_at`; `device_stale` com `devices.last_sync_at`); celular: contagem de `outbox`, `base.last_sync_ok_at` |
 | RF-18 | `notifications` (`absence`), `appointments.origin_appointment_id` (resolve o aviso quando a remarcação existe) |
 | RF-19 | `exercise_marks`; `executions` só leitura |
@@ -441,6 +456,8 @@ disso: o servidor é modesto e as tabelas são pequenas.
 - **Entra também:** fotos dos alunos (subpasta `data/uploads/alunos/`, a implementar) e laudos da
   nutricionista, quando existirem; enviados de forma incremental para o Cloudflare R2 (ADR-0014).
 - **Sai:** as **linhas** de `sessions` (`DELETE FROM sessions` na cópia temporária; a tabela fica, para o
+  esquema bater com `schema_migrations`). **Fotos** (arquivos em `data/uploads`; `exercises.photo` fica
+  apontando para arquivo inexistente → "sem foto"). Segredos e chaves não estão no banco e não vão.
   esquema bater com `schema_migrations`). **Fotos de exercícios e aparelhos** (`data/uploads`, fora da
   subpasta de alunos; `exercises.photo` fica apontando para arquivo inexistente → "sem foto"; a Rosa tira
   de novo). A senha do e-mail (`dados/segredos/email.json`) e os

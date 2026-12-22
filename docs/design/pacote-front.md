@@ -2,6 +2,8 @@
 
 > *Revisado em 20/12/2026 (nuvem): ADR-0012 trocou o código de acesso por usuário e senha. As telas de código e as rotas `/auth/*` de código estão riscadas como superadas; a redação de cada tela é a aprovar pelo Allan.*
 
+> **Nota de 20/12/2026:** o sistema agora roda na nuvem (Oracle, HTTPS pelo Caddy). Não vale mais "rede local", "computador ligado", nome fixo nem pendrive. Ver ADR-0001, 0002, 0013.
+
 Projeto: Rosa Maria Health Club · Etapa 3, passo 9 · 29/11/2026.
 Aprovação 3 dada pelo Allan em 29/11/2026, com ajustes (`apresentacao.md`, "Decisões do Allan"),
 já aplicados neste pacote e nos artefatos abaixo.
