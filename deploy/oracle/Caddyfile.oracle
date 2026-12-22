@@ -1,0 +1,32 @@
+# Bloco do Caddy para o Rosa Maria Health Club (versão nova, sem Docker).
+# O Caddy obtém e renova o certificado HTTPS (Let's Encrypt) sozinho. O endereço sslip.io
+# já aponta para o IP da máquina, sem precisar de domínio.
+#
+# COMO ADICIONAR SEM DERRUBAR OS OUTROS SITES (o Caddy pode já existir na máquina):
+#   1. Veja se o Caddy é do sistema:  systemctl status caddy   e   ls /etc/caddy/Caddyfile
+#      (se ele roda em Docker, o bloco entra no Caddyfile desse contêiner, não neste.)
+#   2. Copie este bloco (sem apagar nada) para o FINAL de /etc/caddy/Caddyfile:
+#        sudo sh -c 'cat ~/rosa-v2/envio/Caddyfile.oracle >> /etc/caddy/Caddyfile'
+#      (o arquivo enviado pelo publicar.ps1 é este mesmo.)
+#   3. Valide ANTES de recarregar:  sudo caddy validate --config /etc/caddy/Caddyfile
+#   4. Só então recarregue:          sudo systemctl reload caddy
+#   Se a validação falhar, NÃO recarregue: corrija o trecho colado.
+# A porta 3100 precisa ser a mesma PORT do arquivo .env.
+
+rosamaria.204.216.176.48.sslip.io {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+
+	# Fotos e envios do app: o express aceita até 200 KB em JSON; o teto aqui é só uma folga.
+	request_body {
+		max_size 10MB
+	}
+
+	reverse_proxy 127.0.0.1:3100
+}
