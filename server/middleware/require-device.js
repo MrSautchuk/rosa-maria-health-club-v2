@@ -11,8 +11,10 @@ export function requireDevice(db) {
     const match = BEARER.exec(String(req.headers.authorization ?? ''));
     const hash = match ? createHash('sha256').update(match[1]).digest('hex') : null;
     const device = hash
-      ? db.prepare('SELECT id, name FROM devices WHERE token_hash = ? AND revoked_at IS NULL').get(hash)
+      ? db.prepare('SELECT id, name, revoked_at FROM devices WHERE token_hash = ?').get(hash)
       : null;
+    // Aparelho revogado em Configurações (o token continua no banco, só marcado): AUTH-305 (catálogo).
+    if (device && device.revoked_at) throw new AppError(401, 'Este celular foi desconectado do sistema.', { code: 'AUTH-305' });
     if (!device) throw new AppError(401, 'Este celular não está mais conectado. Use Configurações para conectar de novo.', { code: 'SYNC-302' });
     req.device = { id: device.id, name: device.name };
     next();

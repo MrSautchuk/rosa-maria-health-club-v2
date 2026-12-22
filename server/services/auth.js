@@ -208,7 +208,15 @@ export function login(db, { username, password, ip = '' }) {
     ? db.prepare('SELECT * FROM users WHERE username = ? COLLATE NOCASE').get(userKey)
     : null;
 
-  const passwordValid = verifyPassword(String(password ?? ''), row ? row.password_hash : DUMMY_HASH);
+  // Falha na própria conferência (não é senha errada): AUTH-901, com a causa preservada para o log.
+  let passwordValid;
+  try {
+    passwordValid = verifyPassword(String(password ?? ''), row ? row.password_hash : DUMMY_HASH);
+  } catch (cause) {
+    const failure = new AppError(500, 'Não deu para entrar agora.', { code: 'AUTH-901' });
+    failure.cause = cause;
+    throw failure;
+  }
   if (!row || row.active !== 1 || !passwordValid) {
     recordFailure(rateKey);
     throw new AppError(401, 'Usuário ou senha inválidos.', { code: 'AUTH-302' });

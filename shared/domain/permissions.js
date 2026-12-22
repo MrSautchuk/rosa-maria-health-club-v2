@@ -50,6 +50,7 @@ export const ROUTE_ROLES = Object.freeze({
   'GET /notifications': PERSONAL,
   'POST /notifications/{id}/read': PERSONAL,
   'POST /notifications/{id}/dismiss': PERSONAL,
+  'POST /notifications/{id}/undo': PERSONAL,
 
   // Conflitos de alterações (RF-12): conferir as duas versões.
   'GET /conflicts': PERSONAL,

@@ -49,8 +49,8 @@ repositório do mesmo assunto.** Código novo já nasce nas três camadas.
 │   │   ├── exercise-marks.js (novo) marcar/desmarcar exercício (RF-19)
 │   │   ├── notifications.js (novo) cria, lê, resolve, dispensa avisos (RF-17)
 │   │   ├── reschedule.js   (novo)  sugestões de remarcação (RF-18), usa shared/domain
-│   │   ├── backup/         (novo)  create-file.js, send-email.js, restore.js, scheduler.js, schedule-rule.js,
-│   │   │                           mail-password.js (troca da senha com o código de recuperação, ADR-0010)
+│   │   ├── backup/         (novo)  create-file.js, ~~send-email.js~~ upload-r2.js (ADR-0014), restore.js, scheduler.js, schedule-rule.js,
+│   │   │                           ~~mail-password.js (troca da senha com o código de recuperação, ADR-0010)~~ (superado, ADR-0014)
 │   │   ├── system.js       (novo)  disco, versão, resultado da atualização
 │   │   └── appointments.js, students.js, … (existentes)
 │   ├── repositories/       (novo)  SQL por assunto: auth.js, devices.js, sync-ops.js, conflicts.js,
@@ -81,7 +81,7 @@ repositório do mesmo assunto.** Código novo já nasce nas três camadas.
 │   │   ├── sync-client.js          push → snapshot, a cada 30 s/ao abrir/ao reconectar; grava last_sync_ok_at
 │   │   └── connection.js           conectado / sem computador, NET- após 2 min
 │   ├── features/
-│   │   ├── auth/           (novo)  configuração inicial, código, recuperação, troca de código
+│   │   ├── auth/           (novo)  ~~configuração inicial, código, recuperação, troca de código~~ login e senha (ADR-0012)
 │   │   ├── conflicts/      (novo)  lista e conferência de conflitos
 │   │   ├── notifications/  (novo)  central de avisos (computador e celular)
 │   │   ├── reschedule/     (novo)  "remarcar?" com sugestões e agenda verde/vermelha
@@ -109,7 +109,7 @@ repositório do mesmo assunto.** Código novo já nasce nas três camadas.
 │   ├── design/                     UI/UX
 │   └── handoff/                    passagens entre etapas
 │
-├── data/                           (dev) banco, fotos e certificados locais. Fora do Git. Na Rosa: C:\RosaMaria\dados
+├── data/                           (dev) banco e fotos (sem certificados locais desde 20/12/2026). Fora do Git. Na Rosa: C:\RosaMaria\dados
 └── deploy/                         Docker/Caddy da demonstração em VPS. Fora do escopo do estúdio (sem Docker); não usar
 ```
 

@@ -118,7 +118,7 @@ Linha única. Não existe linha = sistema **ainda não configurado** (`GET /api/
 | `recovery_code_hash` | TEXT | não | — | `LIKE 'scrypt$%'` | Mesmo formato |
 | `backup_public_key` | TEXT | sim (0007) | — | — | X25519 pública, DER SPKI em base64 (o "cadeado", ADR-0005) |
 | `backup_private_key_wrapped` | TEXT | sim (0007) | — | — | Privada trancada: `base64(iv)$base64(tag)$base64(cifra)` (AES-256-GCM) |
-| `backup_key_salt` | TEXT | sim (0007) | — | — | Sal (base64) do scrypt que deriva a chave do código de recuperação |
+| `backup_key_salt` | TEXT | sim (0007) | — | — | ~~Sal (base64) do scrypt que deriva a chave do código de recuperação~~ *(superado em 21/12/2026, ADR-0014)* |
 | `backup_key_params` | TEXT | sim (0007) | — | — | **Acrescentada:** `N$r$p` do scrypt usado para trancar |
 | `configured_at` | TEXT | não | AGORA | — | Primeira configuração (CA-13.1) |
 | `updated_at` | TEXT | não | AGORA | — | Última troca de código |
@@ -336,11 +336,11 @@ entre aspas duplas. Índice: `CREATE INDEX ix_backup_runs_ok ON backup_runs(fini
 | ~~`lan_hostname`~~ | — | **REMOVIDA** (ADR-0003 descartado) | — |
 | ~~`backup_email`~~ | — | **REMOVIDA** (ADR-0005 e ADR-0010 descartados) | — |
 | ~~`lan_hostname`~~ | ~~`''`~~ | ~~`''`, `rosamaria.local` ou `rosamaria.home.arpa`~~ | ~~ADR-0003~~ *DESCARTADO em 20/12/2026 (nuvem)* |
-| `backup_email` | `''` | e-mail válido | CA-14.1 |
+| ~~`backup_email`~~ | ~~`''`~~ | ~~e-mail válido~~ | ~~CA-14.1~~ *superado em 21/12/2026: backup no Cloudflare R2 (ADR-0014); sem e-mail* |
 | `backup_time` | `05:00` | `HH:MM` 00:00–23:59 | CA-14.1, RN-07 |
 
 Entram em `DEFAULT_SETTINGS` (`db.js`), como as chaves atuais (`INSERT OR IGNORE` ao abrir). A **senha
-do e-mail não vai para o banco**: fica em `dados/segredos/email.json` (RNF-SEG-05, ADR-0005 §3).
+do e-mail não vai para o banco**: fica em `dados/segredos/email.json` (RNF-SEG-05, ADR-0005 §3). *(Superado em 21/12/2026: sem e-mail; ADR-0014.)*
 
 ## 5. Migrations 0001..0007 (planejadas, não aplicadas)
 
@@ -460,7 +460,7 @@ disso: o servidor é modesto e as tabelas são pequenas.
   apontando para arquivo inexistente → "sem foto"). Segredos e chaves não estão no banco e não vão.
   esquema bater com `schema_migrations`). **Fotos de exercícios e aparelhos** (`data/uploads`, fora da
   subpasta de alunos; `exercises.photo` fica apontando para arquivo inexistente → "sem foto"; a Rosa tira
-  de novo). A senha do e-mail (`dados/segredos/email.json`) e os
+  de novo). As credenciais do Cloudflare R2 (ADR-0014) e os
   certificados não estão no banco e não vão.
 
 ## 10. Dúvidas para o Arquiteto

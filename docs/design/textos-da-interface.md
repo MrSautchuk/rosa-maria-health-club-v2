@@ -97,7 +97,7 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | T-07.1 | Indicador conectado | Conectado ao computador · {hh:mm} (ou "agora") |
 | T-07.2 | Indicador sem computador | Sem o computador · última vez {hoje às hh:mm / ontem às hh:mm / dd/mm} |
 | T-07.3 | Item pendente | aguardando envio |
-| T-07.4 | Folha do indicador | Sem o computador, você continua vendo a agenda e os treinos e marcando presença, falta e exercícios. Tudo fica guardado neste celular e vai sozinho para o computador quando ele aparecer no Wi-Fi do estúdio. |
+| T-07.4 | Folha do indicador | Sem conexão, você continua vendo a agenda e os treinos e marcando presença, falta e exercícios. Tudo fica guardado neste celular e vai sozinho para o sistema quando a conexão voltar. *(Revisado em 21/12/2026, sistema na nuvem; texto a aprovar pelo Allan.)* |
 | T-07.5 | Central celular | Há {X} marcações neste celular que ainda não foram enviadas ao computador. · Elas vão sozinhas quando o celular encontrar o computador. (1: "Há 1 marcação…que ainda não foi enviada") |
 | T-07.6 | Central celular vazia | Tudo enviado ao computador. Última vez: {quando}. |
 | T-07.7 | Enviou (aviso curto) | {X} marcações enviadas ao computador. |
@@ -237,6 +237,8 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | T-19.10 | Editar (W18d) | Título: Editar {nome} · Campo: Pessoa ativa · Apoio: Desligada, a pessoa não entra no sistema e sai de todos os aparelhos. · Botões: Salvar alterações / Voltar · Sucesso: Dados de {nome} salvos. |
 | T-19.11 | Motivo de ação desabilitada (visível, ligado ao botão); são as mesmas mensagens que o servidor devolve (422), para não haver texto diferente | a) Você não pode alterar o seu próprio papel nem desativar a sua própria conta. · b) Não é possível rebaixar, desativar ou excluir o último superusuário ativo. · c) Você não pode excluir a sua própria conta. |
 | T-19.12 | Excluir (W18e) | Título: Excluir {nome}? · Corpo: A pessoa perde o acesso agora. Se ela já tiver histórico no sistema, ela só é desativada e o histórico fica guardado. · Botões: Excluir / Voltar · Resultado excluída: {nome} foi excluída. · Resultado desativada: {nome} tinha histórico, então foi desativada. |
+| T-19.17 | Excluir usuário com digitação (W18e, a aprovar pelo Allan; substitui o corpo do T-19.12) | Título: Excluir {nome}? · Corpo: A pessoa perde o acesso agora. Se ela não tiver histórico no sistema, a conta é apagada. Se tiver, ela só é desativada e o histórico fica guardado. · Campo: Para confirmar, digite o usuário {usuário} · Apoio: Para liberar o botão, escreva {usuário}. Maiúsculas e acentos não contam. · Botões: Excluir usuário (desligado até bater) / Voltar · Ocupado: Excluindo… · Resultado e falha: como T-19.12 |
+| T-19.18 | Excluir aluno com digitação (a aprovar pelo Allan; ainda não há exclusão de aluno na tela, só Inativar) | Título: Excluir {nome}? · Corpo a definir pelo Allan (sem "desfazer"; deve dizer o que some: ficha, agenda, frequência, treinos e avaliações) · Campo: Para confirmar, digite o nome do aluno {nome} · Botões: Excluir aluno / Voltar |
 | T-19.13 | Lista vazia | Nenhum usuário cadastrado ainda. · Apoio: Crie um usuário para a pessoa entrar no sistema. · Botão: Novo usuário |
 | T-19.14 | Esc com dados digitados em Novo usuário | Descartar o que você digitou? · Botões: Descartar / Continuar editando |
 | T-19.15 | Senha não chegou na tela | Não deu para mostrar a senha. Redefina a senha da pessoa para criar uma nova. · Cód. de erro ERRO-500 |
