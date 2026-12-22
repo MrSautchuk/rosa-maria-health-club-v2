@@ -1,6 +1,6 @@
 # ADR-0016: Envio em segundo plano no Android (Background Sync) e espelho no IndexedDB
 
-**Status:** PROPOSTO (implementado no branch `feat/sync-segundo-plano`; falta a aprovação do Allan e o teste em aparelho real) · **Data:** 21/12/2026 · **Requisitos:** CA-11.3,
+**Status:** ACEITO em 21/12/2026 (falta o teste em aparelho real) · **Data:** 21/12/2026 · **Requisitos:** CA-11.3,
 CA-11.4, RNF-08, RNF-05 · **Relacionados:** ADR-0002 (§3 envio, §5 idempotência), ADR-0015 (trava do PWA)
 
 ## Contexto
