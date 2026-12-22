@@ -17,7 +17,7 @@ Tudo o que muda na subida fica nesta lista. Conferir item por item antes de homo
 | 8 | Integrações (e-mail etc.) | dublês nos testes | contas e chaves reais, todas juntas no fim | `.env` do servidor |
 | 9 | Firewall e porta | liberação da rede local do Windows | regras de segurança da Oracle (portas 80 e 443) | painel da Oracle |
 | 10 | Pentest | não rodar | só com a autorização assinada | `docs/seguranca/autorizacao-pentest.md` |
-| 11 | Deploy **sem Docker** | n/a | Node + um gerenciador de processo (systemd) + Caddy; a pasta `deploy/` é de Docker e fica de fora | máquina da Oracle, arquivos em `deploy/oracle/` (`rosa.service`, `atualizar.sh`, `publicar.ps1`, `LEIA-ME-DEPLOY.md`); o build roda no computador e o servidor só recebe o pacote |
+| 11 | Deploy **sem Docker** | n/a | Node 22 + um gerenciador de processo (systemd) + Caddy; a pasta `deploy/` é de Docker e fica de fora. O app roda com o usuário próprio `rosa` (sistema, sem login, `/home/rosa/app` em 750, `.env` em 600), isolado do `ubuntu` do MercadoFácil; o Node 22 de uso comum fica em `/opt/node22` (legível por todos) | máquina da Oracle, arquivos em `deploy/oracle/` (`rosa.service`, `atualizar.sh`, `publicar.ps1`, `LEIA-ME-DEPLOY.md`); o build roda no computador e o servidor só recebe o pacote em `/tmp/rosa-pacote`, que o `atualizar.sh` (como `ubuntu`, com `sudo -u rosa`) instala |
 | 12 | Backup | nenhum | cron criptografado para outra hospedagem, ver ADR-0014 | cron na Oracle |
 
 Itens novos que aparecerem durante o desenvolvimento entram aqui na mesma hora.
