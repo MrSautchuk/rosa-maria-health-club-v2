@@ -8,6 +8,7 @@ import { seedDemo } from './seed.js';
 import { ensureDefaultUser } from './services/auth.js';
 import { wireSyncConflicts } from './services/sync-conflicts-wiring.js';
 import { backupDepsFromConfig, recoverInterruptedRuns, startBackupScheduler } from './services/backup/index.js';
+import { purgeExpiredLogs } from './services/admin-settings.js';
 
 const db = openDb(config.dbFile);
 // Conta inicial: a senha gerada aparece uma vez aqui (nunca é gravada em arquivo).
@@ -52,6 +53,11 @@ const app = createApp(db, {
   backup: backupDeps,
 });
 startBackupScheduler(db, backupDeps);
+
+// Retenção da trilha e dos erros (Administração > Configurações): limpa ao ligar e uma vez por dia.
+const purgeLogs = () => { try { purgeExpiredLogs(db); } catch (err) { console.error('Limpeza dos registros falhou:', err.message); } };
+purgeLogs();
+setInterval(purgeLogs, 24 * 60 * 60 * 1000).unref();
 
 /** Escuta no host configurado; sem IPv6 na máquina, recua para 0.0.0.0. */
 function listen(server, port, onReady) {

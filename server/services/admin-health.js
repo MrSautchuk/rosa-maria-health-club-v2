@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { checkDiskAlert, dataFolder, measureDisk } from './disk.js';
 import { getBackupStatus } from './backup/index.js';
+import { diskAlertBytes } from './admin-settings.js';
 
 const PACKAGE_FILE = fileURLToPath(new URL('../../package.json', import.meta.url));
 const APP_VERSION = JSON.parse(fs.readFileSync(PACKAGE_FILE, 'utf8')).version;
@@ -36,7 +37,7 @@ export function health(db, { statfs = fs.statfsSync, backup = {} } = {}) {
     db_size_bytes: databaseBytes(db),
     backup_status: backupSummary(backupStatus),
     backup: backupStatus,
-    alerts: checkDiskAlert(disk),
+    alerts: checkDiskAlert(disk, diskAlertBytes(db)),
     last_backup: backupStatus.last_ok_at,
     last_sync: null,
   };

@@ -284,3 +284,29 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 > nunca aparece para a pessoa.
 
 > Revisão de 20/12/2026 (sistema na nuvem): T-07.11 e T-07.12 não falam mais em Wi-Fi do estúdio nem em computador ligado (ADR-0011, Revisão).
+
+## T-23 — Configurações do administrador e da nutricionista (a aprovar pelo Allan)
+
+Decisão do Allan (22/12/2026): as configurações ficam separadas por papel, com abas. Textos novos, a aprovar.
+
+**Administração > Configurações** (`/admin/configuracoes`, só o superuser). Link no topo do painel: "Configurações do sistema".
+
+- Abas: "Minha senha", "Celulares e sessões", "Backup", "Alertas e logs", "Sistema".
+- Celulares: "Celulares conectados"; "Último sinal: nunca". Botão "Desconectar"; confirmação: "Desconectar este celular?" / "O celular "{nome}" deixa de sincronizar até ser conectado de novo." / botão "Desconectar".
+- Sessões: "Sessões da minha conta"; "Entrada de {data}" / "último uso: {data}"; "Esta sessão"; botão "Encerrar"; confirmação: "Encerrar esta sessão?" / "Essa entrada da sua conta sai na hora."
+- Backup: "Situação do backup"; "Falta configurar a hospedagem ou a chave de criptografia do backup."; "Fazer backup agora"; "Horário do backup diário"; campo "Horário": "O backup roda todo dia nesse horário. Se o computador estiver desligado, roda ao ligar."; "Salvar horário".
+- Alertas e logs: "Avisar quando o disco tiver menos de (GB)" (padrão 1 GB); "Guardar a trilha de ações por (dias)" (padrão 90; mínimo 30); "Guardar os registros de erro por (dias)" (padrão 90; mínimo 30). Botão "Salvar alertas e registros".
+- Sistema (só leitura): "Versão", "Versão do banco", "Endereço neste computador".
+- Erros de validação: "Confira os campos destacados."; "Informe um número inteiro entre {mín} e {máx}."; "Horário no formato HH:MM (por exemplo 03:00)."; "Campo desconhecido."
+- Trilha de ações: "Alterou configurações"; "Encerrou uma sessão própria"; "Revogou um celular".
+
+**Nutricionista > Configurações** (`/nutricionista/configuracoes`, só a nutricionista; a Rosa e o superuser recebem "Página não encontrada").
+
+- Abas: "Minha senha", "Meu perfil", "Balança InBody", "Modelo do laudo", "Avisos".
+- Perfil: "Nome" (aparece no laudo), "Contato" (opcional), "Registro profissional" (opcional; por exemplo CRN 12345; sai no laudo). Botão "Salvar perfil".
+- Balança: "Balança InBody: colunas da planilha"; "Digite o cabeçalho de cada coluna como aparece na planilha da balança. Isso só guarda o mapeamento; a importação ainda não está ligada."; rótulos dos campos: "Data e hora do exame", "Peso", "Massa muscular esquelética", "Massa de gordura", "Percentual de gordura", "IMC", "Gordura visceral (nível)", "Taxa metabólica basal". Botão "Salvar colunas".
+- Laudo: "Modelo do laudo"; "Texto simples, sem formatação. Não use os sinais < e >."; "Cabeçalho"; "Assinatura". Botão "Salvar modelo".
+- Avisos: "Avisos que quero receber"; "Avaliação física vencendo"; "Anamnese vencendo"; "Nova leitura da balança para importar". Botão "Salvar avisos".
+- Textos comuns: "Perfil salvo.", "Mapeamento da balança salvo.", "Modelo do laudo salvo.", "Avisos salvos.", "Campo obrigatório.", "Use texto simples, até {n} caracteres, sem < e >.", "Use sim ou não.", "Seção desconhecida" (404, não aparece na tela).
+
+Pendente de aprovação: os rótulos das colunas do InBody devem bater com o cabeçalho real da planilha (conferir com o Allan antes da importação).

@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-/** CA-16.2: abaixo de 1 GB (1024³ bytes) aparece o aviso. Limite fechado na spec; não há alerta de 10%. */
+/** CA-16.2: abaixo de 1 GB (1024³ bytes) aparece o aviso. Padrão da spec; o superuser pode ajustar (admin-settings). */
 export const DISK_LOW_BYTES = 1024 ** 3;
 
 /**
@@ -40,8 +40,8 @@ export function diskAlertTexts(freeBytes) {
  * Não cria aviso na central da Rosa (assunto do servidor).
  * @returns {{code: string, title: string, body: string}[]}
  */
-export function checkDiskAlert(disk) {
-  if (!isDiskLow(disk.free_bytes)) return [];
+export function checkDiskAlert(disk, thresholdBytes = DISK_LOW_BYTES) {
+  if (!isDiskLow(disk.free_bytes, thresholdBytes)) return [];
   return [{ code: 'DISK-301', ...diskAlertTexts(disk.free_bytes) }];
 }
 

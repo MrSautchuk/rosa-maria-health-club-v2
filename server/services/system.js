@@ -2,6 +2,7 @@
 // Versão, espaço em disco, aparelhos e alertas do computador. Usa a mesma leitura da saúde do painel.
 import fs from 'node:fs';
 import { isDiskLow } from './disk.js';
+import { diskAlertBytes } from './admin-settings.js';
 import { listDevices } from './devices.js';
 import { health as adminHealth } from './admin-health.js';
 
@@ -14,7 +15,7 @@ export function systemStatus(db, { statfs = fs.statfsSync } = {}) {
     disk_free_bytes: current.disk_free_bytes,
     disk_total_bytes: current.disk_total_bytes,
     disk_free_percent: current.disk_free_percent,
-    disk_low: isDiskLow(current.disk_free_bytes),
+    disk_low: isDiskLow(current.disk_free_bytes, diskAlertBytes(db)),
     alerts: current.alerts,
     devices: listDevices(db),
   };

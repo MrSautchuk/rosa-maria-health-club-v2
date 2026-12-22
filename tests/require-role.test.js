@@ -74,7 +74,7 @@ describe('requireRole na API', () => {
   });
 
   it('nutritionist recebe 403 AUTH-306 em TODAS as rotas atuais (antes de qualquer handler)', async () => {
-    expect(await collectForbiddenFailures(['nutritionist'], routes)).toEqual([]);
+    expect(await collectForbiddenFailures(['nutritionist'], routes.filter(([, p]) => !p.startsWith('/nutritionist/')))).toEqual([]);
   });
 
   it('superuser recebe 403 AUTH-306 nas rotas que não são /admin/ (antes de qualquer handler)', async () => {

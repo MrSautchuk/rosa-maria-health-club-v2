@@ -33,6 +33,9 @@ import { requireAnyRole, requireRole } from './middleware/require-role.js';
 import { requirePasswordChange } from './middleware/require-password-change.js';
 import { UPLOAD_ROLES } from '../shared/domain/permissions.js';
 import { getBackupStatus, runBackupNow } from './services/backup/index.js';
+import { readAdminSettings, saveAdminSettings } from './services/admin-settings.js';
+import { listSessions, revokeSession } from './services/admin-sessions.js';
+import { readNutritionistSettings, saveNutritionistSection } from './services/nutritionist-settings.js';
 import { seedDemo, clearAll } from './seed.js';
 import { validateCapacity } from '../shared/domain/validation.js';
 import { assertValid } from './services/errors.js';
@@ -167,6 +170,27 @@ export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}
   api.post('/backup/run', async (req, res, next) => {
     try { res.json(await runBackupNow(db, backup, { trigger: 'manual' })); } catch (err) { next(err); }
   });
+
+  // Configurações do painel do superuser (Administração > Configurações): horário do backup, alerta de disco,
+  // retenção. Celulares reaproveitam os serviços da Rosa; sessões: de todas as contas, menos a que está em uso.
+  api.get('/admin/settings', r(() => readAdminSettings(db)));
+  api.put('/admin/settings', r((req) => saveAdminSettings(db, actorOf(req), req.body ?? {})));
+  api.get('/admin/devices', r(() => ({ items: devices.listDevices(db) })));
+  api.delete('/admin/devices/:deviceId', (req, res, next) => {
+    try {
+      devices.revokeDevice(db, req.params.deviceId);
+      admin.writeAudit(db, { actor: actorOf(req), action: 'celular_revogado', target_type: 'celular', target_id: req.params.deviceId });
+      res.status(204).end();
+    } catch (err) { next(err); }
+  });
+  api.get('/admin/sessions', r((req) => ({ items: listSessions(db, req.sessionId) })));
+  api.delete('/admin/sessions/:id', (req, res, next) => {
+    try { revokeSession(db, actorOf(req), req.sessionId, id(req)); res.status(204).end(); } catch (err) { next(err); }
+  });
+
+  // Configurações da nutricionista (/nutritionist/settings): cada conta vê só a sua. Senha: POST /auth/change-password.
+  api.get('/nutritionist/settings', r((req) => readNutritionistSettings(db, req.user.id)));
+  api.put('/nutritionist/settings/:section', r((req) => saveNutritionistSection(db, actorOf(req), req.params.section, req.body ?? {})));
 
   // Central de avisos (RF-17, RF-18)
   api.get('/notifications', r((req) => listNotifications(db, req.query.status ?? 'open')));

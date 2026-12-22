@@ -148,3 +148,12 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-root *, .admin-standalone * { transition: none !important; animation: none !important; }
 }
+
+/* Configurações: abas com alvo de toque de 44 px e a lista de dados do Sistema. */
+.tabs-acessiveis .tab { min-height: 44px; }
+.admin-config-link { margin: 0 0 var(--s-3); }
+.admin-config-link a { display: inline-flex; align-items: center; }
+.nutri-title { margin: 0 0 var(--s-3); }
+.admin-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; }
+.admin-dl dt { color: var(--text-muted); }
+.admin-dl dd { margin: 0; overflow-wrap: anywhere; }

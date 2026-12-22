@@ -10,6 +10,7 @@ export const DEFAULT_ROLE_CODE = 'personal';
 
 const PERSONAL = Object.freeze(['personal']);
 const SUPERUSER = Object.freeze(['superuser']);
+const NUTRITIONIST = Object.freeze(['nutritionist']);
 const EVERY_ROLE = Object.freeze([...ROLE_CODES]);
 
 // Fotos dos aparelhos (/uploads, fora da API): só o personal. Nutricionista e superuser recebem 403.
@@ -130,6 +131,18 @@ export const ROUTE_ROLES = Object.freeze({
   // Backup em outra hospedagem (RF-14, ADR-0014): situação e rodar agora, só o superuser.
   'GET /backup': SUPERUSER,
   'POST /backup/run': SUPERUSER,
+
+  // Configurações do painel (Administração > Configurações): só o superuser.
+  'GET /admin/settings': SUPERUSER,
+  'PUT /admin/settings': SUPERUSER,
+  'GET /admin/devices': SUPERUSER,
+  'DELETE /admin/devices/{deviceId}': SUPERUSER,
+  'GET /admin/sessions': SUPERUSER,
+  'DELETE /admin/sessions/{id}': SUPERUSER,
+
+  // Configurações da nutricionista (perfil, balança, laudo, avisos): só a nutricionista.
+  'GET /nutritionist/settings': NUTRITIONIST,
+  'PUT /nutritionist/settings/{section}': NUTRITIONIST,
 });
 
 // Caminho depois de normalizado: só estes caracteres. Qualquer outro (%, ;, espaço, acento...) não

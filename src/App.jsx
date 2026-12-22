@@ -31,6 +31,7 @@ import { FirstLoginPage } from './features/auth/FirstLoginPage.jsx';
 import { PublicAnamnesisPage } from './features/public/PublicAnamnesisPage.jsx';
 import { AppLockGate } from './features/lock/AppLockGate.jsx';
 import { AdminRoutes } from './features/admin/AdminRoutes.jsx';
+import { NutricionistaSettingsPage } from './features/nutricionista/NutricionistaSettingsPage.jsx';
 import { AdminAtalho } from './features/admin/AdminAtalho.jsx';
 import { EmptyState, Brand, Monogram } from './components/ui.jsx';
 
@@ -83,6 +84,7 @@ function AuthenticatedApp() {
   // Só o superuser tem as rotas do painel; para os outros, a rota cai no "não encontrada" de sempre.
   // O superuser não usa os itens da Rosa (menu por papel): a página inicial dele é o painel.
   const isSuperuser = user?.role_code === 'superuser';
+  const isNutricionista = user?.role_code === 'nutritionist';
   const paginaInicial = isSuperuser ? '/admin' : '/atendimento';
   return (
     <SettingsProvider>
@@ -94,6 +96,7 @@ function AuthenticatedApp() {
           <>
             <Route index element={<Navigate to={paginaInicial} replace />} />
             {isSuperuser && <Route path="admin/*" element={<AdminRoutes standalone />} />}
+            {isNutricionista && <Route path="nutricionista/configuracoes" element={<NutricionistaSettingsPage standalone />} />}
             <Route path="avisos" element={<MobileNotifications />} />
             <Route path="*" element={<MobileOnlyNotice />} />
           </>
@@ -115,6 +118,7 @@ function AuthenticatedApp() {
             <Route path="evolucao" element={<EvolutionPage />} />
             <Route path="configuracoes" element={<SettingsPage />} />
             {isSuperuser && <Route path="admin/*" element={<AdminRoutes />} />}
+            {isNutricionista && <Route path="nutricionista/configuracoes" element={<NutricionistaSettingsPage />} />}
             <Route path="avisos" element={<NotificationsPage />} />
             <Route path="remarcar/:appointmentId" element={<ReschedulePage />} />
             <Route path="conflitos" element={<ConflictsPage />} />

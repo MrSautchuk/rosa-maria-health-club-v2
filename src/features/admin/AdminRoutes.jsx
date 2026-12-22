@@ -9,6 +9,7 @@ import { UsersPage } from './UsersPage.jsx';
 import { ErrorsPage } from './ErrorsPage.jsx';
 import { AuditPage } from './AuditPage.jsx';
 import { AdminStudentsPage } from './AdminStudentsPage.jsx';
+import { AdminSettingsPage } from './AdminSettingsPage.jsx';
 
 function NotFound({ standalone, paraAdmin = false }) {
   // O superuser volta ao painel (a Rosa e a nutricionista não sabem que ele existe).
@@ -34,6 +35,7 @@ export function AdminRoutes({ standalone = false }) {
         <Route path="erros" element={<ErrorsPage />} />
         <Route path="auditoria" element={<AuditPage />} />
         <Route path="alunos" element={<AdminStudentsPage />} />
+        <Route path="configuracoes" element={<AdminSettingsPage />} />
         <Route path="*" element={<NotFound standalone={standalone} paraAdmin />} />
       </Routes>
     </AdminLayout>

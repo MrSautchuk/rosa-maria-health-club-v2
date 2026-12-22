@@ -50,6 +50,7 @@ export function AdminLayout({ standalone = false, plain = false, children }) {
     <>
       {!plain && <p className="admin-note"><ShieldCheck aria-hidden="true" />Só o administrador do sistema vê esta área.</p>}
       {!plain && <AdminTabs />}
+      {!plain && <p className="admin-config-link"><NavLink className="admin-action" to="/admin/configuracoes">Configurações do sistema</NavLink></p>}
       <div className="admin-page">{children}</div>
     </>
   );

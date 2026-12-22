@@ -169,6 +169,8 @@ export function deleteUser(db, actor, id) {
     return { deleted: false, deactivated: true };
   }
   db.prepare('DELETE FROM users WHERE id = ?').run(id);
+  // Dados de configuração da nutricionista (contato e registro) saem junto com a conta.
+  db.prepare('DELETE FROM settings WHERE key = ?').run(`nutritionist_settings:${Number(id)}`);
   writeAudit(db, { actor, action: 'usuario_excluido', target_type: 'usuario', target_id: id });
   return { deleted: true, deactivated: false };
 }

@@ -2755,6 +2755,235 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/ServerError"
+  "/admin/settings":
+    get:
+      tags:
+        - Painel
+      summary: Configurações do superuser (horário do backup, limite do alerta de disco, retenção da trilha e dos erros)
+      operationId: getAdminSettings
+      x-requirement: "Painel administrativo, Configurações (decisão do Allan, 22/12/2026)"
+      x-roles: [superuser]
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminSettings"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      tags:
+        - Painel
+      summary: Grava as configurações do superuser (campos enviados; os demais não mudam)
+      operationId: saveAdminSettings
+      x-requirement: "Painel administrativo, Configurações (decisão do Allan, 22/12/2026)"
+      x-roles: [superuser]
+      description: "Padrões: backup_time 03:00, disk_alert_gb 1, audit_retention_days 90, error_retention_days 90. Limites: disco 1 a 100 GB; retenção 30 a 3650 dias. Alterar a retenção apaga na hora o que passou do prazo. A trilha registra só os nomes dos campos."
+      requestBody:
+        required: false
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/AdminSettings"
+      responses:
+        "200":
+          description: Salvo (devolve as configurações atuais)
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminSettings"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          description: Campos inválidos (nada é gravado); errors traz o campo
+  "/admin/devices":
+    get:
+      tags:
+        - Painel
+      summary: Celulares ativos (para revogar pelo painel)
+      operationId: listAdminDevices
+      x-requirement: "Painel administrativo, Configurações (ADR-0011)"
+      x-roles: [superuser]
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      description: Mesmo formato de GET /devices
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  "/admin/devices/{deviceId}":
+    delete:
+      tags:
+        - Painel
+      summary: Revoga um celular pelo painel (o token deixa de valer)
+      operationId: revokeAdminDevice
+      x-requirement: "Painel administrativo, Configurações (ADR-0011)"
+      x-roles: [superuser]
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Revogado
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Celular não encontrado
+  "/admin/sessions":
+    get:
+      tags:
+        - Painel
+      summary: Sessões ativas de todas as contas (usuário e papel; sem token)
+      operationId: listAdminSessions
+      x-requirement: "Painel administrativo, Configurações"
+      x-roles: [superuser]
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, created_at, last_seen_at, expires_at, user, current]
+                      properties:
+                        id:
+                          type: integer
+                        user:
+                          type: object
+                          required: [username, name, role_code]
+                          properties:
+                            username:
+                              type: string
+                            name:
+                              type: string
+                            role_code:
+                              type: string
+                              enum: [personal, nutritionist, superuser]
+                        created_at:
+                          type: string
+                          format: date-time
+                        last_seen_at:
+                          type: string
+                          format: date-time
+                        expires_at:
+                          type: string
+                          format: date-time
+                        current:
+                          type: boolean
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  "/admin/sessions/{id}":
+    delete:
+      tags:
+        - Painel
+      summary: Revoga uma sessão ativa de qualquer conta (não a sessão em uso)
+      operationId: revokeAdminSession
+      x-requirement: "Painel administrativo, Configurações"
+      x-roles: [superuser]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Revogada
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Sessão não encontrada ou já encerrada
+        "422":
+          description: É a sessão em uso; para sair, use Sair
+  "/nutritionist/settings":
+    get:
+      tags:
+        - Nutricionista
+      summary: Configurações da nutricionista logada (perfil, balança, laudo e avisos)
+      operationId: getNutritionistSettings
+      x-requirement: "Configurações da nutricionista (decisão do Allan, 22/12/2026)"
+      x-roles: [nutritionist]
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: object
+                description: Seções profile, inbody, report e notices (ver PUT)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  "/nutritionist/settings/{section}":
+    put:
+      tags:
+        - Nutricionista
+      summary: Grava uma seção das configurações da nutricionista
+      operationId: saveNutritionistSettings
+      x-requirement: "Configurações da nutricionista (decisão do Allan, 22/12/2026)"
+      x-roles: [nutritionist]
+      description: "Seções: profile (name, contact, registration), inbody (columns: mapeamento das colunas da planilha, sem importação), report (header, signature; texto simples, sem < e >), notices (assessment_due, anamnesis_due, new_inbody_exam; booleanos)."
+      parameters:
+        - name: section
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [profile, inbody, report, notices]
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Salvo (devolve todas as seções)
+          content:
+            "application/json":
+              schema:
+                type: object
+                description: Seções profile, inbody, report e notices
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Seção desconhecida
+        "422":
+          description: Campos inválidos (nada é gravado); errors traz o campo
   "/admin/health":
     get:
       tags:
@@ -3541,6 +3770,29 @@ components:
         body:
           type: string
           example: Restam 850 MB. Avise o Allan para liberar espaço.
+    AdminSettings:
+      type: object
+      description: "Configurações do painel do superuser (Administração > Configurações)"
+      properties:
+        backup_time:
+          type: string
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+          example: "03:00"
+        disk_alert_gb:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 1
+        audit_retention_days:
+          type: integer
+          minimum: 30
+          maximum: 3650
+          default: 90
+        error_retention_days:
+          type: integer
+          minimum: 30
+          maximum: 3650
+          default: 90
     AdminHealth:
       type: object
       required:
