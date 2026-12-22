@@ -4,6 +4,8 @@ import { useRef, useState, useId } from 'react';
 import { ChevronDown, AlertTriangle } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { newUid } from '../../lib/uid.js';
+import { enqueueOp, removeOp, readQueue } from '../../lib/sync-outbox.js';
+import { markOp, undoOp, optimisticMark } from '../../lib/offline-ops.js';
 import { useToast } from '../../components/Toast.jsx';
 import { ProgressTag } from '../../components/ProgressTag.jsx';
 import { ExerciseCheckRow } from './ExerciseCheckRow.jsx';
@@ -23,12 +25,10 @@ function conflictsByExercise(conflicts = []) {
 }
 
 /** Ação do toque: desmarca a marcação existente, ou marca um exercício novo com uid novo. */
-function requestToggle(appt, block, it, index) {
+function requestToggle(appt, block, it, index, uid) {
   if (it.mark) return api.post(`/exercise-marks/${it.mark.uid}/undo`);
-  // Treino marcado antes da troca de modelo (sem marcação por exercício): desmarca pela rota antiga.
-  if (it.done) return api.put(`/appointments/${appt.id}/executions/items`, { block_id: block.id, item_id: it.id, done: false });
   return api.post(`/appointments/${appt.id}/exercise-marks`, {
-    uid: newUid(),
+    uid,
     block_id: block.id,
     position: index,
     exercise_id: it.exercise_id,
@@ -70,12 +70,29 @@ export function BlockAccordion({ block, appt, defaultOpen, onChange }) {
   async function toggleItem(it, index) {
     const seq = ++seqRef.current;
     setBusy(it.id, true);
+    // ADR-0002 §1: a operação entra na fila antes do ✓. Sem internet, ela fica lá e o laço envia depois.
+    const now = new Date();
+    const uid = it.mark ? null : newUid();
+    const legacy = it.done && !it.mark;
+    const queued = legacy ? null : it.mark ? undoOp(it.mark, { uid: newUid(), now }) : markOp(appt, block, it, index, { uid, now });
+    if (queued) enqueueOp(queued);
+    // Marcação criada offline e ainda não enviada: o servidor não a conhece, então desmarcar só na fila.
+    const localOnly = !!it.mark && readQueue().some((op) => op.kind === 'exercise_mark.set' && op.payload.mark_uid === it.mark.uid);
     try {
-      const updated = await requestToggle(appt, block, it, index);
-      if (seq === seqRef.current) onChange(updated);
-      announceChange(it, updated, progress);
+      const updated = localOnly ? null : await requestToggle(appt, block, it, index, uid);
+      if (queued) removeOp(queued.op_uid);
+      if (updated) {
+        if (seq === seqRef.current) onChange(updated);
+        announceChange(it, updated, progress);
+      }
     } catch (e) {
-      toast.error(e.message);
+      if (queued && (localOnly || e.status === 0)) {
+        if (seq === seqRef.current) onChange(optimisticMark(appt, block.id, index, it.mark ? null : { uid, done_at: now.toISOString() }));
+        toast.announce('Marcação salva no celular. Envia sozinha quando tiver internet.');
+      } else {
+        if (queued) removeOp(queued.op_uid);
+        toast.error(e.message);
+      }
     } finally {
       setBusy(it.id, false);
     }
@@ -124,7 +141,8 @@ export function BlockAccordion({ block, appt, defaultOpen, onChange }) {
                 key={it.id}
                 it={it}
                 index={index}
-                disabled={busyIds.has(it.id) || falta}
+                // Registro antigo de treino inteiro (sem marcação por exercício): só leitura, não desmarca.
+                disabled={busyIds.has(it.id) || falta || (it.done && !it.mark)}
                 canEdit={canEdit}
                 isEditing={isEditing}
                 conflicts={conflictsOf.get(it.exercise_id) ?? []}

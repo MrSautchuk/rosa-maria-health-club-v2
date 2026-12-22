@@ -4,7 +4,7 @@ import { useAuth } from '../../lib/auth.jsx';
 import { Field, Monogram } from '../../components/ui.jsx';
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, notice } = useAuth();
   const stageRef = useRef(null);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -72,6 +72,12 @@ export function LoginPage() {
         </header>
 
         <form className="auth-form" onSubmit={submit} noValidate>
+          {notice && !error && (
+            <div className="notice notice-warning" role="status">
+              <AlertCircle aria-hidden="true" />
+              <span>{notice}</span>
+            </div>
+          )}
           {error && (
             <div className="notice notice-danger" role="alert">
               <AlertCircle aria-hidden="true" />

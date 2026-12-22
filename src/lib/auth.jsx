@@ -1,49 +1,69 @@
+import { detectPlatform, ensureDevice, clearRevokedMarker } from './device-token.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, setUnauthorizedHandler } from './api.js';
+import { readQueue } from './sync-outbox.js';
+import { applyWipe, logoutWarning, wipePlan } from './local-copy.js';
+import { SESSION_EXPIRED_TEXT } from './session.js';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [state, setState] = useState({ user: null, loading: true });
+  const [state, setState] = useState({ user: null, loading: true, notice: null });
 
   const refresh = useCallback(async () => {
     try {
       const data = await api.get('/auth/me');
-      setState({ user: data?.authenticated ? data.user : null, loading: false });
+      setState({ user: data?.authenticated ? data.user : null, loading: false, notice: null });
     } catch {
-      setState({ user: null, loading: false });
+      setState({ user: null, loading: false, notice: null });
     }
   }, []);
 
   useEffect(() => {
     refresh();
-    setUnauthorizedHandler(() => setState({ user: null, loading: false }));
+    // Sessão vencida: volta ao login com aviso, na mesma URL (a rota volta sozinha depois do login).
+    // Não apaga fila nem cópia.
+    setUnauthorizedHandler(() => setState((s) => ({
+      user: null,
+      loading: false,
+      notice: s.user ? SESSION_EXPIRED_TEXT : null,
+    })));
     return () => setUnauthorizedHandler(null);
   }, [refresh]);
 
   const login = useCallback(async (username, password) => {
     const data = await api.post('/auth/login', { username, password });
-    setState({ user: data.user, loading: false });
+    setState({ user: data.user, loading: false, notice: null });
+    // Celular (card #77): entrou de novo, então o aparelho se registra (uma vez) e guarda o token.
+    const platform = detectPlatform(globalThis.navigator?.userAgent);
+    clearRevokedMarker(globalThis.localStorage);
+    if (platform) ensureDevice({ storage: globalThis.localStorage, post: api.post, platform }).catch(() => {});
     return data.user;
   }, []);
 
+  /** Sair. Com marcações não enviadas, pede confirmação (false se o usuário desistir). Apaga a cópia; a fila fica. */
   const logout = useCallback(async () => {
+    const storage = globalThis.localStorage;
+    const warning = logoutWarning(readQueue(storage).length);
+    if (warning && !globalThis.confirm(warning)) return false;
     try {
       await api.post('/auth/logout', {});
     } catch {
       // mesmo se a rede falhar, limpa a sessão local na tela
-    } finally {
-      setState({ user: null, loading: false });
     }
+    await applyWipe(wipePlan('logout'), storage);
+    setState({ user: null, loading: false, notice: null });
+    return true;
   }, []);
 
   const value = useMemo(() => ({
     user: state.user,
     loading: state.loading,
+    notice: state.notice,
     login,
     logout,
     refresh,
-  }), [state.user, state.loading, login, logout, refresh]);
+  }), [state.user, state.loading, state.notice, login, logout, refresh]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

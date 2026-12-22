@@ -15,6 +15,7 @@ import { activeMarksByAppointment, markedExerciseRows } from './marks-queries.js
 import { normalizeAnamnesis, hasParqAlert, findRestrictionConflicts } from '../../shared/domain/health.js';
 import { validateRescheduleTarget } from '../../shared/domain/validation.js';
 import { assertValid } from './errors.js';
+import { notifyAbsence, resolveNotification } from './notifications.js';
 import { toISODate, weekdayOf, addDays, isValidDate, parseTime, minutesOfDay } from '../../shared/domain/time.js';
 
 /** Gera (sem duplicar) os atendimentos regulares de uma data a partir da programação. */
@@ -330,8 +331,18 @@ export function setAttendance(db, id, status) {
   const appt = getAppointment(db, id);
   const check = canChangeAttendance(appt, status, hasChild(db, id));
   if (!check.ok) throw new AppError(409, check.error);
-  db.prepare('UPDATE appointments SET attendance = ?, attendance_at = ? WHERE id = ?')
-    .run(status, status === ATTENDANCE.PENDENTE ? null : nowIso(), id);
+  // Versão e autor da presença (ADR-0002 §1): o envio do celular confere a versão antes de gravar.
+  if (appt.attendance !== status) {
+    db.prepare(`UPDATE appointments SET attendance = ?, attendance_at = ?, version = version + 1,
+      attendance_changed_by = 'computer' WHERE id = ?`)
+      .run(status, status === ATTENDANCE.PENDENTE ? null : nowIso(), id);
+  }
+  // CA-18.1 cria o aviso "remarcar?"; deixar de ser falta resolve o aviso (decisão do coordenador).
+  if (status === ATTENDANCE.FALTA) {
+    notifyAbsence(db, { appointmentId: id, studentName: appt.student_name, date: appt.date, startTime: appt.start_time });
+  } else {
+    resolveNotification(db, 'absence', 'appointment', id);
+  }
   return getAppointmentView(db, id);
 }
 
@@ -371,99 +382,10 @@ export function rescheduleAppointment(db, id, target, { force = false } = {}) {
       INSERT INTO appointments (student_id, date, start_time, duration_min, schedule_id, kind, origin_appointment_id, attendance, block_ids)
       VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?)`)
       .run(n.student_id, n.date, n.start_time, n.duration_min, n.kind, n.origin_appointment_id, n.attendance, JSON.stringify(n.block_ids));
+    // CA-18.3: a remarcação existe, então o aviso "remarcar?" some.
+    resolveNotification(db, 'absence', 'appointment', id);
     return getAppointmentView(db, Number(lastInsertRowid));
   });
-}
-
-/** Marca um bloco como realizado, gravando a fotografia da prescrição. */
-export function markExecution(db, appointmentId, blockId) {
-  const appt = getAppointment(db, appointmentId);
-  if (appt.attendance === ATTENDANCE.FALTA) {
-    throw new AppError(409, 'O aluno está com falta neste atendimento. Corrija a presença antes de marcar o treino.');
-  }
-  const bid = Number(blockId);
-  if (!plannedBlockIds(db, appt).includes(bid)) {
-    throw new AppError(422, 'Este bloco não está previsto para o atendimento.');
-  }
-  const active = db.prepare('SELECT id FROM executions WHERE appointment_id = ? AND block_id = ? AND reverted_at IS NULL')
-    .get(appointmentId, bid);
-  if (active) throw new AppError(409, 'Este bloco já está marcado como realizado.');
-  const block = db.prepare('SELECT id, name FROM blocks WHERE id = ?').get(bid);
-  const items = blockItems(db, bid);
-  const doneAt = nowIso();
-  const effectiveItems = applyOverrides(items, loadOverridesByBlock(db, appointmentId, bid));
-  const snapshot = makeExecutionSnapshot({ ...block, items: effectiveItems });
-  tx(db, () => {
-    db.prepare('INSERT INTO executions (appointment_id, student_id, block_id, done_at, snapshot) VALUES (?, ?, ?, ?, ?)')
-      .run(appointmentId, appt.student_id, bid, doneAt, JSON.stringify(snapshot));
-    const insItem = db.prepare('INSERT OR IGNORE INTO execution_items (appointment_id, block_id, block_item_id, exercise_id, done_at) VALUES (?, ?, ?, ?, ?)');
-    for (const it of items) {
-      insItem.run(appointmentId, bid, it.id, it.exercise_id, doneAt);
-    }
-  });
-  return getAppointmentView(db, appointmentId);
-}
-
-/** Desfaz uma marcação. O registro é mantido com a data em que foi desfeito. */
-export function revertExecution(db, executionId) {
-  const e = db.prepare('SELECT * FROM executions WHERE id = ?').get(executionId);
-  if (!e) throw notFound('Registro de execução');
-  if (e.reverted_at) throw new AppError(409, 'Esta marcação já foi desfeita.');
-  tx(db, () => {
-    db.prepare('UPDATE executions SET reverted_at = ? WHERE id = ?').run(nowIso(), executionId);
-    db.prepare('DELETE FROM execution_items WHERE appointment_id = ? AND block_id = ?').run(e.appointment_id, e.block_id);
-  });
-  return getAppointmentView(db, e.appointment_id);
-}
-
-/** Marca ou desmarca uma atividade individual do bloco, sincronizando a execução do bloco. */
-export function toggleExecutionItem(db, appointmentId, { blockId, itemId, done }) {
-  const { appt, bid, items, target } = resolvePlannedBlockItem(
-    db,
-    appointmentId,
-    blockId,
-    itemId,
-    'O aluno está com falta neste atendimento. Corrija a presença antes de marcar o treino.',
-  );
-  tx(db, () => {
-    const now = nowIso();
-    const activeExec = db.prepare('SELECT id, done_at FROM executions WHERE appointment_id = ? AND block_id = ? AND reverted_at IS NULL')
-      .get(appointmentId, bid);
-    if (done) {
-      const ov = db.prepare('SELECT exercise_id FROM appointment_item_overrides WHERE appointment_id = ? AND block_id = ? AND block_item_id = ?')
-        .get(appointmentId, bid, target.id);
-      const effectiveExerciseId = ov ? ov.exercise_id : target.exercise_id;
-      db.prepare('INSERT OR IGNORE INTO execution_items (appointment_id, block_id, block_item_id, exercise_id, done_at) VALUES (?, ?, ?, ?, ?)')
-        .run(appointmentId, bid, target.id, effectiveExerciseId, now);
-      const doneIds = new Set(
-        db.prepare('SELECT block_item_id FROM execution_items WHERE appointment_id = ? AND block_id = ?')
-          .all(appointmentId, bid)
-          .map((r) => r.block_item_id),
-      );
-      if (items.length > 0 && items.every((it) => doneIds.has(it.id)) && !activeExec) {
-        const block = db.prepare('SELECT id, name FROM blocks WHERE id = ?').get(bid);
-        const effectiveItems = applyOverrides(items, loadOverridesByBlock(db, appointmentId, bid));
-        const snapshot = makeExecutionSnapshot({ ...block, items: effectiveItems });
-        db.prepare('INSERT INTO executions (appointment_id, student_id, block_id, done_at, snapshot) VALUES (?, ?, ?, ?, ?)')
-          .run(appointmentId, appt.student_id, bid, now, JSON.stringify(snapshot));
-      }
-    } else {
-      const { n: existingCount } = db.prepare('SELECT COUNT(*) AS n FROM execution_items WHERE appointment_id = ? AND block_id = ?')
-        .get(appointmentId, bid);
-      if (activeExec && existingCount === 0) {
-        const seedOther = db.prepare('INSERT OR IGNORE INTO execution_items (appointment_id, block_id, block_item_id, exercise_id, done_at) VALUES (?, ?, ?, ?, ?)');
-        for (const it of items) {
-          if (it.id !== target.id) seedOther.run(appointmentId, bid, it.id, it.exercise_id, activeExec.done_at);
-        }
-      }
-      db.prepare('DELETE FROM execution_items WHERE appointment_id = ? AND block_id = ? AND block_item_id = ?')
-        .run(appointmentId, bid, target.id);
-      if (activeExec) {
-        db.prepare('UPDATE executions SET reverted_at = ? WHERE id = ?').run(now, activeExec.id);
-      }
-    }
-  });
-  return getAppointmentView(db, appointmentId);
 }
 
 /** Ajusta séries, repetições, carga, descanso ou exercício substituto apenas para este atendimento (sem alterar o bloco compartilhado). */

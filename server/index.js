@@ -6,6 +6,7 @@ import { openDb } from './db.js';
 import { createApp } from './app.js';
 import { seedDemo } from './seed.js';
 import { ensureDefaultUser } from './services/auth.js';
+import { wireSyncConflicts } from './services/sync-conflicts-wiring.js';
 
 const db = openDb(config.dbFile);
 // Conta inicial: a senha gerada aparece uma vez aqui (nunca é gravada em arquivo).
@@ -35,6 +36,9 @@ if (empty) {
   console.log('Banco novo: dados de demonstração carregados.');
 }
 db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('initialized', '1')").run();
+
+// Conflitos do envio do celular (RN-01) vão para sync_conflicts e para o aviso da central.
+wireSyncConflicts(db);
 
 const app = createApp(db, {
   uploadsDir: config.uploadsDir,

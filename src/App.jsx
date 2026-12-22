@@ -1,9 +1,14 @@
 import { Navigate, Route, Routes, Link } from 'react-router-dom';
 import { MonitorSmartphone } from 'lucide-react';
-import { ToastProvider } from './components/Toast.jsx';
+import { ToastProvider, useToast } from './components/Toast.jsx';
+import { revokedNotice } from './lib/local-copy.js';
 import { AuthProvider, useAuth } from './lib/auth.jsx';
 import { SettingsProvider } from './lib/settings.jsx';
 import { useMediaQuery } from './lib/hooks.js';
+import { useEffect } from 'react';
+import { createSyncLoop } from './lib/sync-loop.js';
+import { detectPlatform, ensureDevice, isRevokedMarked } from './lib/device-token.js';
+import { api } from './lib/api.js';
 import { DesktopShell } from './features/shell/DesktopShell.jsx';
 import { Dashboard } from './features/dashboard/Dashboard.jsx';
 import { StudentsList } from './features/students/StudentsList.jsx';
@@ -18,6 +23,8 @@ import { AttendancePage } from './features/attendance/AttendancePage.jsx';
 import { EvolutionPage } from './features/evolution/EvolutionPage.jsx';
 import { SettingsPage } from './features/settings/SettingsPage.jsx';
 import { NotificationsPage } from './features/notifications/NotificationsPage.jsx';
+import { ReschedulePage } from './features/reschedule/ReschedulePage.jsx';
+import { ConflictsPage } from './features/conflicts/ConflictsPage.jsx';
 import { Atendimento } from './features/mobile/Atendimento.jsx';
 import { LoginPage } from './features/auth/LoginPage.jsx';
 import { FirstLoginPage } from './features/auth/FirstLoginPage.jsx';
@@ -49,13 +56,33 @@ function MobileOnlyNotice() {
   );
 }
 
+/** Celular (card #77): registra o aparelho se ainda não tem token e roda o laço de sincronização. */
+function MobileSync() {
+  const toast = useToast();
+  useEffect(() => {
+    const platform = detectPlatform(globalThis.navigator?.userAgent);
+    if (!platform) return undefined;
+    const storage = globalThis.localStorage;
+    const loop = createSyncLoop({ onRevoked: ({ discarded }) => toast.error(revokedNotice(discarded)) });
+    if (isRevokedMarked(storage)) { loop.start(); return () => loop.stop(); }
+    ensureDevice({ storage, post: (url, body) => api.post(url, body), platform })
+      .then(() => loop.kick())
+      .catch(() => {});
+    loop.start();
+    return () => loop.stop();
+  }, [toast]);
+  return null;
+}
+
 function AuthenticatedApp() {
   const isMobile = useMediaQuery('(max-width: 760px)');
   return (
     <SettingsProvider>
+      {isMobile && <MobileSync />}
       <Routes>
         <Route path="/atendimento" element={<Atendimento framed={!isMobile} />} />
         <Route path="/atendimento/:id" element={<Atendimento framed={!isMobile} />} />
+        <Route path="/atendimento/:id/avaliacao" element={<Atendimento framed={!isMobile} assessment />} />
         {isMobile ? (
           <>
             <Route index element={<Navigate to="/atendimento" replace />} />
@@ -80,6 +107,9 @@ function AuthenticatedApp() {
             <Route path="evolucao" element={<EvolutionPage />} />
             <Route path="configuracoes" element={<SettingsPage />} />
             <Route path="avisos" element={<NotificationsPage />} />
+            <Route path="remarcar/:appointmentId" element={<ReschedulePage />} />
+            <Route path="conflitos" element={<ConflictsPage />} />
+            <Route path="conflitos/:id" element={<ConflictsPage />} />
             <Route path="*" element={<EmptyState title="Página não encontrada" action={<Link className="btn btn-secondary" to="/">Voltar à visão geral</Link>} />} />
           </Route>
         )}
