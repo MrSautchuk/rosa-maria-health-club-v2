@@ -9,7 +9,7 @@ o que fazer.
 - **Faixas:** `x-1xx` conexão/envio · `x-2xx` dados/formato · `x-3xx` permissão/espaço · `x-9xx` inesperado.
 - **Fonte no código:** `shared/domain/error-codes.js`. Esta tabela e aquela lista têm sempre os mesmos
   códigos (um teste confere). Código novo entra nos dois lugares no mesmo PR.
-- **O que não tem código:** a espera por tentativas erradas no código de acesso (RN-04, é proteção, a
+- **O que não tem código:** a espera por tentativas erradas de senha no login (RN-04, é proteção, a
   tela mostra o tempo) e o aviso de 3 dias sem envio do celular (é aviso, não falha).
 
 ## BKP: Backup (cópia do banco para a hospedagem de backup, ADR-0014)

@@ -97,7 +97,7 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | T-07.1 | Indicador conectado | Conectado ao computador · {hh:mm} (ou "agora") |
 | T-07.2 | Indicador sem computador | Sem o computador · última vez {hoje às hh:mm / ontem às hh:mm / dd/mm} |
 | T-07.3 | Item pendente | aguardando envio |
-| T-07.4 | Folha do indicador | Sem o computador, você continua vendo a agenda e os treinos e marcando presença, falta e exercícios. Tudo fica guardado neste celular e vai sozinho para o computador quando ele aparecer no Wi-Fi do estúdio. |
+| T-07.4 | Folha do indicador | Sem conexão, você continua vendo a agenda e os treinos e marcando presença, falta e exercícios. Tudo fica guardado neste celular e vai sozinho para o sistema quando a conexão voltar. *(Revisado em 21/12/2026, sistema na nuvem; texto a aprovar pelo Allan.)* |
 | T-07.5 | Central celular | Há {X} marcações neste celular que ainda não foram enviadas ao computador. · Elas vão sozinhas quando o celular encontrar o computador. (1: "Há 1 marcação…que ainda não foi enviada") |
 | T-07.6 | Central celular vazia | Tudo enviado ao computador. Última vez: {quando}. |
 | T-07.7 | Enviou (aviso curto) | {X} marcações enviadas ao computador. |

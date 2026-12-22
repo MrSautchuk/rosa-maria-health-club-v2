@@ -45,7 +45,7 @@ de texto, com `aria-hidden="true"` (lista no §9). Nenhum espaço reservado de f
 | Dourado no escuro | `--gold-on-dark` | "Sem o computador", links no cabeçalho preto, contador do sino |
 | Sucesso | `--success` / `--success-soft` | Presente, Vaga, Treino realizado, "Copiado ✓" |
 | Erro | `--danger` / `--danger-soft`; `--on-danger` | Falta, Lotado, faixa de alerta de backup (sólido) |
-| Informação | `--info` / `--info-soft` | Falta a remarcar, sem e-mail de backup |
+| Informação | `--info` / `--info-soft` | Falta a remarcar, ~~sem e-mail de backup~~ *(superado, ADR-0014)* |
 | Aviso | `--warning` / `--warning-soft` | Horário cheio, "Anote agora", NET-, 3 dias sem enviar |
 | Tipografia | `--font-display` (Montserrat 700/800, caixa alta), `--font-body` (Manrope), `--font-monogram` (só o R) | Escala `--fs-xs … --fs-hero` (12 · 13 · 15 · 16 · 19 · 23 · 28 · 44) |
 | Números | `font-variant-numeric: tabular-nums` (classe `.num`) | Códigos, horários, contagens, datas |
@@ -83,7 +83,7 @@ desabilitado (`aria-disabled` + motivo visível, nunca `disabled` em botão), er
 | `IdleWarningDialog` | W16 | computador 60 s (T-16.1) · celular: removido em 21/12/2026 por decisão do Allan (T-16.2) | `dialog` modal; foco no "Continuar usando"; Esc **não** fecha; contagem não anunciada a cada segundo |
 | `LockScreen` | W03, W04, W05 | computador (cartão central) · celular (cabeçalho preto) · motivo "falta de uso" opcional (T-03.1c) | Sobreposição que **não desmonta** a rota de baixo (rascunho preservado); `inert` no conteúdo de baixo |
 
-| `BiometricPrompt` | W05, W05b | leitor aberto · falhou (T-05.5) · indisponível por IP (T-05.6) | Botão "Usar a senha" sempre visível (aprovado em 21/12/2026; antes "Usar o código") |
+| `BiometricPrompt` | W05, W05b | leitor aberto · falhou (T-05.5) · ~~indisponível por IP (T-05.6)~~ *(superado, sem IP na nuvem)* | Botão "Usar a senha" sempre visível (aprovado em 21/12/2026; antes "Usar o código") |
  main
 | `ConnectionIndicator` | W07 (todas as telas do celular) | conectado (`MonitorCheck`) · sem computador (`MonitorOff`, `gold-on-dark` sobre `graphite`) | `button` com `aria-expanded`/`aria-controls` abrindo a folha T-07.4; 44 px |
 | `PendingLine` | W07, W08 | "aguardando envio" com `Clock`, `text-muted` sobre `surface-sunken` | Texto visível (não só ícone) |
@@ -97,7 +97,7 @@ desabilitado (`aria-disabled` + motivo visível, nunca `disabled` em botão), er
 | `AlertBand` | Todas do computador | faixa `danger` sólida, texto exato T-12.1, link "Ver detalhes"; não fecha | `role="alert"` só na primeira aparição; depois texto estático (não repetir anúncio a cada tela) |
 | `DeviceRow` | W13 | normal · 3 dias sem enviar (`warning`, ícone + T-12.27) · carregando · "Renomear" (topo) e "Desconectar" (rodapé, longe) | "Renomear {nome}" como nome acessível |
 | `RenameDeviceDialog` | W13 | campo preenchido e selecionado · erros T-12.25 · sucesso T-12.26 | Foco no campo ao abrir; volta para "Renomear" ao fechar |
-| `ChangeMailPasswordDialog` | W12b | passo 1 código de recuperação · espera (RN-04) · passo 2 senha nova · sucesso T-12.22 | `autocomplete=new-password` + `username` oculto (e-mail do backup); "Mostrar"; aceita colar com espaços |
+| ~~`ChangeMailPasswordDialog`~~ | ~~W12b~~ *(superado em 21/12/2026, ADR-0014: sem senha de e-mail)* | passo 1 código de recuperação · espera (RN-04) · passo 2 senha nova · sucesso T-12.22 | `autocomplete=new-password` + `username` oculto (e-mail do backup); "Mostrar"; aceita colar com espaços |
 | `Sheet` (folha inferior) | W07, W04 "Esqueci" | aberta · fechada | Fecha com Esc e com o mesmo botão; foco volta a quem abriu |
 | `AdminCard` (lista em cartões, celular) | W18, W19, W20 | normal · foco · ação aberta ("Mais ações") · vazio · carregando (esqueleto) | `article` com nome como título; `dl` com papel, último acesso e estado; ações com 48 px e nome completo ("Redefinir senha de Maria") |
 | `AdminTable` (computador) | W18, W19, W20 | cabeçalho fixo na rolagem · linha normal · carregando | `table` com `caption` oculta visualmente ("Usuários cadastrados"), `th scope="col"`; sem colunas que só aparecem por cor |
@@ -211,11 +211,11 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 ### W12 — Configurações › Backup e faixa de alerta (computador) · RF-14, RN-08
 - Rota: `/configuracoes/backup` (abas: `/configuracoes/acesso`, `/backup`, `/celular`, `/sistema`). Card **#35**; aba Acesso **#27**; aba Sistema **#37**/**#36**.
 - Contrato: `GET /backup`, `PUT /backup/settings`, `POST /backup/run`; `Dashboard.backup_alert` para a faixa.
-- Componentes: abas (`role=tablist`, setas ← → Home End), `Field`, linha "Senha do e-mail ✓ Configurada pelo Allan · Trocar" (botão com aspecto de link → W12b), "Último backup que deu certo", "Enviar backup de teste" ("Enviando…"), `AlertBand` global.
-- Estados: sem e-mail T-12.9; nunca houve backup T-12.10; teste ok T-12.7; teste falhou T-12.8; salvo T-12.3; e-mail inválido T-12.4; sem senha "Ainda não configurada. Peça ao Allan."; disco T-12.11 (Sistema e Visão geral).
+- Componentes: abas (`role=tablist`, setas ← → Home End), `Field`, ~~linha "Senha do e-mail ✓ Configurada pelo Allan · Trocar" (botão com aspecto de link → W12b)~~ *(superado, ADR-0014)*, "Último backup que deu certo", "Enviar backup de teste" ("Enviando…"), `AlertBand` global.
+- Estados: ~~sem e-mail T-12.9~~; nunca houve backup T-12.10; teste ok T-12.7; teste falhou T-12.8; salvo T-12.3; ~~e-mail inválido T-12.4~~; sem senha "Ainda não configurada. Peça ao Allan."; disco T-12.11 (Sistema e Visão geral).
 - Faixa: todas as telas do computador, abaixo do letreiro, texto exato T-12.1; não fecha; some depois de um backup bom.
 
-### W12b — Trocar a senha do e-mail (só o Allan) · **ajuste da aprovação 3**
+### ~~W12b — Trocar a senha do e-mail (só o Allan) · **ajuste da aprovação 3**~~ *(superado em 21/12/2026: backup em outra hospedagem, ADR-0014)*
 - Diálogo sobre W12. Card **#35**. Contrato: `POST /backup/password` (ADR-0010).
 - Passo 1: `RecoveryCodeField` (T-12.19); erro T-12.20; espera RN-04 com o contador do código de recuperação (o mesmo do W06). Passo 2: senha nova com "Mostrar" (T-12.21), o front tira os espaços antes de enviar. Sucesso: fecha, toast T-12.22, foco em "Enviar backup de teste".
 - A senha nunca volta do servidor (`app_password_configured` só diz se existe).
@@ -231,7 +231,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 - Rota: `/primeira-configuracao/restaurar`. Card **#35**.
 - Contrato: `POST /backup/restore`.
 - Componentes: passo 1 arquivo (arrastar **ou** "Escolher arquivo"), passo 2 `RecoveryCodeField`, progresso "Restaurando… não desligue o computador".
-- Estados: ok T-12.16 (→ W03 com o código do backup); falhou T-12.17 `BKP-201`; código inválido T-12.18. Textos T-12.15.
+- Estados: ok T-12.16 (→ W03 com a chave do backup, ADR-0014); falhou T-12.17 `BKP-201`; código inválido T-12.18. Textos T-12.15.
 
 ### W15 — Celular sem conexão (2 min) · CA-16.4 · NET-102 (revisado em 21/12/2026)
 - Faixa dentro do atendimento. Card **#37**.
@@ -379,7 +379,7 @@ ficam no rodapé fixo com `scroll-padding` (§8.6).
 | **#32** Digital no celular | W05, W05b, W05c; ~~endereço/certificado em W13~~ (superado) |
 | **#33** Central de notificações | W07b, W07c, `BellBadge`, **avisos de 3 dias** (computador e celular) |
 | **#34** Falta → remarcar? | W11, toast da falta no celular (W08) |
-| **#35** Backup por e-mail | W12, **W12b**, W14, `AlertBand`, caminho "Restaurar" do W01 |
+| **#35** ~~Backup por e-mail~~ Backup em outra hospedagem (ADR-0014) | W12, ~~**W12b**~~, W14, `AlertBand`, caminho "Restaurar" do W01 |
 | **#36** Atualização por pendrive | W17, aba Sistema (versão) |
 | **#37** Avisos de ambiente | W15, aviso DISK (T-12.11), aba Sistema, nome na rede em W13 |
 | **#38** Matriz de ambientes | Todas as telas: 320–2560 px, zoom 200%, alto contraste, animações desligadas (RNF-01 a RNF-03, RNF-13, RNF-14) |
@@ -511,7 +511,7 @@ front não deve inventar rota.
 | --- | --- | --- | --- | --- |
 | G1 | Renomear celular | CA-17.5 | `PATCH /devices/{deviceId}` `{ name }` (1–30 caracteres, único) | #27 |
 | G2 | Aviso "celular 3 dias sem enviar" no computador | CA-17.4 | `Notification.kind` novo (ex.: `device_stale`), `requires_action=true`, `ref_id` = device, `target_route=/configuracoes/celular?celular={id}`; criado por job quando `last_sync_at` > 72 h, resolvido no próximo `POST /sync/push` | #33 (+#28) |
-| G3 | "Trocar" a senha do e-mail só com o código de recuperação | Decisão do Allan (RNF-SEG-05) | `PUT /backup/settings` exige `recovery_code` quando vier `app_password` (ou rota própria `POST /backup/password`); mesmo contador de espera do `/auth/recover` | #35 |
+| G3 | "Trocar" a senha do e-mail só com o código de recuperação | Decisão do Allan (RNF-SEG-05) | `PUT /backup/settings` exige `recovery_code` quando vier `app_password` (ou rota própria `POST /backup/password`); ~~mesmo contador de espera do `/auth/recover` | #35~~ *(G3 superado em 21/12/2026, ADR-0014: sem e-mail de backup)* |
 | G4 | Nome automático do celular | CA-17.5 | `POST /devices.name` passa a ser preenchido pelo celular, sem perguntar. No Chrome Android o modelo vem por `navigator.userAgentData.getHighEntropyValues(['model'])` e chega como **código** (ex.: `SM-A125M`), não "Android"; o Safari não informa o modelo (só "iPhone"). Ver pergunta 2 do §11. Alinhar `maxLength` 60 do contrato com os 30 da tela | #27 |
 | G5 | ADR-0004 ainda cita RNF-07 de 2 s | RNF-07 | Atualizar o texto para 3 s com desbloqueio | #28/#32 |
 
@@ -521,7 +521,7 @@ front não deve inventar rota.
 
 1. Manter "sincroniza" nos dois avisos de 3 dias (T-07.11 e T-07.12): "Este celular não sincroniza há 3 dias".
 2. Nome automático: "Android" ou "iPhone", com opção de renomear (G4 resolvido: sem ler o modelo).
-3. Depois de copiar o código de recuperação, mostrar a linha de apoio de T-02.10.
+3. ~~Depois de copiar o código de recuperação, mostrar a linha de apoio de T-02.10.~~ *(superado, ADR-0012 e ADR-0014)*
 
 ---
 
