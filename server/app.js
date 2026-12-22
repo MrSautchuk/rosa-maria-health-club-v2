@@ -18,7 +18,7 @@ import { markExercise, undoExerciseMark } from './services/exercise-marks.js';
 import * as assessments from './services/assessments.js';
 import * as health from './services/health.js';
 import { dashboard } from './services/dashboard.js';
-import { listNotifications, markNotificationRead, dismissNotification } from './services/notifications.js';
+import { listNotifications, markNotificationRead, dismissNotification, undoNotification } from './services/notifications.js';
 import * as devices from './services/devices.js';
 import { listConflicts, resolveConflict } from './services/conflicts.js';
 import { buildSnapshot } from './services/sync-snapshot.js';
@@ -163,6 +163,7 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
   api.get('/notifications', r((req) => listNotifications(db, req.query.status ?? 'open')));
   api.post('/notifications/:id/read', r((req) => markNotificationRead(db, id(req))));
   api.post('/notifications/:id/dismiss', r((req) => dismissNotification(db, id(req))));
+  api.post('/notifications/:id/undo', r((req) => undoNotification(db, id(req))));
 
   // Conflitos de alterações (RF-12, RN-01): conferir as duas versões e manter ou trocar.
   api.get('/conflicts', r((req) => listConflicts(db, req.query.status ?? 'open')));

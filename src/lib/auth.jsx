@@ -2,7 +2,7 @@ import { detectPlatform, ensureDevice, clearRevokedMarker, loadDevice, clearDevi
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, setUnauthorizedHandler } from './api.js';
 import { readQueue } from './sync-outbox.js';
-import { applyWipe, logoutAction, pendingLogoutText, revokedNotice, wipePlan } from './local-copy.js';
+import { applyWipe, logoutAction, pendingLogoutText, revokedMessage, wipePlan } from './local-copy.js';
 import { sessionExpiredNotice } from './session.js';
 import { flushOutbox } from './sync-loop.js';
 import { forgetLockCredentialAfterPasswordLogin, markUnlockedThisSession } from './app-lock.js';
@@ -52,7 +52,7 @@ export function AuthProvider({ children }) {
    * Sai: apaga só a cópia local. A fila e o aparelho (identidade) ficam guardados.
    * revoked = o servidor recusou o aparelho: esquece o token e descarta a fila, avisando no login.
    */
-  const finishLogout = useCallback(async ({ revoked = false, discarded = 0 } = {}) => {
+  const finishLogout = useCallback(async ({ revoked = false, discarded = 0, code = null } = {}) => {
     const storage = globalThis.localStorage;
     if (revoked) {
       clearDevice(storage);
@@ -67,7 +67,7 @@ export function AuthProvider({ children }) {
     setState({
       user: null,
       loading: false,
-      notice: revoked ? revokedNotice(discarded) : null,
+      notice: revoked ? revokedMessage({ discarded, code }) : null,
       logoutAsk: null,
     });
   }, []);
@@ -96,7 +96,7 @@ export function AuthProvider({ children }) {
       setState((s) => ({ ...s, logoutAsk: { remaining: outcome.remaining } }));
       return false;
     }
-    await finishLogout({ revoked: outcome.revoked, discarded: outcome.remaining });
+    await finishLogout({ revoked: outcome.revoked, discarded: outcome.remaining, code: outcome.code });
     return true;
   }, [finishLogout]);
 

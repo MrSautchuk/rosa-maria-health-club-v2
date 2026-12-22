@@ -90,7 +90,7 @@ export const ERROR_CODES = [
   },
   {
     code: 'SYNC-302',
-    meaning: 'Celular sem permissão: o aparelho não foi reconhecido (token ausente, errado ou revogado) (ADR-0002, ADR-0011).',
+    meaning: 'Celular sem permissão: o aparelho não foi reconhecido (token ausente ou errado). Aparelho revogado é AUTH-305 (ADR-0002, ADR-0011).',
     message: 'Este celular não está mais conectado. Use Configurações para conectar de novo.',
     userAction: 'Peça à Rosa para conectar o celular de novo em Configurações; as marcações pendentes continuam guardadas.',
     supportAction: 'Se o celular foi revogado de propósito, nada a fazer. Caso contrário, conferir a lista de celulares em Configurações.',
