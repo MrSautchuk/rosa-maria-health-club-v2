@@ -130,18 +130,19 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 - Textos: T-03.1 a T-03.8.
 
 ### W04 — ~~Código de acesso~~ Entrada no celular (senha ou digital) · CA-13.3 *(revisado em 20/12/2026, ADR-0012; a aprovar)* · **ajuste da aprovação 3**
-- Sobreposição `LockScreen` (variante escura). Card **#27** (conferência local, offline) + **#28** (dados cifrados).
+- Sobreposição `LockScreen` (variante escura). Card **#27** (conferência local, offline) + **#28** ~~(dados cifrados).~~ *(revisado em 20/12/2026: sem criptografia no app)*
 - Contrato: nenhum na conferência (local, ADR-0004); ~~`POST /auth/verify`~~ só no W05c (superado).
 - Componentes: ~~`AccessCodeField`~~ campo de senha escuro (a aprovar), "Abrir" grudado acima do teclado, "Usar a digital", "Esqueci o código" → `Sheet` T-04.4.
 - **Quando trava** (CA-13.2): app em segundo plano, tela do aparelho bloqueada ou app fechado → **na hora, sem aviso**; 5 min sem toque → W16 aos 4:30. Detalhe técnico no §6.
 - Estados: iguais ao W03 (contagem de erros guardada no celular); falta de uso → apoio T-03.1c.
 - Textos: T-03.1b, T-03.1c, T-03.2 a T-03.6, T-04.4.
 
-### W05 / W05b / W05c — Digital no celular · CA-13.7, CA-13.8
+### W05 / W05b / W05c — Digital no celular · CA-13.7, ~~CA-13.8~~
 - Card **#32** (W05, W05b); W05c **#27** + **#32**.
 - Contrato: WebAuthn local; W05c ~~`POST /auth/verify`~~ (superado; a aprovar) (com device token).
-- Comportamento: o leitor abre sozinho ao mostrar a tela, inclusive ao voltar do segundo plano. Se o navegador exigir um toque para abrir o leitor, o botão "Usar a digital" faz isso (o texto T-05.1 continua valendo). Falhou 3× → W04 com T-05.5. Endereço por IP → só W04 com T-05.6. W05b aparece uma vez, depois do primeiro desbloqueio por código, se o aparelho tiver digital.
-- Textos: T-05.1 a T-05.7.
+- Comportamento: o leitor abre sozinho ao mostrar a tela, inclusive ao voltar do segundo plano. Se o navegador exigir um toque para abrir o leitor, o botão "Usar a digital" faz isso (o texto T-05.1 continua valendo). Falhou 3× → W04 com T-05.5. ~~Endereço por IP → só W04 com T-05.6.~~ *(superado, sem IP na nuvem)* W05b aparece uma vez, depois do primeiro desbloqueio por código, se o aparelho tiver digital.
+- Textos: T-05.1 a T-05.7 (T-05.2, T-05.3, T-05.5 e T-05.7 revisados em 20/12/2026, ver `textos-da-interface.md`).
+- **W05c** ~~(código mudou no computador, CA-13.8)~~ *superado em 20/12/2026 (ADR-0012): não há código a trocar. Tela de sessão vencida no celular: a aprovar.*
 
 ### W06 — Esqueci o código: código de recuperação (computador) · CA-13.5
 - Passo dentro da `LockScreen` (não é rota; a tela de baixo e o rascunho continuam). Card **#27**.
@@ -279,7 +280,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 | 2 min sem alcançar o sistema (rede ou servidor; não depende da mesma rede) | W15 com `NET-102` |
  main
 | 3 dias sem enviar (CA-17.4) | Aviso T-07.12 no celular (local) e T-07.11 no computador (servidor); somem no próximo envio |
-| Código trocado no computador | O antigo abre o celular até a próxima conexão; aí W05c (CA-13.8) |
+| ~~Código trocado no computador | O antigo abre o celular até a próxima conexão; aí W05c (CA-13.8)~~ | *Superado em 20/12/2026 (ADR-0012)* |
 | Travou no meio | O que estava marcado já está na `outbox`; rascunho da avaliação guardado cifrado; ao destravar volta à mesma tela |
 | Dados guardados | Hoje −30 até +14 dias, sem avaliações antigas, até 50 MB (RNF-09); o service worker não guarda resposta da API em cache (`mapa-de-cards.md`, #28) |
 
@@ -291,7 +292,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 
 - `document.visibilityState === 'hidden'` (evento `visibilitychange`, e também `pagehide`) → trava
   **na hora**: grava o que estiver pendente, apaga a chave dos dados da memória e limpa o estado
-  decifrado do React. A rota atual e o rascunho cifrado ficam.
+  ~~decifrado do React. A rota atual e o rascunho cifrado ficam.~~ *Revisado em 20/12/2026: sem criptografia no app. O que o celular apaga da tela e da memória ao travar, e se a cópia local some, fica a decidir (ver §6 do ADR-0002 e a pergunta ao Allan).*
 - Exceção: enquanto o pedido de digital (WebAuthn) estiver aberto, ignorar o `hidden` (alguns
   aparelhos escondem a página durante o leitor; sem isso, trava em loop).
 - Falta de uso: 5 min (celular) / 15 min (computador) contados por carimbo de hora (`Date.now()` na
@@ -307,13 +308,13 @@ abertura e desbloqueio, sem contar o tempo da Rosa (encostar o dedo ou digitar).
 | --- | --- | --- |
 | Toque no ícone → tela travada visível (W05 com o leitor aberto) | ≤ 1,0 s | `LockScreen` no pacote de entrada; o resto em `React.lazy`. Tudo vem do cache do service worker (nenhuma espera de rede ao abrir). Antes de destravar, ler só o store `meta` do Dexie (pequeno); **não** abrir agenda, treinos nem snapshot. Pré-carregar as 2 fontes usadas na tela (Montserrat 800, Manrope 400, `font-display: swap`) |
 | Enquanto a Rosa encosta o dedo | não conta | Baixar do cache, em paralelo, o código da tela de atendimento (`modulepreload`), **sem dados** |
-| Digital aceita / código digitado → atendimento do horário atual na tela | ≤ 2,0 s | Digital com PRF: chave na hora. Código: PBKDF2 ~0,5–1 s (risco do ADR-0004). Decifrar **primeiro só o dia de hoje** (guardar o snapshot em pedaços por dia), mostrar o horário atual, decifrar o resto depois (`requestIdleCallback`) |
+| Digital aceita / código digitado → atendimento do horário atual na tela | ≤ 2,0 s | ~~Digital com PRF: chave na hora. Código: PBKDF2 ~0,5–1 s (risco do ADR-0004). Decifrar **primeiro só o dia de hoje** (guardar o snapshot em pedaços por dia), mostrar o horário atual, decifrar o resto depois (`requestIdleCallback`)~~ *Revisado em 20/12/2026: nada é decifrado. Continua valendo carregar primeiro só o dia de hoje e o resto depois (`requestIdleCallback`), para RNF-07. Desbloqueio por senha ou digital: a decidir.* |
 
 - **A forma de medir RNF-07 que vale é a do ADR-0009 §4** (gravação de tela desde o toque no ícone, frio e quente; `app-start` não conta a abertura do navegador). Código: iterações calibradas por celular (ADR-0009). Marcas auxiliares com `performance.mark`: `app-start` (primeiro script), `lock-visible`, `unlock-input`
   (quando a Rosa terminou), `atendimento-visible`. RNF-07 = (`lock-visible` − `app-start`) +
   (`atendimento-visible` − `unlock-input`) ≤ 3 s no celular de referência (Android 10, 2 GB).
 - Esqueleto do atendimento aparece em até 400 ms depois de destravar (Doherty), se o resto atrasar.
-- Observação para o tech-lead: o ADR-0004 ainda cita "RNF-07 (2 s)"; o requisito agora é 3 s.
+- Observação para o tech-lead: o ADR-0004 ainda cita "RNF-07 (2 s)"; o requisito agora é 3 s. *(Revisado em 20/12/2026: o ADR-0004 foi superado.)*
 
 ---
 

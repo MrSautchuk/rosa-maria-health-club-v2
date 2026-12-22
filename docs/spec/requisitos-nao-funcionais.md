@@ -18,7 +18,7 @@ Cada combinação de RNF-01 a RNF-06 vira teste escrito antes do código (Allan,
 
 | ID | Requisito | Verificação |
 | --- | --- | --- |
-| RNF-07 | No celular de referência (Android 10, 2 GB de RAM), do toque no ícone do app até o modo atendimento com o horário atual na tela em até **3 s** no melhor caso (app já aberto em segundo plano) e **menos de 5 s** no pior caso (app fechado), contando abertura e desbloqueio, com ou sem o computador; vale para celular fraco (Allan, 01/12/2026). Não conta o tempo da própria Rosa (encostar o dedo ou digitar o código) (Allan, 29/11/2026) | T |
+| RNF-07 | No celular de referência (Android 10, 2 GB de RAM), do toque no ícone do app até o modo atendimento com o horário atual na tela em até **3 s** no melhor caso (app já aberto em segundo plano) e **menos de 5 s** no pior caso (app fechado), contando abertura e desbloqueio, com ou sem o computador; vale para celular fraco (Allan, 01/12/2026). Não conta o tempo da própria Rosa (encostar o dedo ou digitar ~~o código~~ *a senha*) (Allan, 29/11/2026) *(revisado em 20/12/2026: sem código de acesso e sem criptografia no app, então não há etapa de decifrar no desbloqueio)* | T |
 | RNF-08 | Sincronizar até 500 marcações pendentes em até 30 s depois de reencontrar o computador | T |
 | RNF-09 | O celular guarda a agenda e os treinos de até 14 dias à frente e os últimos 30 dias de presenças e treinos feitos; avaliações físicas não ficam guardadas no celular (só as lançadas e ainda não enviadas), sem passar de 50 MB | T |
 
