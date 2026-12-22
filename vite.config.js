@@ -1,12 +1,36 @@
-import { defineConfig } from 'vite';
+import { defineConfig, build } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const API = 'http://localhost:3000';
 
+// Envio em segundo plano (ADR-0016): src/lib/bg-sync-core.js vira um script clássico (IIFE, global RmBgSync)
+// em dist/bg-sync-core.js. O service worker do workbox carrega esse arquivo e public/bg-sync-sw.js (casca) com importScripts.
+// Assim o código do envio é um só, para o app e para o service worker.
+const bgSyncCore = () => ({
+  name: 'rm-bg-sync-core',
+  apply: 'build',
+  async generateBundle() {
+    const out = await build({
+      configFile: false,
+      publicDir: false,
+      logLevel: 'warn',
+      build: {
+        write: false,
+        minify: true,
+        sourcemap: false,
+        lib: { entry: 'src/lib/bg-sync-core.js', name: 'RmBgSync', formats: ['iife'], fileName: () => 'bg-sync-core.js' },
+      },
+    });
+    const result = Array.isArray(out) ? out[0] : out;
+    this.emitFile({ type: 'asset', fileName: 'bg-sync-core.js', source: result.output[0].code });
+  },
+});
+
 export default defineConfig({
   plugins: [
     react(),
+    bgSyncCore(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'icons/*.png'],
@@ -39,6 +63,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,woff2,png,ico,svg}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /\.apk$/],
+        // Envio em segundo plano (ADR-0016): núcleo empacotado e casca com o listener de 'sync'.
+        importScripts: ['bg-sync-core.js', 'bg-sync-sw.js'],
         runtimeCaching: [
           {
             // Leitura da API: rede primeiro; sem conexão, usa a última resposta salva (exceto /api/auth).

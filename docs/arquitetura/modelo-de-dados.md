@@ -220,6 +220,10 @@ CHECK ((status = 'open' AND resolution IS NULL AND resolved_at IS NULL)
 ```
 
 Índice: `CREATE INDEX ix_conflicts_open ON sync_conflicts(entity_type, entity_id) WHERE status = 'open';`
+
+Banco criado antes da FK: `migrations.js` recria a tabela uma vez (desliga `foreign_keys` fora da transação,
+copia as linhas, roda `PRAGMA foreign_key_check` antes do `COMMIT`). Operação antiga sem `sync_ops` ganha um
+registro com `kind = 'migracao'`.
 — serve o contador (CA-12.3) e o selo "conflito" no registro (CA-12.1).
 
 ### 4.9 `exercise_marks` — 0004 · RF-19, RN-12, RN-E5, RN-E6, ADR-0008
@@ -257,6 +261,10 @@ Sem FK de `ON DELETE CASCADE`: apagar treino, exercício ou atendimento com marc
 
 Índice: `CREATE UNIQUE INDEX ux_assessments_uid ON assessments(uid) WHERE uid IS NOT NULL;`
 (`ALTER TABLE ADD COLUMN` não aceita `UNIQUE`, por isso o índice separado.)
+
+Idempotência: `POST /students/{id}/assessments` aceita `assessment_uid` (o mesmo uid da operação `assessment.create`
+da fila). Com uid já existente, devolve a avaliação existente e não cria outra; o `sync-push` usa o mesmo uid.
+Uid de outro aluno responde 409.
 
 ### 4.11 `notifications` — 0006 · RF-17, RF-18, RF-12, RF-14, RF-15, RF-16
 
@@ -430,9 +438,12 @@ disso: o servidor é modesto e as tabelas são pequenas.
 - **Entra:** o arquivo SQLite inteiro via `VACUUM INTO` (todas as tabelas, inclusive `schema_migrations`,
   `auth_state` com as chaves trancadas, `devices`, `sync_ops` — para a idempotência continuar valendo
   depois de restaurar — e `notifications`).
+- **Entra também:** fotos dos alunos (subpasta `data/uploads/alunos/`, a implementar) e laudos da
+  nutricionista, quando existirem; enviados de forma incremental para o Cloudflare R2 (ADR-0014).
 - **Sai:** as **linhas** de `sessions` (`DELETE FROM sessions` na cópia temporária; a tabela fica, para o
-  esquema bater com `schema_migrations`). **Fotos** (arquivos em `data/uploads`; `exercises.photo` fica
-  apontando para arquivo inexistente → "sem foto"). A senha do e-mail (`dados/segredos/email.json`) e os
+  esquema bater com `schema_migrations`). **Fotos de exercícios e aparelhos** (`data/uploads`, fora da
+  subpasta de alunos; `exercises.photo` fica apontando para arquivo inexistente → "sem foto"; a Rosa tira
+  de novo). A senha do e-mail (`dados/segredos/email.json`) e os
   certificados não estão no banco e não vão.
 
 ## 10. Dúvidas para o Arquiteto

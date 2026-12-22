@@ -9,7 +9,7 @@ import { createExercise } from '../server/services/exercises.js';
 import { createBlock, updateBlock, saveBlockAsCopy, duplicateBlockById, getBlock } from '../server/services/blocks.js';
 import { createSchedule } from '../server/services/schedules.js';
 import {
-  getDay, setAttendance, rescheduleAppointment, markExecution, revertExecution, toggleExecutionItem, adjustExecutionItem, getAppointmentView, saveSessionFeedback, studentLoadProgression,
+  getDay, setAttendance, rescheduleAppointment, adjustExecutionItem, getAppointmentView, saveSessionFeedback, studentLoadProgression,
 } from '../server/services/appointments.js';
 import { createMeasurementType, createAssessment, listAssessments } from '../server/services/assessments.js';
 import {
@@ -28,6 +28,8 @@ import {
 } from '../server/services/health.js';
 import { studentOverview, listStudents } from '../server/services/students.js';
 import { seedDemo } from '../server/seed.js';
+import { markExercise } from '../server/services/exercise-marks.js';
+import { randomUUID } from 'node:crypto';
 import { toISODate, addDays, weekdayOf } from '../shared/domain/time.js';
 
 let db;
@@ -50,6 +52,10 @@ const blockData = (load = '20 kg') => ({
 });
 const student = (name) => createStudent(db, { name });
 const errorOf = (fn) => { try { fn(); } catch (e) { return e; } throw new Error('esperava erro'); };
+// Registro legado de treino inteiro (tabela executions, só leitura desde a troca de modelo).
+const legacyExecution = (db, appt, blockId, items, blockName, doneAt = '2026-12-01T08:00:00.000Z') =>
+  db.prepare('INSERT INTO executions (appointment_id, student_id, block_id, done_at, snapshot) VALUES (?, ?, ?, ?, ?)')
+    .run(appt.id, appt.student_id, blockId, doneAt, JSON.stringify({ block_id: blockId, block_name: blockName, items }));
 
 describe('capacidade na programação', () => {
   beforeEach(setup);
@@ -83,21 +89,13 @@ describe('presença, execução e remarcação', () => {
   });
 
   it('presença e execução são independentes', () => {
-    const afterExec = markExecution(db, appt.id, block.id);
+    legacyExecution(db, appt, block.id, appt.blocks[0].items, block.name);
+    const afterExec = getAppointmentView(db, appt.id);
     expect(afterExec.attendance).toBe('pendente');
     expect(afterExec.blocks[0].execution).toBeTruthy();
     const afterPresence = setAttendance(db, appt.id, 'presente');
     expect(afterPresence.blocks[0].execution).toBeTruthy();
     expect(afterPresence.attendance).toBe('presente');
-  });
-
-  it('desfazer execução preserva o registro com a data da reversão', () => {
-    const v = markExecution(db, appt.id, block.id);
-    const reverted = revertExecution(db, v.executions[0].id);
-    expect(reverted.blocks[0].execution).toBeNull();
-    expect(reverted.executions[0].reverted_at).toBeTruthy();
-    const again = markExecution(db, appt.id, block.id);
-    expect(again.executions).toHaveLength(2);
   });
 
   it('remarcação mantém o original com falta e cria registro vinculado', () => {
@@ -129,9 +127,9 @@ describe('presença, execução e remarcação', () => {
   });
 
   it('snapshot da execução não muda quando o bloco é alterado', () => {
-    const v = markExecution(db, appt.id, block.id);
+    legacyExecution(db, appt, block.id, appt.blocks[0].items, block.name);
     updateBlock(db, block.id, blockData('25 kg'), { applyToAll: true });
-    const after = getAppointmentView(db, v.id);
+    const after = getAppointmentView(db, appt.id);
     expect(after.executions[0].snapshot.items[0].load).toBe('20 kg');
     expect(getBlock(db, block.id).items[0].load).toBe('25 kg');
   });
@@ -143,50 +141,13 @@ describe('presença, execução e remarcação', () => {
     expect(getDay(db, addDays(today, 7)).slots).toHaveLength(0);
   });
 
-  it('checkbox individual marca/desmarca exercício e sincroniza execução do bloco', () => {
-    const [item1, item2] = appt.blocks[0].items;
-    const afterOne = toggleExecutionItem(db, appt.id, { blockId: block.id, itemId: item1.id, done: true });
-    expect(afterOne.blocks[0].done_count).toBe(1);
-    expect(afterOne.blocks[0].items.map((it) => it.done)).toEqual([true, false]);
-    expect(afterOne.blocks[0].execution).toBeNull();
-
-    const afterBoth = toggleExecutionItem(db, appt.id, { blockId: block.id, itemId: item2.id, done: true });
-    expect(afterBoth.blocks[0].done_count).toBe(2);
-    expect(afterBoth.blocks[0].items.every((it) => it.done)).toBe(true);
-    expect(afterBoth.blocks[0].execution).toBeTruthy();
-    expect(afterBoth.blocks[0].execution.snapshot.items).toHaveLength(2);
-
-    const afterUncheck = toggleExecutionItem(db, appt.id, { blockId: block.id, itemId: item1.id, done: false });
-    expect(afterUncheck.blocks[0].done_count).toBe(1);
-    expect(afterUncheck.blocks[0].items.map((it) => it.done)).toEqual([false, true]);
-    expect(afterUncheck.blocks[0].execution).toBeNull();
-    expect(afterUncheck.executions[0].reverted_at).toBeTruthy();
-  });
-
-  it('recusa marcar atividade individual quando atendimento está com falta', () => {
-    setAttendance(db, appt.id, 'falta');
-    const item1 = appt.blocks[0].items[0];
-    expect(errorOf(() => toggleExecutionItem(db, appt.id, { blockId: block.id, itemId: item1.id, done: true })).status).toBe(409);
-  });
-
-  it('desmarcar um exercício em bloco legado sem execution_items preserva os demais', () => {
-    const snap = JSON.stringify({ block_id: block.id, block_name: block.name, items: appt.blocks[0].items });
-    db.prepare('INSERT INTO executions (appointment_id, student_id, block_id, done_at, snapshot) VALUES (?, ?, ?, ?, ?)')
-      .run(appt.id, appt.student_id, block.id, '2026-12-01T08:00:00.000Z', snap);
-    const [item1] = appt.blocks[0].items;
-    const afterUncheck = toggleExecutionItem(db, appt.id, { blockId: block.id, itemId: item1.id, done: false });
-    expect(afterUncheck.blocks[0].execution).toBeNull();
-    expect(afterUncheck.blocks[0].done_count).toBe(1);
-    expect(afterUncheck.blocks[0].items.map((it) => it.done)).toEqual([false, true]);
-  });
-
   it('ajuste inline de séries, reps, carga e descanso vale só no atendimento e grava no snapshot', () => {
     const other = student('Carla');
     createSchedule(db, { student_id: other.id, weekday: wd, start_time: '07:30', duration_min: 60, block_ids: [block.id] });
     const slotAppts = getDay(db, today).slots[0].appointments;
     const carlaAppt = slotAppts.find((a) => a.student_id === other.id);
 
-    const [item1, item2] = appt.blocks[0].items;
+    const [item1] = appt.blocks[0].items;
     const adjusted = adjustExecutionItem(db, appt.id, {
       blockId: block.id,
       itemId: item1.id,
@@ -208,9 +169,9 @@ describe('presença, execução e remarcação', () => {
     expect(getAppointmentView(db, carlaAppt.id).blocks[0].items[0].load).toBe('20 kg');
     expect(getAppointmentView(db, carlaAppt.id).blocks[0].items[0].adjusted).toBe(false);
 
-    // Concluir os dois exercícios grava os valores ajustados no snapshot
-    toggleExecutionItem(db, appt.id, { blockId: block.id, itemId: item1.id, done: true });
-    const doneView = toggleExecutionItem(db, appt.id, { blockId: block.id, itemId: item2.id, done: true });
+    // Um treino com execução registrada guarda os valores ajustados no snapshot (registro legado)
+    legacyExecution(db, appt, block.id, adjusted.blocks[0].items, block.name);
+    const doneView = getAppointmentView(db, appt.id);
     expect(doneView.blocks[0].execution.snapshot.items[0].load).toBe('26 kg');
     expect(doneView.blocks[0].execution.snapshot.items[0].sets).toBe(4);
 
@@ -671,7 +632,7 @@ describe('anamnese PAR-Q e restrições físicas', () => {
       load: '24 kg',
       rest: '60 s',
     });
-    toggleExecutionItem(db, appt1.id, { blockId: blk.id, itemId: item.id, done: true });
+    markExercise(db, appt1.id, { uid: randomUUID(), block_id: blk.id, position: 0, exercise_id: item.exercise_id });
 
     // Aula 2: vê a última carga real (24 kg) como referência e progride para 28 kg
     const appt2 = getDay(db, week2).slots.flatMap((sl) => sl.appointments).find((a) => a.student_id === s.id);
@@ -691,7 +652,7 @@ describe('anamnese PAR-Q e restrições físicas', () => {
       load: '28 kg',
       rest: '75 s',
     });
-    toggleExecutionItem(db, appt2.id, { blockId: blk.id, itemId: item2.id, done: true });
+    markExercise(db, appt2.id, { uid: randomUUID(), block_id: blk.id, position: 0, exercise_id: item2.exercise_id });
 
     const prog = studentLoadProgression(db, s.id);
     expect(prog).toHaveLength(1);

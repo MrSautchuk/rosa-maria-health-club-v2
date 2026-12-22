@@ -2,13 +2,17 @@ import { useParams, Link } from 'react-router-dom';
 import { LayoutGrid } from 'lucide-react';
 import { SlotBrowser } from './SlotBrowser.jsx';
 import { AppointmentDetail } from './AppointmentDetail.jsx';
+import { AssessmentMobile } from './AssessmentMobile.jsx';
 import { StatusBanners } from '../shell/DesktopShell.jsx';
+import PendingSyncBadge from '../../components/PendingSyncBadge.jsx';
+import SyncNetNotice from '../../components/SyncNetNotice.jsx';
 
 /**
  * Experiência de consulta durante o atendimento (pensada para o celular PWA).
  * No computador é exibida em uma coluna estreita, para testes e consulta.
+ * assessment: tela de lançar avaliação física do atendimento (/atendimento/:id/avaliacao).
  */
-export function Atendimento({ framed }) {
+export function Atendimento({ framed, assessment = false }) {
   const { id } = useParams();
   return (
     <div className={`m-app ${framed ? 'framed' : ''}`}>
@@ -18,7 +22,9 @@ export function Atendimento({ framed }) {
         </Link>
       )}
       <StatusBanners compact />
-      {id ? <AppointmentDetail id={id} /> : <SlotBrowser />}
+      <PendingSyncBadge />
+      <SyncNetNotice />
+      {assessment ? <AssessmentMobile id={id} /> : id ? <AppointmentDetail id={id} /> : <SlotBrowser />}
     </div>
   );
 }

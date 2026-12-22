@@ -4,6 +4,11 @@
 > (T-02.10), travar na hora no celular (T-03.1c, T-16.2), "Trocar" a senha do e-mail protegido pelo
 > código de recuperação (T-12.19 a T-12.22), nome do celular automático e renomeável (T-12.23 a
 > T-12.26) e avisos de 3 dias sem envio (T-07.11, T-07.12).
+>
+> **Atualizado em 21/12/2026** (decisões do Allan): "Usar o código" passa a **"Usar a senha"** (T-05.2, T-05.3,
+> T-05.5, aprovado); NET-102 com texto do catálogo e sem referência a Wi-Fi do estúdio nem a computador ligado
+> (T-15.1); "Continuar usando" removido do celular (T-16.2); sessão vencida com texto novo (T-03.9, T-03.10);
+> indicador de envio (T-07.13) e diálogo do Sair com pendências (T-07.14).
 
 Português simples, termos do `docs/spec/glossario.md` (aluno, treino, atendimento, presença, falta,
 remarcação, computador, código de acesso, código de recuperação, backup, código de erro). Sem
@@ -58,6 +63,8 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | T-03.6 | Espera (RN-04) | Muitas tentativas erradas. Tente de novo em {m:ss}. · ao zerar (leitor): Pode tentar de novo. |
 | T-03.7 | Falha inesperada | Não deu para conferir o código agora. Feche e abra o sistema de novo. Se continuar, avise o Allan. · Cód. de erro AUTH-901 |
 | T-03.8 | Link | Esqueci o código |
+| T-03.9 | Login com sessão vencida (AUTH-301, aviso na tela de entrada; revisado em 21/12/2026) | Seu acesso venceu. Entre de novo para continuar. |
+| T-03.10 | Login com sessão vencida e marcações não enviadas (acrescenta ao T-03.9; 21/12/2026) | Suas marcações não enviadas continuam guardadas. |
 | T-04.4 | Esqueci (celular) | Para criar um código novo, use o computador com o código de recuperação, que fica com o Allan. Até lá, se tiver a digital cadastrada, ela continua abrindo o celular. |
 
 ## T-05 — Digital no celular
@@ -65,12 +72,21 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | ID | Onde | Texto |
 | --- | --- | --- |
 | T-05.1 | W05 | Toque no leitor de digital · O leitor do celular já abriu. |
-| T-05.2 | Botões | Usar a digital / Usar o código |
-| T-05.3 | W05b | Quer abrir com a digital? · É mais rápido que digitar o código. O código continua valendo. · Usar a digital / Agora não |
+| T-05.2 | Botões (aprovado em 21/12/2026) | Usar a digital / Usar a senha |
+| T-05.3 | W05b (aprovado em 21/12/2026) | Quer abrir com a digital? · É mais rápido que digitar a senha. A senha continua valendo. · Usar a digital / Agora não |
 | T-05.4 | W05b sucesso | Pronto. Na próxima vez, é só tocar no leitor. |
-| T-05.5 | Falhou | A digital não foi reconhecida. Use o código de acesso. |
+| T-05.5 | Falhou (aprovado em 21/12/2026) | A digital não foi reconhecida. Use a senha. |
 | T-05.6 | Endereço por IP | Neste endereço o celular só abre com o código de acesso. |
 | T-05.7 | W05c | O código de acesso mudou · Você trocou o código no computador. Digite o código novo uma vez para continuar usando a digital. · Confirmar |
+| T-05.8 | W05 trava do PWA (ADR-0015), título | Sistema travado |
+| T-05.9 | W05 trava do PWA, apoio ao abrir | Para abrir, use a digital ou o código do celular. |
+| T-05.10 | W05 trava do PWA, apoio por falta de uso (5 min) | Travou sozinho por segurança depois de 5 minutos sem uso. |
+| T-05.11 | W05 trava do PWA, botões | Desbloquear (principal) / Usar a senha (volta ao login; a cópia e a fila ficam como estão) |
+| T-05.12 | W05 trava do PWA, espera | Conferindo… |
+| T-05.13 | W05 trava do PWA, cancelou ou não reconheceu | Não foi reconhecido. Tente de novo ou use a senha. |
+| T-05.14 | W05 trava do PWA, outra falha | Não deu para desbloquear agora. Tente de novo ou use a senha. |
+| T-05.15 | Aviso fixo, celular sem digital nem código de tela (ADR-0015 §8) | Este celular não tem digital nem código de tela. O app abre sem trava. Ative um código de tela nas configurações do aparelho. |
+| T-05.16 | Aviso, Safari do iPhone fora da Tela de Início (ADR-0015 §11) | Instale o app: toque em Compartilhar e depois em Adicionar à Tela de Início. · Agora não |
 
 ## T-07 — Conexão, pendências e avisos
 
@@ -88,6 +104,9 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | T-07.10 | Não lido (leitor) | Novo |
 | T-07.11 | Central do sistema: celular há 3 dias sem enviar (CA-17.4, texto do Allan) | Título: O celular {nome} não sincroniza há 3 dias · Corpo: As marcações feitas nele desde {dd/mm} ainda não chegaram aqui. Abra o Rosa Maria nesse celular com internet. · botão: Ver celulares · some sozinho na próxima vez que o celular enviar |
 | T-07.12 | Central e linha de aviso do celular: 3 dias sem enviar (CA-17.4, texto do Allan) | Título: Este celular não sincroniza há 3 dias · Corpo: Abra o Rosa Maria com internet. As marcações vão sozinhas. · some sozinho no próximo envio |
+| T-07.13 | Indicador de envio do celular (21/12/2026): enquanto a fila sai, e por 4 s quando esvazia | Enviando… · Tudo enviado ✓ (aviso curto: a Rosa pode fechar o app). Sem marcação pendente e sem envio, o indicador não aparece. |
+| T-07.14 | Sair com marcações não enviadas (diálogo do app, no lugar do aviso do navegador; 21/12/2026) | Título: Sair com marcações pendentes? · Corpo: Há {X} marcações não enviadas. Elas ficam guardadas neste celular e seguem quando você voltar a ter internet. Sair mesmo assim? (1: "Há 1 marcação não enviada.") · botões: Sair mesmo assim / Cancelar |
+| T-07.15 | Sair com envio, antes do diálogo | Sem texto próprio: o indicador mostra Enviando… enquanto a fila sai (tempo máximo curto). Se tudo subir, o Sair acontece sem diálogo. |
 
 ## T-08 — Atendimento: exercício por exercício
 
@@ -182,7 +201,7 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | --- | --- | --- |
 | T-15.1 | Celular não acha (2 min) | *Proposta de 20/12/2026 (nuvem; o texto antigo falava em computador e Wi-Fi do estúdio, ver nota acima):* Não estou conseguindo falar com o sistema · 1. Confira se o celular tem internet (Wi-Fi ou dados). 2. Toque em Procurar de novo. Se continuar, avise o Allan. · Procurar de novo · Cód. de erro NET-102 · Você pode continuar marcando normalmente. || T-16.1 | Aviso de bloqueio, computador (só por falta de uso: 60 s antes dos 15 min) | Vai travar por segurança · O sistema trava em {m:ss} por falta de uso. O que você digitou fica guardado. · Continuar usando |
 | T-16.1 | Aviso de bloqueio, computador (só por falta de uso: 60 s antes dos 15 min) | Vai travar por segurança · O sistema trava em {m:ss} por falta de uso. O que você digitou fica guardado. · Continuar usando |
-| T-16.2 | Aviso de bloqueio, celular (só por falta de uso: 30 s antes dos 5 min) | Vai travar por segurança · O app trava em {m:ss} por falta de uso. O que você marcou fica guardado. · Continuar usando · (app em segundo plano ou tela do aparelho bloqueada: trava na hora, sem aviso) |
+| T-16.2 | Aviso de bloqueio, celular: **REMOVIDO em 21/12/2026 por decisão do Allan** (não há mais aviso antes de travar no celular) | Sem texto. Após 5 min sem uso, a trava só tranca a cópia local: não apaga nada, e o que foi marcado segue guardado. · (app em segundo plano ou tela do aparelho bloqueada: trava na hora, sem aviso) |
 | T-17.1 | Atualização ok | Atualização concluída · Versão {v} instalada. Seus dados foram preservados. · Abrir o sistema |
 | T-17.2 | Atualização falhou | A atualização não deu certo · Voltamos para a versão {v anterior}. Seus dados estão como antes. Avise o Allan. · Cód. de erro UPD-201 |
 | T-17.3 | Celular atualizado | App atualizado para a versão {v}. |
