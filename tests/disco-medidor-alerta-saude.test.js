@@ -1,11 +1,10 @@
-// Medidor de disco (statfs injetado), limiar de 1 GB (CA-16.2, DISK-301), aviso na central e campos
-// de GET /system/status e /admin/health. Sem disco real: o statfs é falso.
+// Medidor de disco (statfs injetado), limiar de 1 GB (CA-16.2, DISK-301), alerta só na saúde do painel
+// (sem aviso na central da Rosa) e campos de GET /system/status e /admin/health. Sem disco real: o statfs é falso.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { openDb } from '../server/db.js';
 import { measureDisk, isDiskLow, diskAlertTexts, checkDiskAlert, DISK_LOW_BYTES } from '../server/services/disk.js';
 import { health } from '../server/services/admin-health.js';
 import { systemStatus } from '../server/services/system.js';
-import { getBackupStatus } from '../server/services/backup-status.js';
 import { listNotifications } from '../server/services/notifications.js';
 
 const GB = 1024 ** 3;
@@ -74,27 +73,23 @@ describe('texto do alerta', () => {
   });
 });
 
-describe('aviso na central (checkDiskAlert)', () => {
-  it('abaixo de 1 GB cria um aviso disk_low com DISK-301 e devolve o alerta', () => {
-    const alerts = checkDiskAlert(db, { free_bytes: 500 * MB });
-    expect(alerts).toHaveLength(1);
-    expect(alerts[0].code).toBe('DISK-301');
-    const [notice] = listNotifications(db, 'open').items;
-    expect(notice.kind).toBe('disk_low');
-    expect(notice.error_code).toBe('DISK-301');
-    expect(notice.target_route).toBe('/configuracoes/sistema');
+describe('alerta do disco (checkDiskAlert)', () => {
+  it('abaixo de 1 GB devolve o alerta DISK-301 com o texto da tela de saúde', () => {
+    expect(checkDiskAlert({ free_bytes: 500 * MB })).toEqual([{
+      code: 'DISK-301',
+      title: 'Pouco espaço no computador.',
+      body: 'Restam 500 MB. Avise o Allan para liberar espaço.',
+    }]);
   });
 
-  it('não duplica o aviso enquanto o alerta continuar aberto', () => {
-    checkDiskAlert(db, { free_bytes: 500 * MB });
-    checkDiskAlert(db, { free_bytes: 400 * MB });
-    expect(listNotifications(db, 'open').items.filter((n) => n.kind === 'disk_low')).toHaveLength(1);
-  });
-
-  it('acima de 1 GB não cria aviso e resolve o aberto', () => {
-    checkDiskAlert(db, { free_bytes: 500 * MB });
-    expect(checkDiskAlert(db, { free_bytes: 2 * GB })).toEqual([]);
+  it('não cria aviso na central da Rosa, nem abaixo do limite', () => {
+    health(db, { statfs: fakeStatfs(500 * MB, 100 * GB) });
+    checkDiskAlert({ free_bytes: 400 * MB });
     expect(listNotifications(db, 'open').items.filter((n) => n.kind === 'disk_low')).toHaveLength(0);
+  });
+
+  it('acima de 1 GB não devolve alerta', () => {
+    expect(checkDiskAlert({ free_bytes: 2 * GB })).toEqual([]);
   });
 });
 
@@ -116,8 +111,11 @@ describe('saúde do painel (health)', () => {
     expect(info.disk_free_percent).toBe(30);
   });
 
-  it('o status do backup é o ponto de extensão fixo por enquanto', () => {
-    expect(getBackupStatus()).toBe('ainda não configurado');
+  it('sem hospedagem e chave do backup: painel mostra "ainda não configurado" e não cria aviso', () => {
+    const info = health(db, { statfs: fakeStatfs(30 * GB, 100 * GB) });
+    expect(info.backup).toMatchObject({ destination_configured: false, last_run_at: null, alert: null });
+    expect(info.backup_status).toBe('ainda não configurado');
+    expect(listNotifications(db, 'open').items).toHaveLength(0);
   });
 });
 

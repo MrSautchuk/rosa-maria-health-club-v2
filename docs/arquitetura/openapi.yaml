@@ -3453,6 +3453,7 @@ components:
         - disk_free_percent
         - db_size_bytes
         - backup_status
+        - backup
         - alerts
         - last_backup
         - last_sync
@@ -3472,15 +3473,22 @@ components:
           type: integer
         backup_status:
           type: string
-          description: Texto fixo "ainda não configurado" até o backup real existir
+          enum:
+            - ainda não configurado
+            - ainda não rodou
+            - deu certo
+            - não deu certo
+          description: Resumo de uma palavra do backup (o detalhe vem em backup)
+        backup:
+          $ref: "#/components/schemas/BackupStatus"
         alerts:
           type: array
-          description: Alertas ativos (DISK-301 abaixo de 1 GB)
+          description: Alertas ativos do disco (DISK-301 abaixo de 1 GB). Só aparecem na saúde do painel do superuser, não na central de avisos da Rosa
           items:
             $ref: "#/components/schemas/HealthAlert"
         last_backup:
           type: ["string", "null"]
-          description: Nulo até existir o backup (ADR-0014)
+          description: Fim do último backup que deu certo; nulo se nenhum deu certo ainda (ADR-0014)
         last_sync:
           type: ["string", "null"]
           description: Nulo até existir a sincronização com o celular
@@ -4304,7 +4312,7 @@ components:
             - update
             - absence
             - device_stale
-          description: "device_stale = celular 72 h sem sincronizar (CA-17.4): ref_type=device, ref_id=UUID do celular, requires_action=true, target_route=/configuracoes/celular?celular={id}"
+          description: "Central da Rosa. disk_low e backup_failed não são mais criados aqui: ficam só na saúde do painel do superuser. device_stale = celular 72 h sem sincronizar (CA-17.4): ref_type=device, ref_id=UUID do celular, requires_action=true, target_route=/configuracoes/celular?celular={id}"
         ref_type:
           type: string
           description: "Texto; vazio quando não há alvo"

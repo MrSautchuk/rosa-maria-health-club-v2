@@ -263,7 +263,7 @@ export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}
   api.post('/admin/users/:id/unlock', r((req) => admin.unlockUser(db, actorOf(req), id(req))));
   api.get('/admin/audit', r((req) => admin.listAudit(db, req.query)));
   api.get('/admin/errors', r((req) => admin.listErrors(db, req.query)));
-  api.get('/admin/health', r(() => admin.health(db)));
+  api.get('/admin/health', r(() => admin.health(db, { backup })));
 
   api.use((req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
   app.use('/api', api);

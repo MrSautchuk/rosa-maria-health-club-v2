@@ -9,7 +9,6 @@ import { createRequire } from 'node:module';
 import { AppError } from '../errors.js';
 import { getErrorCode } from '../../../shared/domain/error-codes.js';
 import { getSetting, nowIso } from '../../db.js';
-import { createNotification, resolveNotification } from '../notifications.js';
 import { encryptBackup, loadPublicKey } from './crypto.js';
 import { BackupError } from './errors.js';
 // node:sqlite pelo createRequire, como em server/db.js (o vitest não resolve o import direto).
@@ -21,7 +20,6 @@ const DEFAULT_TIME = '03:00';
 const DB_PREFIX = 'banco/';
 const PHOTO_PREFIX = 'fotos-alunos/';
 const DB_KEY = /^banco\/rosamaria-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z)\.db\.enc$/;
-const NOTICE = { kind: 'backup_failed', refType: 'backup', refId: 'diario' };
 // Bancos com uma execução em andamento neste processo (uma por vez).
 const activeRuns = new WeakSet();
 
@@ -72,14 +70,6 @@ function toBackupRun(row) {
     size_bytes: row.size_bytes,
     photos_sent: row.photos_sent,
   };
-}
-
-function notifyFailure(db, errorCode) {
-  try {
-    createNotification(db, { ...NOTICE, title: 'O backup não saiu', body: messageOf(errorCode), errorCode });
-  } catch {
-    // O aviso nunca derruba o backup.
-  }
 }
 
 // Confere a cópia do banco antes de enviar (PRAGMA integrity_check). Falha: BKP-901.
@@ -159,7 +149,8 @@ async function executeBackup(db, deps, now) {
 
 /**
  * Roda um backup agora (cron ou botão do superuser). Nunca lança por falha de envio: grava o resultado
- * em backup_runs e, se falhar, cria o aviso BKP-xxx na central. Devolve a execução.
+ * em backup_runs, que o painel do superuser mostra. Não cria aviso na central da Rosa (assunto do servidor).
+ * Devolve a execução.
  * @param {DatabaseSync} db
  * @param {{ client?: object|null, publicKeyPem?: string, uploadsDir?: string }} deps
  * @param {{ trigger?: 'schedule'|'catch_up'|'manual', now?: Date }} [options]
@@ -179,11 +170,6 @@ export async function runBackupNow(db, deps = {}, { trigger = 'manual', now = ne
   }
   db.prepare('UPDATE backup_runs SET finished_at = ?, status = ?, error_code = ?, size_bytes = ?, photos_sent = ? WHERE id = ?')
     .run(nowIso(), outcome.status, outcome.errorCode, outcome.sizeBytes, outcome.photosSent, runId);
-  if (outcome.status === 'ok') {
-    resolveNotification(db, NOTICE.kind, NOTICE.refType, NOTICE.refId);
-  } else {
-    notifyFailure(db, outcome.errorCode);
-  }
   return toBackupRun(db.prepare('SELECT * FROM backup_runs WHERE id = ?').get(runId));
 }
 
@@ -191,7 +177,6 @@ export async function runBackupNow(db, deps = {}, { trigger = 'manual', now = ne
 export function recoverInterruptedRuns(db) {
   const result = db.prepare("UPDATE backup_runs SET status = 'failed', error_code = 'BKP-901', finished_at = ? WHERE status = 'running'")
     .run(nowIso());
-  if (result.changes > 0) notifyFailure(db, 'BKP-901');
   return result.changes;
 }
 
@@ -217,6 +202,7 @@ export function getBackupStatus(db, deps = {}, now = new Date()) {
     last_run_at: last ? last.started_at : null,
     last_ok: last ? last.status === 'ok' : null,
     last_size_bytes: last ? last.size_bytes : null,
+    last_ok_at: lastOk ? lastOk.finished_at : null,
     destination_configured: destinationReady(deps),
     retention_days: RETENTION_DAYS,
     next_run_at: nextRunAt(db, now).toISOString(),
