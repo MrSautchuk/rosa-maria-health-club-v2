@@ -1,9 +1,14 @@
 import { Navigate, Route, Routes, Link } from 'react-router-dom';
 import { MonitorSmartphone } from 'lucide-react';
-import { ToastProvider } from './components/Toast.jsx';
+import { ToastProvider, useToast } from './components/Toast.jsx';
+import { revokedNotice } from './lib/local-copy.js';
 import { AuthProvider, useAuth } from './lib/auth.jsx';
 import { SettingsProvider } from './lib/settings.jsx';
 import { useMediaQuery } from './lib/hooks.js';
+import { useEffect } from 'react';
+import { createSyncLoop } from './lib/sync-loop.js';
+import { detectPlatform, ensureDevice, isRevokedMarked } from './lib/device-token.js';
+import { api } from './lib/api.js';
 import { DesktopShell } from './features/shell/DesktopShell.jsx';
 import { Dashboard } from './features/dashboard/Dashboard.jsx';
 import { StudentsList } from './features/students/StudentsList.jsx';
@@ -17,12 +22,25 @@ import { AgendaPage } from './features/agenda/AgendaPage.jsx';
 import { AttendancePage } from './features/attendance/AttendancePage.jsx';
 import { EvolutionPage } from './features/evolution/EvolutionPage.jsx';
 import { SettingsPage } from './features/settings/SettingsPage.jsx';
+import { NotificationsPage } from './features/notifications/NotificationsPage.jsx';
+import { ReschedulePage } from './features/reschedule/ReschedulePage.jsx';
+import { ConflictsPage } from './features/conflicts/ConflictsPage.jsx';
 import { Atendimento } from './features/mobile/Atendimento.jsx';
 import { LoginPage } from './features/auth/LoginPage.jsx';
 import { FirstLoginPage } from './features/auth/FirstLoginPage.jsx';
 import { PublicAnamnesisPage } from './features/public/PublicAnamnesisPage.jsx';
-import { AdminRoutes } from './features/admin/AdminRoutes.jsx';
+import { AppLockGate } from './features/lock/AppLockGate.jsx';
 import { EmptyState, Brand, Monogram } from './components/ui.jsx';
+
+/** Central de avisos no celular (mesma tela, largura de celular). */
+function MobileNotifications() {
+  return (
+    <div className="m-app">
+      <header className="m-head"><Brand to="/atendimento" /></header>
+      <main className="m-body"><NotificationsPage /></main>
+    </div>
+  );
+}
 
 /** No celular só existe a experiência de consulta; o resto fica no computador. */
 function MobileOnlyNotice() {
@@ -39,6 +57,24 @@ function MobileOnlyNotice() {
   );
 }
 
+/** Celular (card #77): registra o aparelho se ainda não tem token e roda o laço de sincronização. */
+function MobileSync() {
+  const toast = useToast();
+  useEffect(() => {
+    const platform = detectPlatform(globalThis.navigator?.userAgent);
+    if (!platform) return undefined;
+    const storage = globalThis.localStorage;
+    const loop = createSyncLoop({ onRevoked: ({ discarded }) => toast.error(revokedNotice(discarded)) });
+    if (isRevokedMarked(storage)) { loop.start(); return () => loop.stop(); }
+    ensureDevice({ storage, post: (url, body) => api.post(url, body), platform })
+      .then(() => loop.kick())
+      .catch(() => {});
+    loop.start();
+    return () => loop.stop();
+  }, [toast]);
+  return null;
+}
+
 function AuthenticatedApp() {
   const isMobile = useMediaQuery('(max-width: 760px)');
   const { user } = useAuth();
@@ -49,10 +85,12 @@ function AuthenticatedApp() {
       <Routes>
         <Route path="/atendimento" element={<Atendimento framed={!isMobile} />} />
         <Route path="/atendimento/:id" element={<Atendimento framed={!isMobile} />} />
+        <Route path="/atendimento/:id/avaliacao" element={<Atendimento framed={!isMobile} assessment />} />
         {isMobile ? (
           <>
             <Route index element={<Navigate to="/atendimento" replace />} />
             {isSuperuser && <Route path="admin/*" element={<AdminRoutes standalone />} />}
+            <Route path="avisos" element={<MobileNotifications />} />
             <Route path="*" element={<MobileOnlyNotice />} />
           </>
         ) : (
@@ -73,6 +111,10 @@ function AuthenticatedApp() {
             <Route path="evolucao" element={<EvolutionPage />} />
             <Route path="configuracoes" element={<SettingsPage />} />
             {isSuperuser && <Route path="admin/*" element={<AdminRoutes />} />}
+            <Route path="avisos" element={<NotificationsPage />} />
+            <Route path="remarcar/:appointmentId" element={<ReschedulePage />} />
+            <Route path="conflitos" element={<ConflictsPage />} />
+            <Route path="conflitos/:id" element={<ConflictsPage />} />
             <Route path="*" element={<EmptyState title="Página não encontrada" action={<Link className="btn btn-secondary" to="/">Voltar à visão geral</Link>} />} />
           </Route>
         )}
@@ -94,7 +136,15 @@ function AuthGate() {
   if (!user) return <LoginPage />;
   // Senha provisória: só a troca de senha aparece, antes de qualquer tela do sistema (AUTH-307).
   if (user.must_change_password) return <FirstLoginPage />;
-  return <AuthenticatedApp />;
+  // Sincronização (ADR-0002) fica fora da trava: continua com a tela trancada (decisão do Allan, 21/12/2026).
+  // MobileSync só age em celular (detectPlatform pelo user agent), não pela largura da tela.
+  // Trava do celular (ADR-0015): tela trancada não mostra dados.
+  return (
+    <>
+      <MobileSync />
+      <AppLockGate><AuthenticatedApp /></AppLockGate>
+    </>
+  );
 }
 
 export default function App() {

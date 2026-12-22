@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     private LinearLayout errorOverlay;
     private TextView errorDetailView;
     private boolean hasMainFrameError = false;
+    private AppLock appLock;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -77,7 +78,27 @@ public class MainActivity extends Activity {
             ViewGroup.LayoutParams.MATCH_PARENT
         ));
 
-        setContentView(root);
+        // Tela de trava por cima de tudo (ADR-0009); o aviso fixo fica acima da área do app.
+        LockOverlay lockOverlay = new LockOverlay(this, () -> appLock.startUnlock(), () -> appLock.startDeviceCredential());
+        appLock = new AppLock(this, webView, lockOverlay);
+        root.addView(lockOverlay.lockView(), new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.addView(lockOverlay.noticeView(), new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        column.addView(root, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            0,
+            1f
+        ));
+
+        setContentView(column);
         webView.clearCache(true);
         loadTargetPage();
     }
@@ -359,6 +380,30 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        appLock.onStart();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        appLock.onResume();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        appLock.onStop();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        appLock.onActivityResult(requestCode, resultCode);
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
         CookieManager.getInstance().flush();
@@ -366,6 +411,11 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (appLock.isLocked()) {
+            // Trancado: o botão voltar não navega na página escondida; só manda o app para segundo plano.
+            moveTaskToBack(true);
+            return;
+        }
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {

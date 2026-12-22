@@ -36,7 +36,7 @@ computador, redes "Admin RM" e "Alunos RM", isolamento de clientes) e o script d
 | Provedor de e-mail bloquear envio automático | Média | Médio | Alerta desde a 1ª falha (RN-08), código `BKP-`, teste de envio nas Configurações |
 | Rosa perder o código de acesso | Média | Baixo | Código de recuperação com o Allan |
 | Allan e a Rosa perderem o código de recuperação | Baixa | Alto (backups ilegíveis) | Guardado em gerenciador de senhas; aviso explícito na geração |
-| Biometria do navegador exige abrir o sistema por um nome (ex.: `rosamaria.local`), não por IP | Média | Médio | Nome fixo do computador entra no passo a passo do roteador; arquiteto decide a forma; código de acesso sempre como alternativa |
+| ~~Biometria do navegador exige abrir o sistema por um nome (ex.: `rosamaria.local`), não por IP~~ Revisado em 20/12/2026 pelo ADR-0009: a digital não usa mais o navegador, então este risco deixa de valer para ela | Média | Médio | Nome fixo do computador entra no passo a passo do roteador; arquiteto decide a forma; código de acesso sempre como alternativa |
 | Relógio errado no celular decide o conflito errado | Baixa | Médio | Conflito sempre sinalizado com as duas versões (RF-12) |
 
 O que inviabiliza: perder marcações feitas sem o computador. Por isso RF-11 e RNF-05 são o centro dos

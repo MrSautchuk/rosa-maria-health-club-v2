@@ -94,9 +94,9 @@ Código (nomes) em inglês; comentários, mensagens e textos de tela em portugu�
 | Pacote | Onde | Para quê |
 | --- | --- | --- |
 | `express` | servidor | rotas HTTP |
-| `node-forge` | servidor | certificados (já usado em `certs.js`) |
+| `node-forge` | servidor | ~~certificados (já usado em `certs.js`)~~ *removido em 20/12/2026 (nuvem; certificado público do Caddy)* |
 | `nodemailer` | servidor | e-mail do backup (ADR-0005) |
-| `multicast-dns` | servidor | anunciar `rosamaria.local` (ADR-0003) |
+| ~~`multicast-dns`~~ | servidor | ~~anunciar `rosamaria.local` (ADR-0003)~~ *DESCARTADO em 20/12/2026 (nuvem)* |
 | `react`, `react-dom`, `react-router-dom` | telas | interface |
 | `lucide-react` | telas | ícones |
 | `@fontsource-variable/manrope`, `@fontsource-variable/montserrat`, `@fontsource/cormorant-garamond` | telas | fontes do DESIGN.md |
@@ -107,7 +107,7 @@ Código (nomes) em inglês; comentários, mensagens e textos de tela em portugu�
 | `fake-indexeddb`, `@playwright/test`, `@axe-core/playwright` | dev, **só se o QA pedir** | testar Dexie no Node, ponta a ponta, acessibilidade |
 
 Do próprio Node/navegador, sem pacote: `node:sqlite`, `node:crypto` (scrypt, X25519, AES-GCM, Ed25519,
-SHA-256), `node:zlib`, `fs.statfs`; Web Crypto, WebAuthn, IndexedDB, Service Worker.
+SHA-256), `node:zlib`, `fs.statfs`; Web Crypto, ~~WebAuthn~~ (retirado em 20/12/2026 pelo ADR-0009), IndexedDB, Service Worker.
 
 Fora da lista = PR com justificativa (popular, mantida, realmente necessária) e aprovação do Arquiteto;
 mudança de peso (ORM, framework, biblioteca de sincronização) exige ADR e o Allan.

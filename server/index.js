@@ -6,7 +6,7 @@ import { openDb } from './db.js';
 import { createApp } from './app.js';
 import { seedDemo } from './seed.js';
 import { ensureDefaultUser } from './services/auth.js';
-import { purgeOldLogs } from './services/admin-logs.js';
+import { wireSyncConflicts } from './services/sync-conflicts-wiring.js';
 
 const db = openDb(config.dbFile);
 // Conta inicial: a senha gerada aparece uma vez aqui (nunca é gravada em arquivo).
@@ -37,10 +37,8 @@ if (empty) {
 }
 db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('initialized', '1')").run();
 
-// Retenção dos logs do painel (180 dias): apaga ao subir e depois a cada 24 h. O timer não segura o processo.
-const purgeLogs = () => purgeOldLogs(db, new Date());
-purgeLogs();
-setInterval(purgeLogs, 24 * 60 * 60 * 1000).unref();
+// Conflitos do envio do celular (RN-01) vão para sync_conflicts e para o aviso da central.
+wireSyncConflicts(db);
 
 const app = createApp(db, {
   uploadsDir: config.uploadsDir,

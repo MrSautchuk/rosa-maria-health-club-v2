@@ -66,13 +66,62 @@ function ExecutionRow({ e }) {
   );
 }
 
-export function StudentExecutions({ rows }) {
-  if (rows.length === 0) {
+/** Agrupa as marcações por exercício pelo treino e pelo atendimento (RF-10: histórico preservado). */
+function groupMarks(marks) {
+  const groups = new Map();
+  for (const m of marks) {
+    const key = `${m.appointment_id}-${m.block_id}`;
+    if (!groups.has(key)) {
+      groups.set(key, { key, date: m.date, start_time: m.start_time, block_name: m.snapshot.block_name, marks: [] });
+    }
+    groups.get(key).marks.push(m);
+  }
+  return [...groups.values()];
+}
+
+/** Uma marcação. Desfeita fica riscada e com a data (RN-E5: o registro não some). */
+function MarkRow({ m }) {
+  const s = m.snapshot;
+  const undone = !!m.undone_at;
+  return (
+    <li className="small" style={undone ? { textDecoration: 'line-through', color: 'var(--text-muted)' } : undefined}>
+      <span className="strong">{s.exercise_name}</span> · {s.sets} × {s.reps}{s.load ? ` · ${s.load}` : ''}{' '}
+      {undone
+        ? <span className="tag">Desfeito em {formatDateTimeBR(m.undone_at)}</span>
+        : <span className="tag tag-success">Feito</span>}
+    </li>
+  );
+}
+
+function MarkGroupCard({ group }) {
+  return (
+    <li className="list-row" style={{ display: 'block' }}>
+      <div className="strong">{group.block_name}</div>
+      <div className="small muted num">Atendimento de {formatDateBR(group.date)} às {group.start_time}</div>
+      <ul style={{ marginTop: 6, paddingLeft: 18 }}>
+        {group.marks.map((m) => <MarkRow key={m.uid} m={m} />)}
+      </ul>
+    </li>
+  );
+}
+
+/** Histórico do aluno nos dois formatos: marcações por exercício (novo) e treino inteiro (antigo, só leitura). */
+export function StudentExecutions({ rows, marks = [] }) {
+  if (rows.length === 0 && marks.length === 0) {
     return <div className="card"><EmptyState icon={Dumbbell} title="Nenhum treino marcado como realizado">As marcações feitas no atendimento aparecem aqui.</EmptyState></div>;
   }
   return (
-    <div className="card">
-      <ul className="list">{rows.map((e) => <ExecutionRow key={e.id} e={e} />)}</ul>
+    <div className="stack">
+      {marks.length > 0 && (
+        <div className="card">
+          <ul className="list">{groupMarks(marks).map((g) => <MarkGroupCard key={g.key} group={g} />)}</ul>
+        </div>
+      )}
+      {rows.length > 0 && (
+        <div className="card">
+          <ul className="list">{rows.map((e) => <ExecutionRow key={e.id} e={e} />)}</ul>
+        </div>
+      )}
     </div>
   );
 }
