@@ -1,11 +1,17 @@
-// Itens do painel no menu (barra lateral, só para o superuser). Nomes e ordem do T-18.1 e da W22.
+// Itens do painel no menu (barra lateral, só para o superuser). Nomes, ordem e destinos vêm de
+// shared/domain/menu-por-papel.js (uma lista só); aqui ficam apenas os ícones de cada item.
 import { HeartPulse, ScrollText, ShieldCheck, TriangleAlert, UserCog } from 'lucide-react';
+import { menuDoPapel } from '../../../shared/domain/menu-por-papel.js';
 
-export const ADMIN_PAGES = [
-  { to: '/admin/saude', label: 'Saúde do sistema', icon: HeartPulse },
-  { to: '/admin/usuarios', label: 'Usuários', icon: UserCog },
-  { to: '/admin/erros', label: 'Erros', icon: TriangleAlert },
-  { to: '/admin/auditoria', label: 'Auditoria', icon: ScrollText },
-];
+const ICONES = {
+  'admin-saude': HeartPulse,
+  'admin-usuarios': UserCog,
+  'admin-erros': TriangleAlert,
+  'admin-auditoria': ScrollText,
+};
 
-export const ADMIN_NAV_GROUP = { id: 'administracao', label: 'Administração', icon: ShieldCheck, items: ADMIN_PAGES };
+const grupoAdmin = menuDoPapel('superuser').grupos[0];
+
+export const ADMIN_PAGES = grupoAdmin.itens.map((item) => ({ to: item.to, label: item.label, icon: ICONES[item.id] }));
+
+export const ADMIN_NAV_GROUP = { id: grupoAdmin.id, label: grupoAdmin.label, icon: ShieldCheck, items: ADMIN_PAGES };

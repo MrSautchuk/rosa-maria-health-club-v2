@@ -2,8 +2,9 @@
 // quando o painel roda sem a barra lateral (celular). Cabeçalho de cada tela também fica aqui.
 import { useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
+import { LogOut, ShieldCheck } from 'lucide-react';
 import { Brand } from '../../components/ui.jsx';
+import { useAuth } from '../../lib/auth.jsx';
 import { ADMIN_PAGES } from './admin-nav.js';
 
 export function AdminPageHeader({ title, subtitle, actions }) {
@@ -37,6 +38,7 @@ function AdminTabs() {
  */
 export function AdminLayout({ standalone = false, plain = false, children }) {
   const { pathname } = useLocation();
+  const { logout } = useAuth();
   const current = ADMIN_PAGES.find((page) => pathname.startsWith(page.to));
 
   useEffect(() => {
@@ -54,7 +56,12 @@ export function AdminLayout({ standalone = false, plain = false, children }) {
   if (!standalone) return <section className="admin-root" lang="pt-BR">{content}</section>;
   return (
     <div className="m-app admin-standalone" lang="pt-BR">
-      <header className="m-head"><Brand to="/atendimento" /></header>
+      <header className="m-head">
+        <Brand to="/admin" />
+        <button type="button" className="btn btn-ghost admin-icon-action" onClick={logout} aria-label="Sair da conta" title="Sair da conta">
+          <LogOut aria-hidden="true" />
+        </button>
+      </header>
       <main className="m-body admin-m-body">{content}</main>
     </div>
   );

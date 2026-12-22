@@ -9,9 +9,10 @@ import { UsersPage } from './UsersPage.jsx';
 import { ErrorsPage } from './ErrorsPage.jsx';
 import { AuditPage } from './AuditPage.jsx';
 
-function NotFound({ standalone }) {
-  const target = standalone ? '/atendimento' : '/';
-  const label = standalone ? 'Ir para o atendimento' : 'Voltar à visão geral';
+function NotFound({ standalone, paraAdmin = false }) {
+  // O superuser volta ao painel (a Rosa e a nutricionista não sabem que ele existe).
+  const target = paraAdmin ? '/admin/saude' : standalone ? '/atendimento' : '/';
+  const label = paraAdmin ? 'Ir para a saúde do sistema' : standalone ? 'Ir para o atendimento' : 'Voltar à visão geral';
   return (
     <EmptyState title="Página não encontrada" action={<Link className="btn btn-secondary admin-action" to={target}>{label}</Link>} />
   );
@@ -31,7 +32,7 @@ export function AdminRoutes({ standalone = false }) {
         <Route path="usuarios" element={<UsersPage />} />
         <Route path="erros" element={<ErrorsPage />} />
         <Route path="auditoria" element={<AuditPage />} />
-        <Route path="*" element={<NotFound standalone={standalone} />} />
+        <Route path="*" element={<NotFound standalone={standalone} paraAdmin />} />
       </Routes>
     </AdminLayout>
   );

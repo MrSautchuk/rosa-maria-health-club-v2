@@ -1,17 +1,12 @@
-// Saúde do sistema para o painel (painel-administrativo.md, item 2): versão, espaço livre no disco e
-// tamanho do banco. Backup e sincronização com o celular ainda não existem, então voltam nulos.
+// Saúde do sistema para o painel (painel-administrativo.md, item 2): versão, espaço em disco, tamanho do
+// banco, status do backup e alertas. Sincronização com o celular ainda não existe e volta nula.
 import fs from 'node:fs';
-import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkDiskAlert, dataFolder, measureDisk } from './disk.js';
+import { getBackupStatus } from './backup-status.js';
 
 const PACKAGE_FILE = fileURLToPath(new URL('../../package.json', import.meta.url));
 const APP_VERSION = JSON.parse(fs.readFileSync(PACKAGE_FILE, 'utf8')).version;
-
-// Pasta onde o banco mora (é ali que o disco importa). Banco em memória (testes) usa a pasta atual.
-function dataFolder(db) {
-  const main = db.prepare('PRAGMA database_list').all().find((row) => row.name === 'main');
-  return main?.file ? path.dirname(main.file) : process.cwd();
-}
 
 function databaseBytes(db) {
   const pages = db.prepare('PRAGMA page_count').get().page_count;
@@ -19,13 +14,17 @@ function databaseBytes(db) {
   return pages * pageSize;
 }
 
-/** Estado do servidor para a tela de saúde. */
-export function health(db) {
-  const disk = fs.statfsSync(dataFolder(db));
+/** Estado do servidor para a tela de saúde. `statfs` é injetável nos testes. */
+export function health(db, { statfs = fs.statfsSync } = {}) {
+  const disk = measureDisk(dataFolder(db), statfs);
   return {
     version: APP_VERSION,
-    disk_free_bytes: Number(disk.bavail) * Number(disk.bsize),
+    disk_free_bytes: disk.free_bytes,
+    disk_total_bytes: disk.total_bytes,
+    disk_free_percent: disk.free_percent,
     db_size_bytes: databaseBytes(db),
+    backup_status: getBackupStatus(),
+    alerts: checkDiskAlert(db, disk),
     last_backup: null,
     last_sync: null,
   };

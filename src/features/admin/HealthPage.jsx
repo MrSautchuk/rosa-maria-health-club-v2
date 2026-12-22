@@ -1,7 +1,7 @@
 // Saúde do sistema (W21): versão, disco, banco, backup e sincronização. Entrada padrão do painel.
 // Backup e sincronização ainda não existem no servidor: "Ainda não ligado" é neutro, nunca alarme.
 import { useCallback, useEffect, useId, useState } from 'react';
-import { Database, HardDrive, Info, RotateCw, Smartphone, Save } from 'lucide-react';
+import { AlertTriangle, Database, HardDrive, Info, RotateCw, Smartphone, Save } from 'lucide-react';
 import { useToast } from '../../components/Toast.jsx';
 import { AdminPageHeader } from './AdminLayout.jsx';
 import { AdminAsync, LoadError, NotYetValue } from './AdminStatus.jsx';
@@ -20,11 +20,12 @@ function HealthCard({ icon: Icon, title, children }) {
   );
 }
 
-function BackupValue({ lastBackup }) {
+function BackupValue({ lastBackup, backupStatus }) {
   if (!lastBackup) {
     return (
       <>
         <p className="admin-health-value"><NotYetValue text="Ainda não ligado." /></p>
+        <p className="admin-health-note">Status: {backupStatus}.</p>
         <p className="admin-health-note">Aparece aqui quando o backup automático estiver funcionando.</p>
       </>
     );
@@ -44,25 +45,50 @@ function SyncValue({ lastSync }) {
   return <p className="admin-health-value">{formatDayTimeAt(lastSync)}</p>;
 }
 
+/** Alertas do servidor (DISK-301 abaixo de 1 GB). Texto e código; o ícone repete o sinal sem depender da cor. */
+function HealthAlerts({ alerts }) {
+  if (!alerts?.length) return null;
+  return (
+    <div className="stack-sm">
+      {alerts.map((alert) => (
+        <div key={alert.code} className="notice notice-warning" role="status">
+          <AlertTriangle aria-hidden="true" />
+          <div className="grow stack-sm">
+            <span className="admin-health-value">{alert.title}</span>
+            <span>{alert.body}</span>
+            <span className="num">Cód. de erro {alert.code}</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function HealthGrid({ health }) {
   return (
-    <div className="admin-health-grid">
-      <HealthCard icon={Info} title="Versão instalada">
-        <p className="admin-health-value num">{health.version}</p>
-      </HealthCard>
-      <HealthCard icon={HardDrive} title="Espaço livre no disco">
-        <p className="admin-health-value num">{formatGigabytes(health.disk_free_bytes)} GB</p>
-      </HealthCard>
-      <HealthCard icon={Database} title="Banco de dados">
-        <p className="admin-health-value num">{formatMegabytes(health.db_size_bytes)} MB</p>
-      </HealthCard>
-      <HealthCard icon={Save} title="Último backup">
-        <BackupValue lastBackup={health.last_backup} />
-      </HealthCard>
-      <HealthCard icon={Smartphone} title="Última sincronização com o celular">
-        <SyncValue lastSync={health.last_sync} />
-      </HealthCard>
-    </div>
+    <>
+      <HealthAlerts alerts={health.alerts} />
+      <div className="admin-health-grid">
+        <HealthCard icon={Info} title="Versão instalada">
+          <p className="admin-health-value num">{health.version}</p>
+        </HealthCard>
+        <HealthCard icon={HardDrive} title="Espaço livre no disco">
+          <p className="admin-health-value num">{formatGigabytes(health.disk_free_bytes)} GB livres</p>
+          <p className="admin-health-note num">
+            de {formatGigabytes(health.disk_total_bytes)} GB no total ({health.disk_free_percent}% livre)
+          </p>
+        </HealthCard>
+        <HealthCard icon={Database} title="Banco de dados">
+          <p className="admin-health-value num">{formatMegabytes(health.db_size_bytes)} MB</p>
+        </HealthCard>
+        <HealthCard icon={Save} title="Último backup">
+          <BackupValue lastBackup={health.last_backup} backupStatus={health.backup_status} />
+        </HealthCard>
+        <HealthCard icon={Smartphone} title="Última sincronização com o celular">
+          <SyncValue lastSync={health.last_sync} />
+        </HealthCard>
+      </div>
+    </>
   );
 }
 

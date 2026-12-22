@@ -9,7 +9,7 @@ o que fazer.
 - **Faixas:** `x-1xx` conexão/envio · `x-2xx` dados/formato · `x-3xx` permissão/espaço · `x-9xx` inesperado.
 - **Fonte no código:** `shared/domain/error-codes.js`. Esta tabela e aquela lista têm sempre os mesmos
   códigos (um teste confere). Código novo entra nos dois lugares no mesmo PR.
-- **O que não tem código:** a espera por tentativas erradas no código de acesso (RN-04, é proteção, a
+- **O que não tem código:** a espera por tentativas erradas de senha no login (RN-04, é proteção, a
   tela mostra o tempo) e o aviso de 3 dias sem envio do celular (é aviso, não falha).
 
 ## BKP: Backup (cópia do banco para a hospedagem de backup, ADR-0014)
@@ -32,7 +32,7 @@ o que fazer.
 | `SYNC-204` | Operação rejeitada: exercício marcado num atendimento com falta (ADR-0002 §6). | Vê na tela: "Esta marcação feita no celular não pôde ser usada: o aluno está com falta neste atendimento. Nada foi alterado." Corrija a presença do aluno e marque o exercício de novo. | Nada a corrigir no sistema; orientar a correção da presença. |
 | `SYNC-205` | Operação rejeitada: o tipo de medida não existe mais (ADR-0002 §6). | Vê na tela: "Esta marcação feita no celular não pôde ser usada: a medida não existe mais. Nada foi alterado." Lance a avaliação de novo no computador com as medidas que existem. | Nada a corrigir no sistema; conferir se a medida foi apagada de propósito. |
 | `SYNC-206` | Operação rejeitada: o treino mudou depois da marcação feita no celular (ADR-0002 §8). | Vê na tela: "Esta marcação feita no celular não pôde ser usada: o treino mudou. Nada foi alterado." Abra o atendimento de novo e marque o exercício, se for preciso. | Nada a corrigir no sistema; conferir se o treino foi editado depois da marcação. |
-| `SYNC-302` | Celular sem permissão: o aparelho não foi reconhecido (token ausente, errado ou revogado) (ADR-0002, ADR-0011). | Vê na tela: "Este celular não está mais conectado. Use Configurações para conectar de novo." Peça à Rosa para conectar o celular de novo em Configurações; as marcações pendentes continuam guardadas. | Se o celular foi revogado de propósito, nada a fazer. Caso contrário, conferir a lista de celulares em Configurações. |
+| `SYNC-302` | Celular sem permissão: o aparelho não foi reconhecido (token ausente ou errado). Aparelho revogado é AUTH-305 (ADR-0002, ADR-0011). | Vê na tela: "Este celular não está mais conectado. Use Configurações para conectar de novo." Peça à Rosa para conectar o celular de novo em Configurações; as marcações pendentes continuam guardadas. | Se o celular foi revogado de propósito, nada a fazer. Caso contrário, conferir a lista de celulares em Configurações. |
 | `SYNC-301` | Os dados guardados no celular passaram de 40 MB (modelo-de-dados §6, RNF-09). | Vê na tela: "O app está guardando dados demais no celular." Avise o Allan. | Conferir o que ocupa espaço no IndexedDB do celular e avaliar com o tech-lead a limpeza de dados antigos. |
 
 ## NET: Rede e conexão do celular

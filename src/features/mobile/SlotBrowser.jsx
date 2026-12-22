@@ -7,6 +7,7 @@ import {
   Monogram, Pips, Loading, ErrorState, EmptyState,
 } from '../../components/ui.jsx';
 import { StudentSlotCard } from './StudentSlotCard.jsx';
+import { AdminAtalho } from '../admin/AdminAtalho.jsx';
 import { countsTowardCapacity } from '../../../shared/domain/attendance.js';
 import { selectCurrentSlot } from '../../../shared/domain/schedule.js';
 import { toISODate, addDays, formatDateLong, minutesOfDay, parseTime } from '../../../shared/domain/time.js';
@@ -121,6 +122,7 @@ export function SlotBrowser() {
             </button>
             <button className="m-icon-btn" style={{ width: 34, height: 34 }} onClick={() => changeDay(addDays(date, 1))} aria-label="Próximo dia"><ChevronRight /></button>
           </div>
+          <AdminAtalho />
           <button type="button" className="m-icon-btn" onClick={logout} aria-label="Sair" title="Sair">
             <LogOut />
           </button>

@@ -45,7 +45,7 @@ de texto, com `aria-hidden="true"` (lista no §9). Nenhum espaço reservado de f
 | Dourado no escuro | `--gold-on-dark` | "Sem o computador", links no cabeçalho preto, contador do sino |
 | Sucesso | `--success` / `--success-soft` | Presente, Vaga, Treino realizado, "Copiado ✓" |
 | Erro | `--danger` / `--danger-soft`; `--on-danger` | Falta, Lotado, faixa de alerta de backup (sólido) |
-| Informação | `--info` / `--info-soft` | Falta a remarcar, sem e-mail de backup |
+| Informação | `--info` / `--info-soft` | Falta a remarcar, ~~sem e-mail de backup~~ *(superado, ADR-0014)* |
 | Aviso | `--warning` / `--warning-soft` | Horário cheio, "Anote agora", NET-, 3 dias sem enviar |
 | Tipografia | `--font-display` (Montserrat 700/800, caixa alta), `--font-body` (Manrope), `--font-monogram` (só o R) | Escala `--fs-xs … --fs-hero` (12 · 13 · 15 · 16 · 19 · 23 · 28 · 44) |
 | Números | `font-variant-numeric: tabular-nums` (classe `.num`) | Códigos, horários, contagens, datas |
@@ -83,7 +83,7 @@ desabilitado (`aria-disabled` + motivo visível, nunca `disabled` em botão), er
 | `IdleWarningDialog` | W16 | computador 60 s (T-16.1) · celular: removido em 21/12/2026 por decisão do Allan (T-16.2) | `dialog` modal; foco no "Continuar usando"; Esc **não** fecha; contagem não anunciada a cada segundo |
 | `LockScreen` | W03, W04, W05 | computador (cartão central) · celular (cabeçalho preto) · motivo "falta de uso" opcional (T-03.1c) | Sobreposição que **não desmonta** a rota de baixo (rascunho preservado); `inert` no conteúdo de baixo |
 
-| `BiometricPrompt` | W05, W05b | leitor aberto · falhou (T-05.5) · indisponível por IP (T-05.6) | Botão "Usar a senha" sempre visível (aprovado em 21/12/2026; antes "Usar o código") |
+| `BiometricPrompt` | W05, W05b | leitor aberto · falhou (T-05.5) · ~~indisponível por IP (T-05.6)~~ *(superado, sem IP na nuvem)* | Botão "Usar a senha" sempre visível (aprovado em 21/12/2026; antes "Usar o código") |
  main
 | `ConnectionIndicator` | W07 (todas as telas do celular) | conectado (`MonitorCheck`) · sem computador (`MonitorOff`, `gold-on-dark` sobre `graphite`) | `button` com `aria-expanded`/`aria-controls` abrindo a folha T-07.4; 44 px |
 | `PendingLine` | W07, W08 | "aguardando envio" com `Clock`, `text-muted` sobre `surface-sunken` | Texto visível (não só ícone) |
@@ -97,7 +97,7 @@ desabilitado (`aria-disabled` + motivo visível, nunca `disabled` em botão), er
 | `AlertBand` | Todas do computador | faixa `danger` sólida, texto exato T-12.1, link "Ver detalhes"; não fecha | `role="alert"` só na primeira aparição; depois texto estático (não repetir anúncio a cada tela) |
 | `DeviceRow` | W13 | normal · 3 dias sem enviar (`warning`, ícone + T-12.27) · carregando · "Renomear" (topo) e "Desconectar" (rodapé, longe) | "Renomear {nome}" como nome acessível |
 | `RenameDeviceDialog` | W13 | campo preenchido e selecionado · erros T-12.25 · sucesso T-12.26 | Foco no campo ao abrir; volta para "Renomear" ao fechar |
-| `ChangeMailPasswordDialog` | W12b | passo 1 código de recuperação · espera (RN-04) · passo 2 senha nova · sucesso T-12.22 | `autocomplete=new-password` + `username` oculto (e-mail do backup); "Mostrar"; aceita colar com espaços |
+| ~~`ChangeMailPasswordDialog`~~ | ~~W12b~~ *(superado em 21/12/2026, ADR-0014: sem senha de e-mail)* | passo 1 código de recuperação · espera (RN-04) · passo 2 senha nova · sucesso T-12.22 | `autocomplete=new-password` + `username` oculto (e-mail do backup); "Mostrar"; aceita colar com espaços |
 | `Sheet` (folha inferior) | W07, W04 "Esqueci" | aberta · fechada | Fecha com Esc e com o mesmo botão; foco volta a quem abriu |
 | `AdminCard` (lista em cartões, celular) | W18, W19, W20 | normal · foco · ação aberta ("Mais ações") · vazio · carregando (esqueleto) | `article` com nome como título; `dl` com papel, último acesso e estado; ações com 48 px e nome completo ("Redefinir senha de Maria") |
 | `AdminTable` (computador) | W18, W19, W20 | cabeçalho fixo na rolagem · linha normal · carregando | `table` com `caption` oculta visualmente ("Usuários cadastrados"), `th scope="col"`; sem colunas que só aparecem por cor |
@@ -211,11 +211,11 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 ### W12 — Configurações › Backup e faixa de alerta (computador) · RF-14, RN-08
 - Rota: `/configuracoes/backup` (abas: `/configuracoes/acesso`, `/backup`, `/celular`, `/sistema`). Card **#35**; aba Acesso **#27**; aba Sistema **#37**/**#36**.
 - Contrato: `GET /backup`, `PUT /backup/settings`, `POST /backup/run`; `Dashboard.backup_alert` para a faixa.
-- Componentes: abas (`role=tablist`, setas ← → Home End), `Field`, linha "Senha do e-mail ✓ Configurada pelo Allan · Trocar" (botão com aspecto de link → W12b), "Último backup que deu certo", "Enviar backup de teste" ("Enviando…"), `AlertBand` global.
-- Estados: sem e-mail T-12.9; nunca houve backup T-12.10; teste ok T-12.7; teste falhou T-12.8; salvo T-12.3; e-mail inválido T-12.4; sem senha "Ainda não configurada. Peça ao Allan."; disco T-12.11 (Sistema e Visão geral).
+- Componentes: abas (`role=tablist`, setas ← → Home End), `Field`, ~~linha "Senha do e-mail ✓ Configurada pelo Allan · Trocar" (botão com aspecto de link → W12b)~~ *(superado, ADR-0014)*, "Último backup que deu certo", "Enviar backup de teste" ("Enviando…"), `AlertBand` global.
+- Estados: ~~sem e-mail T-12.9~~; nunca houve backup T-12.10; teste ok T-12.7; teste falhou T-12.8; salvo T-12.3; ~~e-mail inválido T-12.4~~; sem senha "Ainda não configurada. Peça ao Allan."; disco T-12.11 (Sistema e Visão geral).
 - Faixa: todas as telas do computador, abaixo do letreiro, texto exato T-12.1; não fecha; some depois de um backup bom.
 
-### W12b — Trocar a senha do e-mail (só o Allan) · **ajuste da aprovação 3**
+### ~~W12b — Trocar a senha do e-mail (só o Allan) · **ajuste da aprovação 3**~~ *(superado em 21/12/2026: backup em outra hospedagem, ADR-0014)*
 - Diálogo sobre W12. Card **#35**. Contrato: `POST /backup/password` (ADR-0010).
 - Passo 1: `RecoveryCodeField` (T-12.19); erro T-12.20; espera RN-04 com o contador do código de recuperação (o mesmo do W06). Passo 2: senha nova com "Mostrar" (T-12.21), o front tira os espaços antes de enviar. Sucesso: fecha, toast T-12.22, foco em "Enviar backup de teste".
 - A senha nunca volta do servidor (`app_password_configured` só diz se existe).
@@ -231,7 +231,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 - Rota: `/primeira-configuracao/restaurar`. Card **#35**.
 - Contrato: `POST /backup/restore`.
 - Componentes: passo 1 arquivo (arrastar **ou** "Escolher arquivo"), passo 2 `RecoveryCodeField`, progresso "Restaurando… não desligue o computador".
-- Estados: ok T-12.16 (→ W03 com o código do backup); falhou T-12.17 `BKP-201`; código inválido T-12.18. Textos T-12.15.
+- Estados: ok T-12.16 (→ W03 com a chave do backup, ADR-0014); falhou T-12.17 `BKP-201`; código inválido T-12.18. Textos T-12.15.
 
 ### W15 — Celular sem conexão (2 min) · CA-16.4 · NET-102 (revisado em 21/12/2026)
 - Faixa dentro do atendimento. Card **#37**.
@@ -330,7 +330,7 @@ ficam no rodapé fixo com `scroll-padding` (§8.6).
 
 ### W19 — Auditoria · spec item 4 · `GET /admin/audit`
 - Rota: `/admin/auditoria`. Card **#72**.
-- Contrato: `GET /admin/audit?action=&user=&from=&to=&limit=50&offset=` → `AdminAuditList`. Campos mostrados: data e hora · quem (nome e papel) · ação · alvo · detalhe. O endereço de origem (`ip`) **não** aparece na lista (pergunta 4 ao Allan).
+- Contrato: `GET /admin/audit?action=&user=&from=&to=&limit=50&offset=` → `AdminAuditList`. Campos mostrados: data e hora · quem (nome e papel) · ação · alvo · detalhe. O endereço de origem (`ip`) **não** aparece na lista; fica só no detalhe (resposta 4 do Allan, 22/12/2026).
 - Filtros exatos no servidor: **Ação** é `select` com os valores de T-20.5 (o filtro envia o código, não o nome) · **Pessoa** é `select` alimentado por `GET /admin/users` (o filtro compara o nome de usuário exato) · **De** e **Até** `type="date"`; **Aplicar filtros** (dourado) e **Limpar filtros**. Lista: `AdminTable` (computador) ou `AdminCard` (celular). Paginação: **Mostrar mais registros** (+50), sem números de página.
 - Celular: os filtros recolhem numa folha ("Filtrar · 2 filtros"), e a contagem é anunciada ao aplicar.
 - Estados: carregando = esqueleto; vazio = T-20.3; erro = T-00.2 + `ERRO-500`; "Mostrar mais" com "Carregando…" (T-20.4).
@@ -341,7 +341,7 @@ ficam no rodapé fixo com `scroll-padding` (§8.6).
 - Rota: `/admin/erros`. Card **#72** (e **#26** para os códigos).
 - Contrato: `GET /admin/errors?code=&user=&from=&to=&limit=&offset=` → `AdminErrorList` (`id`, `at`, `code`, `request_id`, `user_id`, `username`, `role_code`, `route`, `status`, `detail`).
 - Componentes: `FilterBar` (**Código**: campo de texto com filtro **exato** (ex.: `AUTH-306`, `BKP-101`), dica "Ex.: AUTH-306", sem busca por prefixo · **Pessoa**: `select` com o nome de usuário exato, como em W19 · **De** · **Até**). Linha `ErrorRow`: código como texto em etiqueta neutra; "dd/mm/aaaa às hh:mm · Nome (papel) · tela"; **Ver detalhes** (`aria-expanded`). Detalhe aberto: "Número do pedido" + `CopyButton` (**Copiar número do pedido**, anúncio "Número copiado."), "Resposta do sistema: {status}", "Mensagem: {detalhe}". Rodapé T-21.6 (180 dias; sem senha, CPF nem dado de saúde).
-- Não há rota de detalhe no servidor: o detalhe abre dentro da lista, com o que a lista já traz (pergunta 5).
+- Não há rota de detalhe no servidor: o detalhe abre dentro da lista, com o que a lista já traz (resposta 5 do Allan, 22/12/2026).
 - Estados: carregando = esqueleto de linhas; vazio = T-21.3; erro = T-00.2 + `ERRO-500`; sem rota informada = "Tela não informada".
 - Responsivo: 360 px cartões; o código fica na primeira linha, sempre visível; ≥ 761 px lista larga.
 
@@ -354,9 +354,9 @@ ficam no rodapé fixo com `scroll-padding` (§8.6).
 - Responsivo: 360 px uma coluna; ≥ 720 px duas colunas; o aviso de backup fica no topo.
 
 ### W22 — Entrada e menu (só superuser)
-- **Computador:** grupo **Administração** na barra lateral, acima de Configurações, **só para `superuser`**, com 4 itens: Saúde do sistema (`HeartPulse`), Usuários (`UserCog`), Erros (`TriangleAlert`), Auditoria (`ScrollText`). Os demais papéis não veem o grupo nem o texto (a API também recusa).
-- **Celular:** o app não tem menu. O superuser abre `/admin` (favorito) ou, se o Allan aprovar (pergunta 2), um link "Administração" no cabeçalho do atendimento, visível só para o superuser. A tela inicial do painel no celular tem 4 botões em grade 2 × 2 (`nav`, o atual com `aria-current`), sem rolagem horizontal.
-- Sessão do painel vencida: T-18.3 com **Entrar de novo** (volta ao painel depois de entrar). A sessão mais curta que a do app ainda não aparece no servidor; até confirmar, a tela usa a mesma regra do app (pergunta 3).
+- **Computador:** grupo **Administração** na barra lateral, **só para `superuser`** (menu por papel, resposta 2 do Allan: o superuser não vê Configurações nem os itens da Rosa), com 4 itens: Saúde do sistema (`HeartPulse`), Usuários (`UserCog`), Erros (`TriangleAlert`), Auditoria (`ScrollText`). Os demais papéis não veem o grupo nem o texto (a API também recusa).
+- **Celular:** o app não tem menu. O superuser cai em `/admin` ao abrir o app (página inicial dele) e tem um link "Administração" no cabeçalho do atendimento, visível só para o superuser (resposta 2 do Allan, 22/12/2026). A tela inicial do painel no celular tem 4 botões em grade 2 × 2 (`nav`, o atual com `aria-current`), sem rolagem horizontal.
+- Sessão do painel vencida: T-18.3 com **Entrar de novo** (volta ao painel depois de entrar). A sessão mais curta que a do app ainda não aparece no servidor; até confirmar, a tela usa a mesma regra do app (a duração ainda não foi decidida; sem 2FA por ora, resposta 3 do Allan).
 - Ação recusada pela API (403): T-18.4 (AUTH-306).
 - Outro papel em `/admin/*`: "Página não encontrada" (texto existente em `App.jsx`), sem mencionar o painel.
 - Textos: T-18.1 (menu), T-18.3, T-18.4.
@@ -379,7 +379,7 @@ ficam no rodapé fixo com `scroll-padding` (§8.6).
 | **#32** Digital no celular | W05, W05b, W05c; ~~endereço/certificado em W13~~ (superado) |
 | **#33** Central de notificações | W07b, W07c, `BellBadge`, **avisos de 3 dias** (computador e celular) |
 | **#34** Falta → remarcar? | W11, toast da falta no celular (W08) |
-| **#35** Backup por e-mail | W12, **W12b**, W14, `AlertBand`, caminho "Restaurar" do W01 |
+| **#35** ~~Backup por e-mail~~ Backup em outra hospedagem (ADR-0014) | W12, ~~**W12b**~~, W14, `AlertBand`, caminho "Restaurar" do W01 |
 | **#36** Atualização por pendrive | W17, aba Sistema (versão) |
 | **#37** Avisos de ambiente | W15, aviso DISK (T-12.11), aba Sistema, nome na rede em W13 |
 | **#38** Matriz de ambientes | Todas as telas: 320–2560 px, zoom 200%, alto contraste, animações desligadas (RNF-01 a RNF-03, RNF-13, RNF-14) |
@@ -511,7 +511,7 @@ front não deve inventar rota.
 | --- | --- | --- | --- | --- |
 | G1 | Renomear celular | CA-17.5 | `PATCH /devices/{deviceId}` `{ name }` (1–30 caracteres, único) | #27 |
 | G2 | Aviso "celular 3 dias sem enviar" no computador | CA-17.4 | `Notification.kind` novo (ex.: `device_stale`), `requires_action=true`, `ref_id` = device, `target_route=/configuracoes/celular?celular={id}`; criado por job quando `last_sync_at` > 72 h, resolvido no próximo `POST /sync/push` | #33 (+#28) |
-| G3 | "Trocar" a senha do e-mail só com o código de recuperação | Decisão do Allan (RNF-SEG-05) | `PUT /backup/settings` exige `recovery_code` quando vier `app_password` (ou rota própria `POST /backup/password`); mesmo contador de espera do `/auth/recover` | #35 |
+| G3 | "Trocar" a senha do e-mail só com o código de recuperação | Decisão do Allan (RNF-SEG-05) | `PUT /backup/settings` exige `recovery_code` quando vier `app_password` (ou rota própria `POST /backup/password`); ~~mesmo contador de espera do `/auth/recover` | #35~~ *(G3 superado em 21/12/2026, ADR-0014: sem e-mail de backup)* |
 | G4 | Nome automático do celular | CA-17.5 | `POST /devices.name` passa a ser preenchido pelo celular, sem perguntar. No Chrome Android o modelo vem por `navigator.userAgentData.getHighEntropyValues(['model'])` e chega como **código** (ex.: `SM-A125M`), não "Android"; o Safari não informa o modelo (só "iPhone"). Ver pergunta 2 do §11. Alinhar `maxLength` 60 do contrato com os 30 da tela | #27 |
 | G5 | ADR-0004 ainda cita RNF-07 de 2 s | RNF-07 | Atualizar o texto para 3 s com desbloqueio | #28/#32 |
 
@@ -521,7 +521,7 @@ front não deve inventar rota.
 
 1. Manter "sincroniza" nos dois avisos de 3 dias (T-07.11 e T-07.12): "Este celular não sincroniza há 3 dias".
 2. Nome automático: "Android" ou "iPhone", com opção de renomear (G4 resolvido: sem ler o modelo).
-3. Depois de copiar o código de recuperação, mostrar a linha de apoio de T-02.10.
+3. ~~Depois de copiar o código de recuperação, mostrar a linha de apoio de T-02.10.~~ *(superado, ADR-0012 e ADR-0014)*
 
 ---
 
@@ -567,16 +567,16 @@ implementada). Marque item a item.
 toast ou log; tabela com rolagem horizontal no celular; ação de excluir ou redefinir sem confirmação;
 "Excluir" ao lado de "Salvar"; papel `superuser` mostrado a quem não é superuser.
 
-## 13. Perguntas abertas do painel administrativo (para o Allan)
+## 13. Perguntas do painel administrativo (respondidas pelo Allan em 22/12/2026)
 
-1. **Celular:** `/admin` funciona no celular (recomendado, mobile first, já desenhado em W18 a W21)? Se sim, `App.jsx` tira `/admin/*` do ramo `MobileOnlyNotice` (mudança de código, na construção).
-2. **Atalho no celular:** quer um link "Administração" no cabeçalho do atendimento, visível só para o superuser? Hoje o caminho é o endereço `/admin` (favorito). O link mexe numa tela que a Rosa usa, mas ela não o vê.
-3. **Sessão e segundo fator:** a sessão do painel deve vencer antes da do app (quantos minutos)? E o autenticador no acesso do superuser (item 5 do plano) entra agora ou depois? O servidor ainda não tem os dois.
-4. **Endereço de origem (`ip`):** mostrar na auditoria, ou só no detalhe? Por padrão ficou fora da lista.
-5. **Detalhe de erro:** o servidor não tem rota de detalhe por código; o detalhe abre dentro da lista. Aceita, ou quer uma rota `GET /admin/errors/{id}`?
-6. **Nomes dos papéis na tela:** Personal, Nutricionista, Administrador. Confirma (ou prefere outro nome para o `personal`)?
-7. **Ações da trilha:** os nomes de T-20.5 cobrem o que o servidor grava hoje (login, criação, alteração, senha, desbloqueio, desativação, exclusão). Nutricionista e exames só aparecem quando o portal existir: pode deixar assim?
-8. **Backup e sincronização:** enquanto não existirem, a tela diz "Ainda não ligado" (T-22.4 e T-22.6). Confirma o texto?
-9. **Pouco espaço no disco:** a partir de quanto (MB ou GB) o indicador vira alerta? A spec não diz; o DISK-301 do computador antigo também não tinha valor fechado.
-10. **Spec desatualizada:** `docs/spec/painel-administrativo.md` ainda diz que os logs ficam "no servidor da Rosa" e que "não há nuvem"; a revisão de 20/12/2026 (ADR-0001) colocou o sistema na nuvem. Quer atualizar a spec antes da construção? O endereço (`/admin`) já está decidido na spec de hoje.
-11. **Exclusão:** a confirmação com a consequência escrita basta, já que o servidor não tem "desfazer"?
+1. **Celular:** **Sim.** `/admin` funciona no celular, mobile first, com alvos de toque de 48 px. (Implementado: o `App.jsx` já abre `/admin/*` no ramo do celular para o superuser.)
+2. **Menu por papel:** **Sim, com ajuste.** O menu é filtrado pelo papel: a Rosa não vê "Administração"; o superuser, dentro do painel, não vê os itens da Rosa nem da nutricionista; a nutricionista não vê os dos outros. Link "Administração" no cabeçalho do atendimento (celular), visível só para o superuser. Para testar algo que só a Rosa acessa, o Allan cria um usuário com esse papel, faz o teste e exclui o usuário.
+3. **Segundo fator:** **Sem 2FA por ora** (testes ficariam burocráticos). Fica registrado em `docs/arquitetura/implementacoes-futuras.md`. A duração da sessão do painel ainda não foi decidida.
+4. **Endereço de origem (`ip`):** **Só no detalhe** do registro, não na lista.
+5. **Detalhe de erro:** **Dentro da lista**, sem rota nova.
+6. **Nomes dos papéis:** **Confirmado** (Personal, Nutricionista, Administrador).
+7. **Ações da trilha:** o Allan pediu uma explicação curta (ainda sem confirmação). Explicação: a trilha mostra as ações que o servidor já grava (entrar, falhar, criar, alterar, trocar senha, desbloquear, desativar, excluir). Nutricionista e exames entram quando o portal existir.
+8. **Backup e sincronização:** **Concordo** com o texto "Ainda não ligado".
+9. **Pouco espaço no disco:** **Concordo:** alerta com menos de 1 GB ou 10% livre.
+10. **Spec desatualizada:** **Atualizar.** Feito em 22/12/2026: `docs/spec/painel-administrativo.md` revisada para a nuvem (ADR-0001), com `/admin` como endereço.
+11. **Exclusão:** dupla checagem, como ao apagar um repositório no GitHub: ao excluir aluno, "tem certeza?" e digitar o nome do aluno. Para as demais exclusões (usuário, treino) o Allan não especificou; fica a confirmar. A implementação está com outro agente; aqui fica só a decisão.
