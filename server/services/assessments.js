@@ -53,12 +53,29 @@ function writeValues(db, assessmentId, values) {
   }
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Lança uma avaliação. assessment_uid (opcional) é a chave de idempotência do celular (= op_uid da fila):
+ * se já existe avaliação com esse uid, devolve a existente e não cria outra (RN-02, CA-11.7).
+ */
 export function createAssessment(db, studentId, data) {
   if (!db.prepare('SELECT id FROM students WHERE id = ?').get(studentId)) throw notFound('Aluno');
   assertValid(validateAssessment(data));
+  const uid = data.assessment_uid ?? null;
+  if (uid !== null && !UUID.test(String(uid))) {
+    throw new AppError(422, 'Identificação da avaliação inválida.', { errors: { assessment_uid: 'Use um UUID.' } });
+  }
   return tx(db, () => {
-    const { lastInsertRowid } = db.prepare('INSERT INTO assessments (student_id, date, notes) VALUES (?, ?, ?)')
-      .run(studentId, data.date, String(data.notes ?? '').trim());
+    if (uid !== null) {
+      const existing = db.prepare('SELECT id, student_id FROM assessments WHERE uid = ?').get(uid);
+      if (existing) {
+        if (existing.student_id !== studentId) throw new AppError(409, 'Esta avaliação já foi lançada para outro aluno.');
+        return listAssessments(db, studentId).find((a) => a.id === existing.id);
+      }
+    }
+    const { lastInsertRowid } = db.prepare('INSERT INTO assessments (student_id, date, notes, uid) VALUES (?, ?, ?, ?)')
+      .run(studentId, data.date, String(data.notes ?? '').trim(), uid);
     const id = Number(lastInsertRowid);
     writeValues(db, id, data.values);
     return listAssessments(db, studentId).find((a) => a.id === id);

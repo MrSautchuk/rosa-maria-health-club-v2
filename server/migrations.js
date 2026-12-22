@@ -88,12 +88,12 @@ CREATE TABLE IF NOT EXISTS sync_ops (
 );
 `;
 
-// Conflitos de alterações (RF-12, RN-01, ADR-0002 §6; modelo §4.8). Sem FK para sync_ops de propósito: a gravação
-// de conflito de teste do card #82 (tests/conflicts.test.js, travado) usa op_uid que não passa pelo envio.
+// Conflitos de alterações (RF-12, RN-01, ADR-0002 §6; modelo §4.8). O op_uid é FK de sync_ops: todo conflito
+// nasce de uma operação já registrada no envio (sync-push grava sync_ops antes do conflito).
 const CONFLICTS_SQL = `
 CREATE TABLE IF NOT EXISTS sync_conflicts (
   id                INTEGER PRIMARY KEY,
-  op_uid            TEXT NOT NULL UNIQUE,
+  op_uid            TEXT NOT NULL UNIQUE REFERENCES sync_ops(op_uid),
   entity_type       TEXT NOT NULL CHECK (entity_type IN ('appointment','exercise_mark','assessment')),
   entity_id         TEXT NOT NULL,
   field             TEXT NOT NULL,
@@ -120,6 +120,44 @@ CREATE INDEX IF NOT EXISTS ix_conflicts_open ON sync_conflicts(entity_type, enti
 CREATE INDEX IF NOT EXISTS ix_conflicts_status ON sync_conflicts(status, received_at);
 `;
 
+// Banco criado antes da FK: SQLite não acrescenta FK com ALTER, então a tabela é recriada uma vez
+// (ADR-0007; modelo §10 D1). foreign_keys desliga fora da transação, e a conferência roda antes do COMMIT.
+// Operação que já estava na tabela sem registro em sync_ops ganha um registro de migração (idempotência).
+function rebuildConflicts(db) {
+  const columns = db.prepare('PRAGMA table_info(sync_conflicts)').all().map((c) => c.name).join(', ');
+  db.exec('PRAGMA foreign_keys = OFF');
+  try {
+    db.exec('BEGIN');
+    db.exec('ALTER TABLE sync_conflicts RENAME TO sync_conflicts_antiga');
+    db.exec('DROP INDEX IF EXISTS ix_conflicts_open; DROP INDEX IF EXISTS ix_conflicts_status;');
+    db.exec(CONFLICTS_SQL);
+    db.exec(`INSERT OR IGNORE INTO sync_ops (op_uid, device_id, kind, result, response)
+      SELECT op_uid, device_id, 'migracao', CASE WHEN kind = 'rejected' THEN 'rejected' ELSE 'conflict' END,
+        json_object('op_uid', op_uid, 'duplicate', json('false'),
+          'result', CASE WHEN kind = 'rejected' THEN 'rejected' ELSE 'conflict' END)
+      FROM sync_conflicts_antiga WHERE op_uid NOT IN (SELECT op_uid FROM sync_ops)`);
+    db.exec(`INSERT INTO sync_conflicts (${columns}) SELECT ${columns} FROM sync_conflicts_antiga`);
+    db.exec('DROP TABLE sync_conflicts_antiga');
+    if (db.prepare('PRAGMA foreign_key_check(sync_conflicts)').all().length > 0) {
+      throw new Error('Migração de sync_conflicts: há linha sem operação ou celular correspondente.');
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  } finally {
+    db.exec('PRAGMA foreign_keys = ON');
+  }
+}
+
+// Cria a tabela com a FK; se ela já existe sem a FK, recria uma vez (ver rebuildConflicts).
+function migrateConflicts(db) {
+  const exists = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sync_conflicts'").get();
+  const hasFk = db.prepare('PRAGMA foreign_key_list(sync_conflicts)').all().some((f) => f.table === 'sync_ops');
+  if (!exists || hasFk) db.exec(CONFLICTS_SQL);
+  else rebuildConflicts(db);
+}
+
 /** Aplica todas as migrações pendentes (papel de acesso RN-S4; troca de senha no primeiro acesso). */
 export function migrate(db) {
   // RN-S4: usuários antigos ganham 'personal' (a Rosa continua entrando).
@@ -138,5 +176,9 @@ export function migrate(db) {
   addColumnIfMissing(db, 'appointments', 'attendance_changed_by', 'TEXT');
   db.exec(SYNC_OPS_SQL);
   // RF-12 (modelo §4.8): conflitos de alterações, com as duas versões para a Rosa conferir.
-  db.exec(CONFLICTS_SQL);
+  migrateConflicts(db);
+  // RN-02 / CA-11.7 (modelo §4.10): uid da avaliação do celular (assessment_uid). Repetir o envio não cria outra.
+  // ALTER ADD COLUMN não aceita UNIQUE: o índice parcial faz esse papel (só linhas com uid).
+  addColumnIfMissing(db, 'assessments', 'uid', 'TEXT CHECK (uid IS NULL OR length(uid) = 36)');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_assessments_uid ON assessments(uid) WHERE uid IS NOT NULL');
 }

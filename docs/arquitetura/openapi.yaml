@@ -1698,9 +1698,9 @@ paths:
       x-roles: [personal]
       tags:
         - Avaliações
-      summary: Lança avaliação pelo computador (o celular usa /sync/push, assessment.create)
+      summary: Lança avaliação pelo computador (o celular usa /sync/push, assessment.create). Com assessment_uid é idempotente
       operationId: createAssessment
-      x-requirement: RF-09
+      x-requirement: RF-09, RN-02, CA-11.7
       parameters:
         - name: id
           in: path
@@ -1714,7 +1714,16 @@ paths:
         content:
           "application/json":
             schema:
-              $ref: "#/components/schemas/AssessmentInput"
+              allOf:
+                - $ref: "#/components/schemas/AssessmentInput"
+                - type: object
+                  properties:
+                    assessment_uid:
+                      type: string
+                      format: uuid
+                      description: >-
+                        Opcional. Mesmo uid da operação da fila do celular (assessment.create). Se já existe avaliação
+                        com esse uid, a resposta 200 devolve a existente e nada é criado de novo. Uid de outro aluno: 409.
       responses:
         "200":
           description: OK

@@ -140,7 +140,10 @@ function handleAssessment(db, device, op) {
   const filled = Object.entries(p.values).filter(([, v]) => v !== '' && v != null);
   if (filled.some(([typeId]) => !activeTypes.has(String(typeId)))) return rejected('SYNC-205');
   try {
-    const created = createAssessment(db, p.student_id, { date: p.date, notes: p.notes ?? '', values: p.values });
+    // assessment_uid = chave de idempotência: se o computador já recebeu esta avaliação (POST do mesmo uid), não duplica.
+    const created = createAssessment(db, p.student_id, {
+      assessment_uid: p.assessment_uid, date: p.date, notes: p.notes ?? '', values: p.values,
+    });
     return { result: 'applied', target_type: 'assessment', target_id: created.id };
   } catch (err) {
     return ruleRejection(err, 'SYNC-205');

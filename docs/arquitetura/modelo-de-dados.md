@@ -220,6 +220,10 @@ CHECK ((status = 'open' AND resolution IS NULL AND resolved_at IS NULL)
 ```
 
 Índice: `CREATE INDEX ix_conflicts_open ON sync_conflicts(entity_type, entity_id) WHERE status = 'open';`
+
+Banco criado antes da FK: `migrations.js` recria a tabela uma vez (desliga `foreign_keys` fora da transação,
+copia as linhas, roda `PRAGMA foreign_key_check` antes do `COMMIT`). Operação antiga sem `sync_ops` ganha um
+registro com `kind = 'migracao'`.
 — serve o contador (CA-12.3) e o selo "conflito" no registro (CA-12.1).
 
 ### 4.9 `exercise_marks` — 0004 · RF-19, RN-12, RN-E5, RN-E6, ADR-0008
@@ -257,6 +261,10 @@ Sem FK de `ON DELETE CASCADE`: apagar treino, exercício ou atendimento com marc
 
 Índice: `CREATE UNIQUE INDEX ux_assessments_uid ON assessments(uid) WHERE uid IS NOT NULL;`
 (`ALTER TABLE ADD COLUMN` não aceita `UNIQUE`, por isso o índice separado.)
+
+Idempotência: `POST /students/{id}/assessments` aceita `assessment_uid` (o mesmo uid da operação `assessment.create`
+da fila). Com uid já existente, devolve a avaliação existente e não cria outra; o `sync-push` usa o mesmo uid.
+Uid de outro aluno responde 409.
 
 ### 4.11 `notifications` — 0006 · RF-17, RF-18, RF-12, RF-14, RF-15, RF-16
 
