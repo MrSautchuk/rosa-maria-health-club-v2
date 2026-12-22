@@ -13,6 +13,7 @@ import './styles/mobile.css';
 import './styles/auth.css';
 import './styles/admin.css';
 import App from './App.jsx';
+import { ErrorBoundary, registrarErrosGlobais } from './components/ErrorBoundary.jsx';
 
 // Service worker (o navegador só o ativa em HTTPS ou em localhost).
 // Com a janela aberta, procura versão nova a cada minuto; achando, troca e recarrega sozinho
@@ -24,10 +25,14 @@ registerSW({
   },
 });
 
+registrarErrosGlobais();
+
 createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </React.StrictMode>,
+  <ErrorBoundary>
+    <React.StrictMode>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </React.StrictMode>
+  </ErrorBoundary>,
 );

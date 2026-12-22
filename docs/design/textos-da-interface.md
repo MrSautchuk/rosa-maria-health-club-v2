@@ -323,3 +323,15 @@ Decisão do Allan (22/12/2026): enquanto o portal não está liberado, a nutrici
 - Computador: sem menu lateral. O acesso às configurações fica só nesta tela.
 
 Pendente de aprovação: o texto "avisamos você" pressupõe que haverá um aviso quando o portal for liberado; confirmar antes de publicar.
+
+## T-25 — Tela de erro ao abrir (a aprovar pelo Allan)
+
+Aparece quando uma tela quebra ao renderizar, em vez de deixar a tela preta. Não aparece no uso normal.
+
+- Título: "Algo deu errado ao abrir a tela"
+- Texto: "Tente recarregar a página. Se o problema continuar, saia da conta e entre de novo."
+- Botão: "Recarregar" (recarrega a página)
+- Botão: "Sair" (encerra a sessão e leva para a entrada do sistema). Durante o envio: "Saindo…"
+- Detalhes: "Detalhes técnicos" (fechado por padrão). Mostra só o nome e a mensagem curta do erro, para o suporte; nunca dados de aluno.
+
+Pendente de aprovação: o botão "Sair" desta tela não apaga a cópia local do celular (o "Sair" normal do sistema apaga). Confirmar se é aceitável.
