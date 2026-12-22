@@ -5,9 +5,9 @@ import { nowIso } from '../db.js';
 import { AppError, assertValid, notFound } from './errors.js';
 import { findPasswordProblem } from './password-policy.js';
 import { DEFAULT_ROLE_CODE, ROLE_CODES } from '../../shared/domain/permissions.js';
+import { SESSION_TTL_MS } from '../../shared/domain/session.js';
 
 const SCRYPT_OPTS = { N: 16384, r: 8, p: 1 };
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const TOUCH_INTERVAL_MS = 5 * 60 * 1000;
 const MAX_FAILS = 5;
 const LOCK_WINDOW_MS = 15 * 60 * 1000;

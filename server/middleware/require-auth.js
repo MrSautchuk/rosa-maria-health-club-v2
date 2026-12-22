@@ -1,9 +1,9 @@
 // Middleware e leitura/escrita do cookie HttpOnly de sessão (rm_session).
 import { authenticateSession } from '../services/auth.js';
 import { AppError } from '../services/errors.js';
+import { SESSION_TTL_MS } from '../../shared/domain/session.js';
 
 export const SESSION_COOKIE = 'rm_session';
-const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function readSessionCookie(req) {
   const pairs = String(req.headers.cookie ?? '').split(';');
@@ -31,7 +31,7 @@ const cookieOptions = (req) => ({
 });
 
 export function writeSessionCookie(req, res, token) {
-  res.cookie(SESSION_COOKIE, token, { ...cookieOptions(req), maxAge: SESSION_MAX_AGE_MS });
+  res.cookie(SESSION_COOKIE, token, { ...cookieOptions(req), maxAge: SESSION_TTL_MS });
 }
 
 export function clearSessionCookie(req, res) {

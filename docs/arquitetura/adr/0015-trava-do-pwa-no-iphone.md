@@ -60,7 +60,9 @@ trava nativa do Android), ADR-0002 (dados no celular, sem criptografia do app), 
 11. **Aviso de instalação no iPhone.** Só no Safari do iPhone e fora do modo app instalado (`display-mode:
     standalone` e `navigator.standalone` falsos). Texto curto: "Instale o app: toque em Compartilhar e depois em
     Adicionar à Tela de Início." Não aparece no Chrome/Firefox do iPhone (não instalam PWA) nem no app instalado.
-12. **Casca Java opcional (decisão futura).** Como o PWA passa a cobrir Android e iPhone com a mesma trava, a
+12. **Digital entre logins (decisão do Allan, 21/12/2026).** Depois do 1º login com senha, a digital abre o app
+    (trava local deste ADR). A senha só volta quando o acesso vence (a cada 30 dias, ADR-0012) ou o aparelho é revogado.
+13. **Casca Java opcional (decisão futura).** Como o PWA passa a cobrir Android e iPhone com a mesma trava, a
     casca Java `android/` deixa de ser necessária. Ela **não é removida** nesta decisão: fica para decisão futura
     do Allan.
 
