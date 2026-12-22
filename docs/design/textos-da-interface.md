@@ -10,6 +10,8 @@
 > (T-15.1); "Continuar usando" removido do celular (T-16.2); sessão vencida com texto novo (T-03.9, T-03.10);
 > indicador de envio (T-07.13) e diálogo do Sair com pendências (T-07.14).
 
+> **Revisado em 20/12/2026 pelo ADR-0009** (celular): T-03.1b, T-03.1c, T-04.4, T-05 (inteiro) e T-16.2. Os textos marcados como proposta são para o ui-ux-specialist validar; o aviso de celular sem bloqueio de tela vem do ADR.
+
 Português simples, termos do `docs/spec/glossario.md` (aluno, treino, atendimento, presença, falta,
 remarcação, computador, código de acesso, código de recuperação, backup, código de erro). Sem
 "sincronizar", "servidor", "token", "offline", "erro 500". Única exceção: T-07.11 usa "não sincroniza"
@@ -53,8 +55,8 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | ID | Onde | Texto |
 | --- | --- | --- |
 | T-03.1 | Título / apoio (computador) | Sistema travado · Travou sozinho por segurança depois de 15 minutos sem uso. |
-| T-03.1b | Apoio (celular) | Para abrir, use a digital ou o código de acesso. |
-| T-03.1c | Celular travado ao voltar (app em segundo plano ou tela do aparelho bloqueada, CA-13.2) | Sem texto extra: abre direto W05 ("Toque no leitor de digital") ou W04. Por falta de uso (5 min): apoio "Travou sozinho por segurança depois de 5 minutos sem uso." |
+| T-03.1b | Apoio (celular) | Revisado em 20/12/2026 (ADR-0009): sem uso no celular. ~~Para abrir, use a digital ou o código de acesso.~~ |
+| T-03.1c | Celular travado ao abrir do zero ou voltar depois de mais de 5 min fora (ADR-0009) | Revisado em 20/12/2026: sem texto extra; abre direto o prompt do Android (T-05.1). Não existe mais trava por falta de uso no celular. ~~Sem texto extra: abre direto W05 ("Toque no leitor de digital") ou W04. Por falta de uso (5 min): apoio "Travou sozinho por segurança depois de 5 minutos sem uso."~~ |
 | T-03.2 | Campo | Código de acesso · dica: Os 6 números depois de RM- · botão do campo: Mostrar / Esconder |
 | T-03.3 | Botão | Abrir · carregando: Conferindo… |
 | T-03.4 | Erro (1º a 4º) | O código não confere. Confira os números e tente de novo. |
@@ -67,7 +69,7 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | T-03.10 | Login com sessão vencida e marcações não enviadas (acrescenta ao T-03.9; 21/12/2026) | Suas marcações não enviadas continuam guardadas. |
 | T-04.4 | Esqueci (celular) | Para criar um código novo, use o computador com o código de recuperação, que fica com o Allan. Até lá, se tiver a digital cadastrada, ela continua abrindo o celular. |
 
-## T-05 — Digital no celular
+## T-05 — Digital no celular (revisado em 20/12/2026 pelo ADR-0009: prompt do Android, sem WebAuthn)
 
 | ID | Onde | Texto |
 | --- | --- | --- |

@@ -38,7 +38,7 @@ Legenda: *a confirmar* = já existe no prompt original/código, falta o Allan co
 - Conflito falta remarcada × presença: vale a falta (Allan, 29/11/2026). Avaliações: lança pelo celular, consulta só no computador (Allan, 29/11/2026).
 - Troca de celular: celular antigo precisa encontrar o computador antes de ser aposentado; aviso na central (Allan, 29/11/2026). ~~Código antigo até sincronizar: aceito.~~ *(superado, ADR-0012)* Limpeza de backups: Apps Script no Gmail apagando > 30 dias (Allan, 29/11/2026).
 - Novos pedidos do Allan (29/11/2026): central de notificações (RF-17), falta → "remarcar?" com agenda verde/vermelho (RF-18), desbloqueio por biometria no celular (CA-13.7).
-- Bloqueio do celular: ao fechar e após 5 min, com digital (RN-11). Melhores horários: RN-09 (Allan, 29/11/2026).
-- Nome local do computador para a biometria: decisão do arquiteto (etapa 2) + passo a passo do roteador.
+- Bloqueio do celular: ~~ao fechar e após 5 min, com digital (RN-11)~~ revisado em 20/12/2026 pelo ADR-0009: ao abrir do zero e após mais de 5 min fora, com digital ou PIN/padrão do aparelho (RN-11). Melhores horários: RN-09 (Allan, 29/11/2026).
+- Nome local do computador para a biometria: decisão do arquiteto (etapa 2) + passo a passo do roteador. Revisado em 20/12/2026 pelo ADR-0009: a digital deixou de usar o navegador; a necessidade do nome fixo por causa da digital fica em aberto (ver dúvidas).
 
 **Todos os blocos respondidos — spec pronta para a aprovação 1 (29/11/2026).**

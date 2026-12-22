@@ -7,6 +7,8 @@ Aprovação 3 dada pelo Allan em 29/11/2026, com ajustes (`apresentacao.md`, "De
 já aplicados neste pacote e nos artefatos abaixo.
 Para: `frontend-specialist` (implementa) e QA (etapa 4, confere).
 
+> **Revisado em 20/12/2026 pelo ADR-0009:** no celular (app Android), o desbloqueio é o prompt do próprio Android (digital ou PIN/padrão), sem WebAuthn e sem trava imediata. Os trechos afetados estão marcados como revisados; o texto anterior fica riscado ou em seção de histórico.
+
 ## 0. Como usar este pacote
 
 | O quê | Onde | Regra |
@@ -271,7 +273,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 | O quê | Como fica |
 | --- | --- |
 | Sem o computador **não é erro** | Nada de tela vermelha: a marcação aparece na hora + "aguardando envio" (W07), número no sino |
-| O que funciona sem o computador (RN-02) | Ver agenda e treinos, marcar e desfazer presença, falta e exercício, lançar avaliação nova, destravar com digital ou código |
+| O que funciona sem o computador (RN-02) | Ver agenda e treinos, marcar e desfazer presença, falta e exercício, lançar avaliação nova, destravar com ~~digital ou código~~ digital ou PIN/padrão do celular (ADR-0009) |
 | O que não funciona | Cadastro, remarcação, programação, ver avaliações/evolução → T-00.3, sem botão quebrado: o botão não aparece ou leva à mensagem |
 | Guardar | Toda marcação vai para a `outbox` cifrada **antes** de atualizar a tela (RNF-04, RNF-05); sem prazo de validade (RN-03) |
 | Enviar | Sozinho quando o computador aparece; lote de até 100 ops; toast T-07.7; "aguardando envio" some item a item |
@@ -287,6 +289,17 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 ---
 
 ## 6. Travar no celular e desempenho (RNF-07: 3 s do ícone ao atendimento)
+
+**Travar (CA-13.2, revisado em 20/12/2026 pelo ADR-0009):**
+
+- **Celular (app Android):** a casca nativa trava **ao abrir o app do zero** e **ao voltar depois de mais de 5 min fora do app**. O tempo é medido com `SystemClock.elapsedRealtime`. Voltar antes de 5 min não pede nada.
+- Não há trava imediata ao ir para segundo plano nem ao bloquear a tela, e não há contagem de falta de uso no celular. Nada vai para o servidor.
+- Ao travar, a casca esconde a `WebView` e pede a digital ou o PIN/padrão do aparelho (ADR-0009 §2). Depois mostra a tela em que a Rosa estava.
+- Celular sem bloqueio de tela: abre sem trava e mostra o aviso fixo.
+- **Computador:** 15 min sem uso, contados por carimbo de hora (`Date.now()` na última interação: `pointerdown`, `keydown`, `wheel`), não por soma de `setInterval` (o navegador congela timers). Ao voltar de um computador suspenso há mais de 15 min, travar antes de mostrar.
+- Computador com mais de uma aba: travar e destravar em todas (`BroadcastChannel`); a sessão do servidor manda de qualquer jeito.
+
+#### Versão anterior (substituída pelo ADR-0009; não usar)
 
 **Travar (CA-13.2, decisão do Allan):**
 
@@ -310,7 +323,7 @@ abertura e desbloqueio, sem contar o tempo da Rosa (encostar o dedo ou digitar).
 | Enquanto a Rosa encosta o dedo | não conta | Baixar do cache, em paralelo, o código da tela de atendimento (`modulepreload`), **sem dados** |
 | Digital aceita / código digitado → atendimento do horário atual na tela | ≤ 2,0 s | ~~Digital com PRF: chave na hora. Código: PBKDF2 ~0,5–1 s (risco do ADR-0004). Decifrar **primeiro só o dia de hoje** (guardar o snapshot em pedaços por dia), mostrar o horário atual, decifrar o resto depois (`requestIdleCallback`)~~ *Revisado em 20/12/2026: nada é decifrado. Continua valendo carregar primeiro só o dia de hoje e o resto depois (`requestIdleCallback`), para RNF-07. Desbloqueio por senha ou digital: a decidir.* |
 
-- **A forma de medir RNF-07 que vale é a do ADR-0009 §4** (gravação de tela desde o toque no ícone, frio e quente; `app-start` não conta a abertura do navegador). Código: iterações calibradas por celular (ADR-0009). Marcas auxiliares com `performance.mark`: `app-start` (primeiro script), `lock-visible`, `unlock-input`
+- **A forma de medir RNF-07 que vale é a do ADR-0009 §6** (revisado em 20/12/2026; antes citava §4) (gravação de tela desde o toque no ícone, frio e quente; `app-start` não conta a abertura do navegador). ~~Código: iterações calibradas por celular (ADR-0009).~~ Marcas auxiliares com `performance.mark`: `app-start` (primeiro script), `lock-visible`, `unlock-input`
   (quando a Rosa terminou), `atendimento-visible`. RNF-07 = (`lock-visible` − `app-start`) +
   (`atendimento-visible` − `unlock-input`) ≤ 3 s no celular de referência (Android 10, 2 GB).
 - Esqueleto do atendimento aparece em até 400 ms depois de destravar (Doherty), se o resto atrasar.
