@@ -90,21 +90,23 @@ Como Rosa, quero que só eu abra o sistema, para proteger os dados dos alunos.
   sincronização; até lá, o antigo continua abrindo o celular (Allan, 29/11/2026). (T)
 - **CA-13.6** A Rosa pode gerar um novo código de acesso nas Configurações informando o atual. (T)
 
-### RF-14 — Backup automático por e-mail (Must)
+### RF-14 — Backup automático no Cloudflare R2 (Must)
 
 Como Rosa, quero uma cópia dos dados fora do computador todo dia, para não perder nada se o computador
 quebrar ou sumir.
 
-- **CA-14.1** Nas Configurações, a Rosa informa o e-mail de backup e o horário (sugestão 05:00) e pode
-  enviar um backup de teste. (D)
-- **CA-14.2** No horário escolhido, o sistema envia em segundo plano, em anexo, uma cópia dos dados
-  **sem fotos**, criptografada com o código de recuperação (RNF-SEG-04). (T)
+- **CA-14.1** Nas Configurações, a Rosa escolhe o horário (sugestão 05:00) e pode fazer um backup de
+  teste. A conta do Cloudflare R2 e a chave pública ficam no servidor, configuradas pelo Allan. (D)
+- **CA-14.2** No horário escolhido, o sistema envia em segundo plano, para o Cloudflare R2, uma cópia
+  criptografada do banco e das fotos dos alunos e laudos da nutricionista (quando existirem). Fotos de
+  exercícios não entram. Fotos e laudos vão de forma incremental (cada arquivo uma vez); o banco vai
+  inteiro todo dia. (T)
 - **CA-14.3** Se o computador estava desligado no horário, o backup é feito ao ligar. (T)
 - **CA-14.4** Desde a primeira falha, aparece no computador o alerta "Alerta, estamos enfrentando
   problemas ao realizar o backup | Cód. de erro <código>", com código da lista de RN-06. (T, D)
 - **CA-14.5** As Configurações mostram data e hora do último backup que deu certo. (D)
-- **CA-14.6** Com o arquivo do e-mail e o código de recuperação, o sistema restaura os dados num
-  computador novo (fotos ficam em branco). (T, D)
+- **CA-14.6** Com o acesso ao R2 e a chave privada do Allan, o sistema restaura os dados num servidor novo.
+  Fotos de exercícios ficam em branco (a Rosa tira de novo); fotos e laudos dos alunos voltam. (T, D)
 
 ### RF-15 — Atualização segura por pendrive (Must)
 
@@ -190,6 +192,6 @@ testes desses requisitos dependem dela.
 - Planilha/CRM do Léo (assinaturas, pagamentos) — ideia para o futuro.
 - Acesso pela internet, nuvem ou qualquer serviço com custo recorrente.
 - Cadastros, remarcações e edição de programação pelo celular sem o computador.
-- Backup das fotos.
+- Backup das fotos de exercícios e aparelhos (só as fotos dos alunos e os laudos entram, RF-14).
 - Novas funcionalidades de negócio além das listadas.
 - Perfis de usuário e contas de aluno.
