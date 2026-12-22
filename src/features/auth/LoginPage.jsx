@@ -11,6 +11,8 @@ export function LoginPage() {
   const [showPass, setShowPass] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Só a falha inesperada (AUTH-901) mostra o código na tela; as outras seguem sem código.
+  const [errorCode, setErrorCode] = useState('');
 
   function handleMove(e) {
     if (e.pointerType !== 'mouse' || !stageRef.current) return;
@@ -41,11 +43,13 @@ export function LoginPage() {
       return;
     }
     setError('');
+    setErrorCode('');
     setBusy(true);
     try {
       await login(u, password);
     } catch (err) {
       setError(err.message || 'Não foi possível entrar.');
+      setErrorCode(err.code === 'AUTH-901' ? 'AUTH-901' : '');
     } finally {
       setBusy(false);
     }
@@ -81,7 +85,7 @@ export function LoginPage() {
           {error && (
             <div className="notice notice-danger" role="alert">
               <AlertCircle aria-hidden="true" />
-              <span>{error}</span>
+              <span>{error}{errorCode && <><br />Cód. de erro {errorCode}</>}</span>
             </div>
           )}
 

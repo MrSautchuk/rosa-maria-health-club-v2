@@ -214,7 +214,7 @@ testes desses requisitos dependem dela.
 ## Fora do escopo (Won't, nesta rodada)
 
 - Planilha/CRM do Léo (assinaturas, pagamentos) — ideia para o futuro.
-- Acesso pela internet, nuvem ou qualquer serviço com custo recorrente.
+- ~~Acesso pela internet, nuvem ou qualquer serviço com custo recorrente.~~ *(superado em 21/12/2026: o sistema roda na nuvem e o backup usa o Cloudflare R2, com custo recorrente pequeno; ADR-0013 e ADR-0014.)*
 - Cadastros, remarcações e edição de programação pelo celular sem o computador.
 - Backup das fotos de exercícios e aparelhos (só as fotos dos alunos e os laudos entram, RF-14).
 - Novas funcionalidades de negócio além das listadas.

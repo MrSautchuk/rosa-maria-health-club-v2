@@ -98,7 +98,7 @@ Código (nomes) em inglês; comentários, mensagens e textos de tela em portugu�
 | `nodemailer` | servidor | só para o alerta de erro grave, no fim do projeto (backup por e-mail foi descartado) |
 | ~~`multicast-dns`~~ | — | **NÃO ENTRA** (ADR-0003 descartado) |
 | `node-forge` | servidor | ~~certificados (já usado em `certs.js`)~~ *removido em 20/12/2026 (nuvem; certificado público do Caddy)* |
-| `nodemailer` | servidor | e-mail do backup (ADR-0005) |
+| ~~`nodemailer`~~ | ~~servidor~~ | ~~e-mail do backup (ADR-0005)~~ *(superado em 21/12/2026: backup no Cloudflare R2, ADR-0014)* |
 | ~~`multicast-dns`~~ | servidor | ~~anunciar `rosamaria.local` (ADR-0003)~~ *DESCARTADO em 20/12/2026 (nuvem)* |
 | `react`, `react-dom`, `react-router-dom` | telas | interface |
 | `lucide-react` | telas | ícones |

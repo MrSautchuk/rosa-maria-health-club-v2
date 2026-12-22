@@ -9,7 +9,7 @@ export const SYNC_RETRY_EVENT = 'rm:sync-retry';
 /** Por quanto tempo "Tudo enviado ✓" fica na tela depois que a fila esvazia. */
 export const DONE_FLASH_MS = 4000;
 
-let current = Object.freeze({ sending: false, unreachableSince: null });
+let current = Object.freeze({ sending: false, unreachableSince: null, storageOver: false });
 
 export function getSyncStatus() {
   return current;
