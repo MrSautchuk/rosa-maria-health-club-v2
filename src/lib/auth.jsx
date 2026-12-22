@@ -5,6 +5,7 @@ import { readQueue } from './sync-outbox.js';
 import { applyWipe, logoutAction, pendingLogoutText, revokedNotice, wipePlan } from './local-copy.js';
 import { sessionExpiredNotice } from './session.js';
 import { flushOutbox } from './sync-loop.js';
+import { forgetLockCredentialAfterPasswordLogin, markUnlockedThisSession } from './app-lock.js';
 import { ConfirmDialog } from '../components/ui.jsx';
 
 const AuthContext = createContext(null);
@@ -37,6 +38,9 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (username, password) => {
     const data = await api.post('/auth/login', { username, password });
     setState({ user: data.user, loading: false, notice: null, logoutAsk: null });
+    // Entrou com a senha: o celular não pede a trava de novo nesta página (ADR-0015 §5).
+    markUnlockedThisSession();
+    forgetLockCredentialAfterPasswordLogin(globalThis.localStorage);
     // Celular (card #77): entrou de novo, então o aparelho se registra (uma vez) e guarda o token.
     const platform = detectPlatform(globalThis.navigator?.userAgent);
     clearRevokedMarker(globalThis.localStorage);
@@ -66,6 +70,11 @@ export function AuthProvider({ children }) {
       notice: revoked ? revokedNotice(discarded) : null,
       logoutAsk: null,
     });
+  }, []);
+
+  /** "Usar a senha" da trava: mostra o login sem chamar o servidor e sem apagar a cópia nem a fila (ADR-0015 §7). */
+  const leaveToPassword = useCallback(() => {
+    setState((s) => ({ user: null, loading: false, notice: s.notice, logoutAsk: null }));
   }, []);
 
   /**
@@ -100,8 +109,9 @@ export function AuthProvider({ children }) {
     notice: state.notice,
     login,
     logout,
+    leaveToPassword,
     refresh,
-  }), [state.user, state.loading, state.notice, login, logout, refresh]);
+  }), [state.user, state.loading, state.notice, login, logout, leaveToPassword, refresh]);
 
   const asked = state.logoutAsk;
   return (

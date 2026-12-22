@@ -2,6 +2,7 @@
   "tests_dir": "tests",
   "files": {
     "api-contract.test.js": "5747ed2155dab332492cd0bbcb6c84a40097e2ce80f394f8037a28d4115e0a6e",
+    "app-lock.test.js": "4608dcebb64a34bd9ba7a1f09ab999106b8036f098d1f6b96dd4b4f3d07939db",
     "assessment-uid-idempotencia.test.js": "02cc84f563a6d45bc7ba2d5d17f6103312195ad3857224140d467ccb2b773d42",
     "auth.test.js": "a55c92638e4b6a7e472e234924bbcf701e85d41e754da9d8ddbef2be8e8fd5e1",
     "conflict-rule.test.js": "56c1e9a450e9d3314a46387e1b676f2f6e1d4c2604a3b3c7bf796a72c0d2abab",

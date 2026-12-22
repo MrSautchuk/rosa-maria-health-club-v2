@@ -69,6 +69,10 @@ Como Rosa, quero que só eu abra o sistema, para proteger os dados dos alunos.
   orientação de entregá-los ao Allan (Allan, 29/11/2026). (T, D)
 - **CA-13.2** O sistema bloqueia conforme RN-11: no computador após 15 min sem uso; no celular sempre
   que o app é fechado, vai para segundo plano ou a tela do aparelho é bloqueada, e após 5 min sem uso.
+  **Revisado em 21/12/2026:** no celular, a trava passa a ser feita pelo próprio PWA (digital ou código do
+  aparelho, ADR-0015), em iPhone e Android pelo navegador; a casca Android mantém a trava nativa (ADR-0009).
+  Decisão do Allan (21/12/2026) **substitui** a trava imediata ao ir para o segundo plano: o celular trava
+  ao abrir do zero e ao voltar depois de mais de 5 min fora. O texto acima (trava imediata) fica como histórico.
   O aviso "Continuar usando" aparece só antes do bloqueio por falta de uso no computador (60 s antes).
   **Celular: aviso removido em 21/12/2026 por decisão do Allan.** Depois dos 5 min fora, a trava apenas
   tranca a cópia local (não apaga nada; a fila e o aparelho continuam guardados). (T)
@@ -141,6 +145,8 @@ Como Rosa, quero um lugar único com os avisos do sistema, para não deixar nada
   dias"; os dois avisos somem na próxima sincronização (Allan, 29/11/2026). (T)
 - **CA-17.5** O nome do celular nos avisos e conflitos é "Android" ou "iPhone", conforme o aparelho,
   e pode ser renomeado no computador (Allan, 29/11/2026). (T)
+  **Revisado em 21/12/2026:** o iPhone tem paridade com o Android (Allan, 21/12/2026): a trava e a instalação
+  na Tela de Início seguem o ADR-0015. O nome "iPhone" continua igual.
 
 ### RF-18 — Falta com sugestão de remarcação (Must)
 

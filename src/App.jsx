@@ -29,6 +29,7 @@ import { Atendimento } from './features/mobile/Atendimento.jsx';
 import { LoginPage } from './features/auth/LoginPage.jsx';
 import { FirstLoginPage } from './features/auth/FirstLoginPage.jsx';
 import { PublicAnamnesisPage } from './features/public/PublicAnamnesisPage.jsx';
+import { AppLockGate } from './features/lock/AppLockGate.jsx';
 import { EmptyState, Brand, Monogram } from './components/ui.jsx';
 
 /** Central de avisos no celular (mesma tela, largura de celular). */
@@ -78,7 +79,6 @@ function AuthenticatedApp() {
   const isMobile = useMediaQuery('(max-width: 760px)');
   return (
     <SettingsProvider>
-      {isMobile && <MobileSync />}
       <Routes>
         <Route path="/atendimento" element={<Atendimento framed={!isMobile} />} />
         <Route path="/atendimento/:id" element={<Atendimento framed={!isMobile} />} />
@@ -131,7 +131,15 @@ function AuthGate() {
   if (!user) return <LoginPage />;
   // Senha provisória: só a troca de senha aparece, antes de qualquer tela do sistema (AUTH-307).
   if (user.must_change_password) return <FirstLoginPage />;
-  return <AuthenticatedApp />;
+  // Sincronização (ADR-0002) fica fora da trava: continua com a tela trancada (decisão do Allan, 21/12/2026).
+  // MobileSync só age em celular (detectPlatform pelo user agent), não pela largura da tela.
+  // Trava do celular (ADR-0015): tela trancada não mostra dados.
+  return (
+    <>
+      <MobileSync />
+      <AppLockGate><AuthenticatedApp /></AppLockGate>
+    </>
+  );
 }
 
 export default function App() {
