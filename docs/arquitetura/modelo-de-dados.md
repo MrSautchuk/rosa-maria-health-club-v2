@@ -147,7 +147,7 @@ Sem índice extra: a busca é sempre pela PK. Sessões vencidas podem ser apagad
 | `created_at` | TEXT | não | AGORA | — | Registro |
 | `last_seen_at` | TEXT | sim | — | — | Último pedido qualquer (RF-16, "visto há…") |
 | `last_sync_at` | TEXT | sim | — | — | Última sincronização completa: gravada quando `GET /api/sync/snapshot` responde 200 (último passo, depois do push). Base do aviso de 3 dias (CA-11.6, CA-17.4) |
-| `access_code_version_seen` | INTEGER | sim | — | — | Versão de código que o celular já conhece (CA-13.8) |
+| ~~`access_code_version_seen`~~ | ~~INTEGER~~ | ~~sim~~ | ~~—~~ | ~~—~~ | ~~Versão de código que o celular já conhece (CA-13.8)~~ *NÃO SE APLICA (20/12/2026): sem código de acesso (ADR-0012)* |
 | `revoked_at` | TEXT | sim | — | — | Revogado: token deixa de valer na hora (ameaça A2). Nunca se apaga a linha (`sync_ops` aponta para ela) |
 
 Índice (revisão ADR-0011): `CREATE UNIQUE INDEX ux_devices_name_active ON devices(name COLLATE NOCASE) WHERE revoked_at IS NULL;`
@@ -220,6 +220,10 @@ CHECK ((status = 'open' AND resolution IS NULL AND resolved_at IS NULL)
 ```
 
 Índice: `CREATE INDEX ix_conflicts_open ON sync_conflicts(entity_type, entity_id) WHERE status = 'open';`
+
+Banco criado antes da FK: `migrations.js` recria a tabela uma vez (desliga `foreign_keys` fora da transação,
+copia as linhas, roda `PRAGMA foreign_key_check` antes do `COMMIT`). Operação antiga sem `sync_ops` ganha um
+registro com `kind = 'migracao'`.
 — serve o contador (CA-12.3) e o selo "conflito" no registro (CA-12.1).
 
 ### 4.9 `exercise_marks` — 0004 · RF-19, RN-12, RN-E5, RN-E6, ADR-0008
@@ -257,6 +261,10 @@ Sem FK de `ON DELETE CASCADE`: apagar treino, exercício ou atendimento com marc
 
 Índice: `CREATE UNIQUE INDEX ux_assessments_uid ON assessments(uid) WHERE uid IS NOT NULL;`
 (`ALTER TABLE ADD COLUMN` não aceita `UNIQUE`, por isso o índice separado.)
+
+Idempotência: `POST /students/{id}/assessments` aceita `assessment_uid` (o mesmo uid da operação `assessment.create`
+da fila). Com uid já existente, devolve a avaliação existente e não cria outra; o `sync-push` usa o mesmo uid.
+Uid de outro aluno responde 409.
 
 ### 4.11 `notifications` — 0006 · RF-17, RF-18, RF-12, RF-14, RF-15, RF-16
 
@@ -312,7 +320,7 @@ entre aspas duplas. Índice: `CREATE INDEX ix_backup_runs_ok ON backup_runs(fini
 
 | Chave | Padrão | Validação no serviço | Origem |
 | --- | --- | --- | --- |
-| `lan_hostname` | `''` | `''`, `rosamaria.local` ou `rosamaria.home.arpa` | ADR-0003 |
+| ~~`lan_hostname`~~ | ~~`''`~~ | ~~`''`, `rosamaria.local` ou `rosamaria.home.arpa`~~ | ~~ADR-0003~~ *DESCARTADO em 20/12/2026 (nuvem)* |
 | `backup_email` | `''` | e-mail válido | CA-14.1 |
 | `backup_time` | `05:00` | `HH:MM` 00:00–23:59 | CA-14.1, RN-07 |
 
@@ -369,20 +377,20 @@ ALTER TABLE appointments DROP COLUMN version;
 Teste de cada migration (QA trava): banco em memória → `up` até N → `down` de N → esquema igual ao de
 N−1 (comparar `sqlite_master`) → `up` de novo funciona.
 
-## 6. Banco do celular (IndexedDB via Dexie)
+## 6. Banco do celular (IndexedDB via Dexie) — revisado em 20/12/2026: sem criptografia no app (ADR-0002 §10)
 
-Nome do banco: `rosamaria`. Criptografia conforme ADR-0004 §5–6: AES-GCM 256 com a **chave de dados**
-do celular; cada registro cifrado guarda `{ iv, data }` (data = JSON cifrado).
+Nome do banco: `rosamaria`. ~~Criptografia conforme ADR-0004 §5–6: AES-GCM 256 com a **chave de dados**
+do celular; cada registro cifrado guarda `{ iv, data }` (data = JSON cifrado).~~ *NÃO SE APLICA (20/12/2026): os registros ficam sem cifra no app.*
 
 | Store | Chave | Em claro | Cifrado | Conteúdo |
 | --- | --- | --- | --- | --- |
-| `meta` | `key` (texto) | **Tudo** (só o necessário para abrir) | — | `format` (versão do formato local), `kdf_salt` (PBKDF2), `key_by_code` (chave de dados trancada pelo código), `key_by_prf` + `prf_salt` (com PRF), `device_key` (`CryptoKey` não exportável, iOS < 18), `credential_id` (digital), `unlock_failures`, `locked_until` (RN-04 no celular) |
-| `snapshot` | `key`: `day:YYYY-MM-DD` ou `base` | Só a chave | Valor inteiro | Por dia: atendimentos, versão, presença, treinos, exercícios, parâmetros, marcações. `base`: alunos ativos (nome), tipos de medida, `access_code_version`, `device_id`, `device_token`, `last_sync_ok_at` |
+| `meta` | `key` (texto) | **Tudo** (só o necessário para abrir) | — | `format` (versão do formato local), ~~`kdf_salt` (PBKDF2), `key_by_code` (chave de dados trancada pelo código), `key_by_prf` + `prf_salt` (com PRF), `device_key` (`CryptoKey` não exportável, iOS < 18), `credential_id` (digital), `unlock_failures`, `locked_until` (RN-04 no celular)~~ *NÃO SE APLICA (20/12/2026): sem chaves derivadas, sem código no celular; a tentativa de login e o bloqueio são a decidir* |
+| `snapshot` | `key`: `day:YYYY-MM-DD` ou `base` | Só a chave | Valor inteiro | Por dia: atendimentos, versão, presença, treinos, exercícios, parâmetros, marcações. `base`: alunos ativos (nome), tipos de medida, ~~`access_code_version`~~, `device_id`, `device_token`, `last_sync_ok_at` |
 | `outbox` | `++seq` (auto-incremento) | Só `seq` (ordem de envio) | A operação inteira (`op_uid`, `kind`, `payload`…) | Fila de pendências (ADR-0002 §2). Avaliação lançada offline só existe aqui |
 
 Regras:
-- `op_uid` fica cifrado: o celular decifra o lote que vai mandar e sabe o `seq` de cada um para tirar da fila.
-- O **número de pendências** também é cifrado (CA-17.1 só depois do desbloqueio); contar `outbox` dá o número, mas a tela só mostra após desbloquear.
+- ~~`op_uid` fica cifrado: o celular decifra o lote que vai mandar e sabe o `seq` de cada um para tirar da fila.~~ *NÃO SE APLICA (20/12/2026): `op_uid` fica em claro.*
+- ~~O **número de pendências** também é cifrado (CA-17.1 só depois do desbloqueio); contar `outbox` dá o número, mas a tela só mostra após desbloquear.~~ *Revisado em 20/12/2026: sem cifra; quando a tela do celular mostra o número de pendências (CA-17.1) depende da trava, a decidir.*
 - `snapshot` é **substituído** a cada sincronização (dias fora de `hoje−30..hoje+14` são apagados). Sem avaliações antigas (CA-11.7, RNF-09).
 - `outbox` nunca é limpa por prazo (RN-03); só sai com resultado final do servidor.
 - `last_sync_ok_at` (ADR-0011): hora **do relógio do celular** em que terminou a última sincronização
@@ -430,9 +438,12 @@ disso: o servidor é modesto e as tabelas são pequenas.
 - **Entra:** o arquivo SQLite inteiro via `VACUUM INTO` (todas as tabelas, inclusive `schema_migrations`,
   `auth_state` com as chaves trancadas, `devices`, `sync_ops` — para a idempotência continuar valendo
   depois de restaurar — e `notifications`).
+- **Entra também:** fotos dos alunos (subpasta `data/uploads/alunos/`, a implementar) e laudos da
+  nutricionista, quando existirem; enviados de forma incremental para o Cloudflare R2 (ADR-0014).
 - **Sai:** as **linhas** de `sessions` (`DELETE FROM sessions` na cópia temporária; a tabela fica, para o
-  esquema bater com `schema_migrations`). **Fotos** (arquivos em `data/uploads`; `exercises.photo` fica
-  apontando para arquivo inexistente → "sem foto"). A senha do e-mail (`dados/segredos/email.json`) e os
+  esquema bater com `schema_migrations`). **Fotos de exercícios e aparelhos** (`data/uploads`, fora da
+  subpasta de alunos; `exercises.photo` fica apontando para arquivo inexistente → "sem foto"; a Rosa tira
+  de novo). A senha do e-mail (`dados/segredos/email.json`) e os
   certificados não estão no banco e não vão.
 
 ## 10. Dúvidas para o Arquiteto

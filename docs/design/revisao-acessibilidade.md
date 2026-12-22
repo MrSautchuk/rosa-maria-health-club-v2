@@ -32,7 +32,7 @@ na tela implementada (etapa 4).
 | 2.4.3 Ordem do foco | passa | Ordem do DOM = ordem visual; ao concluir conflito/remarcação o foco vai para o botão da tela final; diálogo devolve o foco a quem abriu |
 | 2.4.6 Títulos e rótulos | passa | Títulos de letreiro descrevem a tela ("Marcação para conferir", "Ana Souza faltou, remarcar?") |
 | 2.4.7 Foco visível | passa | `--focus` (anel dourado-tinta 6,2:1) no claro; `--focus-dark` (9,3:1) no preto; foco da caixa aparece na caixa visual |
-| **2.4.11 Foco não encoberto (2.2)** | passa com requisito | Cabeçalho preto fixo do celular e rodapé fixo "Salvar avaliação" podem cobrir o campo focado. **Front:** `scroll-padding-top` = altura do cabeçalho e `scroll-padding-bottom` = altura do rodapé fixo |
+| **2.4.11 Foco não encoberto (2.2)** | passa com requisito | Cabeçalho preto fixo do celular (`.m-head`) e topo fixo do computador (`.page-head`) podem cobrir o campo focado. **Front:** `scroll-padding-top` = altura do cabeçalho. *Estado em 20/12/2026: `html { scroll-padding-top: 72px }` no código, valor estimado (medir a altura real no celular). O rodapé fixo "Salvar avaliação" não existe no código: se for criado, precisa de `scroll-padding-bottom`* |
 | 2.5.3 Rótulo no nome | passa (corrigido) | Nome acessível do horário começa pelo texto visível: "07:30 Lotado, 4 de 4 ocupados, Seg 30/11" |
 | **2.5.7 Movimento de arrastar (2.2)** | passa | Restaurar: "Arraste o arquivo" tem o botão "Escolher arquivo"; o deslizar entre horários já tinha setas |
 | **2.5.8 Tamanho do alvo (2.2)** | passa | Todos os alvos ≥ 44 px (caixa de exercício: linha inteira ≥ 64 px; CA-19.6 pede 24 px); links "Trocar", "Esqueci o código" com 44 px de altura |
@@ -41,7 +41,7 @@ na tela implementada (etapa 4).
 | 3.3.1 / 3.3.3 Erro e sugestão | passa | Mensagens junto ao campo com `aria-describedby` e `aria-invalid`; dizem como corrigir (ex.: "Use só números, com vírgula se precisar. Ex.: 64,5") |
 | 3.3.4 Prevenção de erro | passa | Restaurar (substitui dados) tem passo de confirmação; desconectar celular e dispensar falta pedem confirmação; lotado pede confirmação |
 | **3.3.7 Entrada redundante (2.2)** | passa | Nada é pedido duas vezes no mesmo fluxo; o código novo no celular é pedido uma vez só |
-| **3.3.8 Autenticação acessível (2.2)** | passa com requisito | Código de acesso é teste de memória: permitido porque **colar e gerenciador de senhas funcionam** e há "Mostrar". **Front:** um único campo (não 6 caixinhas), sem bloquear colar, `autocomplete="current-password"`, campo `username` oculto. No celular a digital é a alternativa. Código de recuperação: aceita colar, sem distinção de maiúsculas |
+| **3.3.8 Autenticação acessível (2.2)** | passa com requisito | *Atualizado em 20/12/2026 (ADR-0012): o login é usuário e senha, não mais código de acesso; a regra continua: senha é teste de memória, permitido porque **colar e gerenciador de senhas funcionam** e há "Mostrar". Rota de código (`/auth/setup`, `/auth/unlock`) saiu do contrato.* **Front:** um único campo (não 6 caixinhas), sem bloquear colar, `autocomplete="current-password"`, campo `username` oculto. No celular a digital é a alternativa. Código de recuperação: aceita colar, sem distinção de maiúsculas |
 | 4.1.2 Nome, papel, valor | passa | Presente/Falta com `aria-pressed`; indicador de conexão com `aria-expanded`; botão indisponível com `aria-disabled` + `aria-describedby` (continua focável e lê o motivo); abas com `aria-selected` (**front:** setas ← → entre abas) |
 | 4.1.3 Mensagens de status | passa (corrigido) | Região `aria-live="polite"` para avisos curtos, resultado do teste de backup e "Supino reto feito. 2 de 4 exercícios." A contagem da espera **era anunciada a cada segundo** → agora só no início ("Tente de novo em 30 segundos") e no fim ("Pode tentar de novo") |
 
@@ -49,12 +49,14 @@ na tela implementada (etapa 4).
 
 | Item | Resultado | Evidência |
 | --- | --- | --- |
-| Animações desligadas | passa | `prefers-reduced-motion: reduce` desliga transições e o giro do spinner; nada aparece só por animação |
-| Zoom 200% e fonte grande | passa | Reflow acima; botões com `min-height` e quebra de linha |
-| Alto contraste do Windows | passa | `forced-colors: active`: bordas em `CanvasText`, foco em `Highlight`, caixa marcada em `Highlight` |
-| Modo escuro | n.a. | O sistema não tem tema escuro; mantém as próprias cores (já com cabeçalho preto) |
+| Animações desligadas | passa (corrigido em 20/12/2026) | `prefers-reduced-motion: reduce` desliga transições e o giro do spinner. **Falha achada no código:** o cartão do login (`.auth-card`, 4 s) estava excluído da regra global e girava com o ponteiro; agora `auth.css` zera a transição e o giro. A pílula da marca continua com 0,5 s (dentro do limite de 500 ms) |
+| Zoom 200% e fonte grande | passa no protótipo; não verificado no código | Reflow acima; botões com `min-height` e quebra de linha. Tamanhos de texto em `rem` (`--fs-*`), então a fonte do sistema vale. Falta medir com zoom 200% no navegador (pendência) |
+| Alto contraste do Windows | passa (corrigido em 20/12/2026) | Estava **só no protótipo**. No código o foco usava `box-shadow` (que o modo de alto contraste remove) e ficava invisível. Agora `base.css` tem `@media (forced-colors: active)`: contorno `Highlight` no foco (campos e caixa de exercício incluídos) e caixa marcada em `Highlight` |
+| Tema escuro | passa (**correção**: não é "n.a.") | O app é **só escuro** (`tokens.css`: `color-scheme: dark`, sem tema claro). Ignorar o modo claro do Windows é o comportamento certo. Contraste medido nos tokens reais, ver tabela no fim |
 
-## Contraste dos pares novos (calculado)
+## Contraste dos pares novos (calculado no protótipo claro, rodada 2: superado)
+
+*Esta tabela usa as cores do protótipo (fundo claro, ex.: `#2E6B4E`). Não vale para o app, que é escuro. Os números do app estão na seção "Rodada 3" no fim.*
 
 | Par (texto/elemento → fundo) | Razão | Uso |
 | --- | --- | --- |
@@ -119,3 +121,54 @@ com o script de auditoria (contraste, nome acessível, alvo ≥ 24 px): **sem fa
 
 **Resumo dos ajustes:** 13 passa, 0 falha. Total da rodada 2: **45 passa, 0 falha, 1 n.a.**
 Requisitos novos para o front estão em `pacote-front.md` §8.
+
+---
+
+## Rodada 3 — ambientes da nuvem (20/12/2026)
+
+Motivo: o sistema saiu da rede local. Hoje roda na Oracle, em HTTPS pelo Caddy, com login por usuário e
+senha (ADR-0012) e backup em outra hospedagem (ADR-0014). Esta rodada revisou o **código** do front
+(`src/styles`, `src/components`) para os ambientes do RNF-03 e do RNF-13, sem rodar navegador nem
+leitor de tela. Tudo abaixo é verificação **estática** (leitura do CSS e cálculo de contraste).
+
+### O que foi corrigido no código
+
+| Arquivo | Problema | Correção |
+| --- | --- | --- |
+| `src/styles/base.css` | Alto contraste do Windows: foco só com `box-shadow`, que some em `forced-colors` | `@media (forced-colors: active)`: contorno de 3 px em `Highlight` no foco (`:focus-visible`, campos e caixa de exercício); caixa marcada em `Highlight` |
+| `src/styles/base.css` | Foco de âncora (links internos) pode ficar atrás do cabeçalho fixo | `html { scroll-padding-top: 72px }` (valor estimado; medir) |
+| `src/styles/auth.css` | Cartão do login girava com 4 s de transição mesmo com animações desligadas (a regra global excluía `.auth-card`) | Bloco `prefers-reduced-motion`: transições em 0,01 ms, sem giro, sem brilho que passa |
+| `src/styles/components.css` | Borda dos campos `line-strong` = 1,4:1 sobre o fundo (precisa de 3:1 para identificar o campo) | `text-muted` (6,7:1) |
+| `src/styles/layout.css` | Mesma borda nos campos da tabela de editor de bloco | `text-muted` |
+| `src/styles/mobile.css` | Caixa de exercício com borda `line-strong` = 1,4:1 e hover em `gold-dim` (1,6:1) | Borda `text-muted`; hover em `gold` |
+
+Nenhum token foi alterado (`tokens.css` é travado por `tests/contrast-tokens.test.js`).
+
+### Contraste dos tokens do app (tema escuro, calculado)
+
+| Par (texto/elemento → fundo) | Razão | Situação |
+| --- | --- | --- |
+| `text` #f4f1ea → `bg` #09090b | 17,6:1 | passa |
+| `text-muted` #a19b90 → `surface` #141417 | 6,7:1 | passa |
+| `text-muted` → `surface-sunken` #0c0c0e (campos) | 7,1:1 | passa |
+| `text-subtle` #857f75 → `bg` #09090b | 5,0:1 | passa (texto pequeno, limite 4,5:1) |
+| `text-subtle` → `surface` #141417 | 4,6:1 | passa, no limite: não usar em texto menor que 12 px sobre `surface` sem folga |
+| `gold-ink` #e0be76 → `surface` | 10,3:1 | passa |
+| `on-gold` #11100c → `gold` #d4af62 | 9,2:1 | passa |
+| `success` #4ade80 / `danger` #f87171 / `warning` #fbbf24 → `surface` | 10,6 / 6,7 / 11,0:1 | passa |
+| `success` sobre `success-soft` | 8,2:1 | passa |
+| `danger` sobre `danger-soft` | 5,6:1 | passa |
+| `warning` sobre `warning-soft` | 8,5:1 | passa |
+| Anel de foco `#e0be76` → `surface` | 10,3:1 | passa (3:1 pedido) |
+| `line` #232220 → `surface` (borda decorativa) | 1,2:1 | não identifica controle: ok só como divisor |
+| `line-strong` #32302b → `surface` | 1,4:1 | não basta para campo ou caixa (corrigido acima) |
+
+### Pendências de acessibilidade (não corrigidas aqui)
+
+1. **Zoom 200% e fonte do sistema grande**: não medido no navegador. Precisa de QA (1366 px com zoom 200% = 683 px úteis).
+2. **Alto contraste, estados ativos**: itens de navegação, abas, chips e botão selecionado usam `background` ou `box-shadow`, que o modo de alto contraste apaga. Só o foco e a caixa de exercício foram tratados. Cada componente precisa de `outline` ou borda em `forced-colors`.
+3. **Altura real do cabeçalho**: confirmar o `72px` do `scroll-padding-top` no celular (`.m-head`, com barra de dia) e no computador (`.page-head`).
+4. **Rodapé fixo "Salvar avaliação"**: não existe no código. Se for criado, `scroll-padding-bottom` junto.
+5. **Teste com leitor de tela e axe**: segue para o QA na tela implementada (TalkBack, VoiceOver, NVDA).
+6. **Alvos de toque**: os controles de 36 px (`.m-dot`, bolinhas do dia) e 40 px (`.m-icon-btn`) passam do mínimo de 24 px do RNF-13, mas ficam abaixo dos 44 px pedidos para o celular na própria revisão. Os `.btn` de desktop ficam em 38 px. Decidir se sobe para 44 px.
+7. **Textos de erro e de ambiente** (NET-, "Cód. de erro"): o texto de T-15.1 ainda fala em "Wi-Fi do estúdio" e "computador ligado". Ver `textos-da-interface.md`.

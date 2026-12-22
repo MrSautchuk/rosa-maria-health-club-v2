@@ -1,4 +1,6 @@
 // Cliente da API. Erros chegam como ApiError com a mensagem do servidor em português.
+import { isSessionExpired } from './session.js';
+
 export class ApiError extends Error {
   constructor(status, message, data = {}) {
     super(message);
@@ -30,7 +32,7 @@ async function request(method, url, body, headers = {}) {
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && !url.startsWith('/auth/') && !url.startsWith('/public/') && onUnauthorized) {
+    if (onUnauthorized && isSessionExpired({ status: res.status, code: data.code, url })) {
       onUnauthorized();
     }
     throw new ApiError(res.status, data.error ?? 'Algo deu errado. Tente novamente.', data);
@@ -42,6 +44,7 @@ export const api = {
   get: (url) => request('GET', url),
   post: (url, body = {}) => request('POST', url, body),
   put: (url, body = {}) => request('PUT', url, body),
+  patch: (url, body = {}) => request('PATCH', url, body),
   del: (url) => request('DELETE', url),
   upload: (url, blob) => request('PUT', url, blob, { 'Content-Type': blob.type }),
 };

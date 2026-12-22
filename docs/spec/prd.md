@@ -15,7 +15,7 @@ há login nem cópia de segurança fora do computador.
 1. **Celular independente** (RF-11): a Rosa vê agenda e treinos e marca presença, falta e treino feito
    sem o computador; as marcações ficam guardadas sem prazo e sobem sozinhas quando os dois se
    encontram. Conflitos: vale a mais recente, com as duas versões sinalizadas (RF-12, RN-01).
-2. **Código de acesso** (RF-13): `RM-` + 6 números gerado pelo sistema, bloqueio conforme RN-11 (computador 15 min; celular ao fechar e após 5 min, com digital),
+2. **Código de acesso** (RF-13): `RM-` + 6 números gerado pelo sistema, bloqueio conforme RN-11 (computador 15 min; celular ao abrir do zero e após mais de 5 min fora, com digital ou PIN/padrão do aparelho, revisado em 20/12/2026 pelo ADR-0009; antes: ao fechar e após 5 min, com digital),
    conferido offline, espera crescente após 5 erros; código de recuperação longo guardado pelo Allan.
 3. **Backup diário por e-mail** (RF-14): sem fotos, criptografado, no horário escolhido, recuperado ao
    ligar se perdeu o horário, alerta com código de erro desde a primeira falha.
@@ -24,7 +24,7 @@ há login nem cópia de segurança fora do computador.
    faltou, remarcar?", com até 3 melhores horários e a agenda em vermelho (lotado) e verde (vaga).
 6. **Exercício por exercício** (RF-19, RN-12): caixa em cada exercício, riscado ao marcar; treino
    realizado quando todos estão marcados. Sai o botão "Marcar treino como realizado".
-7. **Desbloqueio por digital** no celular (CA-13.7, RN-11): bloqueia ao fechar e após 5 min.
+7. **Desbloqueio pelo celular** (CA-13.7, RN-11, revisado em 20/12/2026 pelo ADR-0009): digital ou PIN/padrão do aparelho; trava ao abrir do zero e após mais de 5 min fora. ~~**Desbloqueio por digital** no celular (CA-13.7, RN-11): bloqueia ao fechar e após 5 min.~~
 8. **Matriz de ambientes** (RNF-01 a RNF-06): Android 10+/iOS 16.4+, Windows 10/11 Chrome/Edge,
    animações desligadas, zoom 200%, fonte grande, modo escuro, alto contraste, economia de bateria,
    rede instável, IP mudando, antivírus.

@@ -4,6 +4,13 @@
 > (T-02.10), travar na hora no celular (T-03.1c, T-16.2), "Trocar" a senha do e-mail protegido pelo
 > código de recuperação (T-12.19 a T-12.22), nome do celular automático e renomeável (T-12.23 a
 > T-12.26) e avisos de 3 dias sem envio (T-07.11, T-07.12).
+>
+> **Atualizado em 21/12/2026** (decisões do Allan): "Usar o código" passa a **"Usar a senha"** (T-05.2, T-05.3,
+> T-05.5, aprovado); NET-102 com texto do catálogo e sem referência a Wi-Fi do estúdio nem a computador ligado
+> (T-15.1); "Continuar usando" removido do celular (T-16.2); sessão vencida com texto novo (T-03.9, T-03.10);
+> indicador de envio (T-07.13) e diálogo do Sair com pendências (T-07.14).
+
+> **Revisado em 20/12/2026 pelo ADR-0009** (celular): T-03.1b, T-03.1c, T-04.4, T-05 (inteiro) e T-16.2. Os textos marcados como proposta são para o ui-ux-specialist validar; o aviso de celular sem bloqueio de tela vem do ADR.
 
 Português simples, termos do `docs/spec/glossario.md` (aluno, treino, atendimento, presença, falta,
 remarcação, computador, código de acesso, código de recuperação, backup, código de erro). Sem
@@ -48,8 +55,8 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | ID | Onde | Texto |
 | --- | --- | --- |
 | T-03.1 | Título / apoio (computador) | Sistema travado · Travou sozinho por segurança depois de 15 minutos sem uso. |
-| T-03.1b | Apoio (celular) | Para abrir, use a digital ou o código de acesso. |
-| T-03.1c | Celular travado ao voltar (app em segundo plano ou tela do aparelho bloqueada, CA-13.2) | Sem texto extra: abre direto W05 ("Toque no leitor de digital") ou W04. Por falta de uso (5 min): apoio "Travou sozinho por segurança depois de 5 minutos sem uso." |
+| T-03.1b | Apoio (celular) | Revisado em 20/12/2026 (ADR-0009): sem uso no celular. ~~Para abrir, use a digital ou o código de acesso.~~ |
+| T-03.1c | Celular travado ao abrir do zero ou voltar depois de mais de 5 min fora (ADR-0009) | Revisado em 20/12/2026: sem texto extra; abre direto o prompt do Android (T-05.1). Não existe mais trava por falta de uso no celular. ~~Sem texto extra: abre direto W05 ("Toque no leitor de digital") ou W04. Por falta de uso (5 min): apoio "Travou sozinho por segurança depois de 5 minutos sem uso."~~ |
 | T-03.2 | Campo | Código de acesso · dica: Os 6 números depois de RM- · botão do campo: Mostrar / Esconder |
 | T-03.3 | Botão | Abrir · carregando: Conferindo… |
 | T-03.4 | Erro (1º a 4º) | O código não confere. Confira os números e tente de novo. |
@@ -58,19 +65,30 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | T-03.6 | Espera (RN-04) | Muitas tentativas erradas. Tente de novo em {m:ss}. · ao zerar (leitor): Pode tentar de novo. |
 | T-03.7 | Falha inesperada | Não deu para conferir o código agora. Feche e abra o sistema de novo. Se continuar, avise o Allan. · Cód. de erro AUTH-901 |
 | T-03.8 | Link | Esqueci o código |
+| T-03.9 | Login com sessão vencida (AUTH-301, aviso na tela de entrada; revisado em 21/12/2026) | Seu acesso venceu. Entre de novo para continuar. |
+| T-03.10 | Login com sessão vencida e marcações não enviadas (acrescenta ao T-03.9; 21/12/2026) | Suas marcações não enviadas continuam guardadas. |
 | T-04.4 | Esqueci (celular) | Para criar um código novo, use o computador com o código de recuperação, que fica com o Allan. Até lá, se tiver a digital cadastrada, ela continua abrindo o celular. |
 
-## T-05 — Digital no celular
+## T-05 — Digital no celular (revisado em 20/12/2026 pelo ADR-0009: prompt do Android, sem WebAuthn)
 
 | ID | Onde | Texto |
 | --- | --- | --- |
 | T-05.1 | W05 | Toque no leitor de digital · O leitor do celular já abriu. |
-| T-05.2 | Botões | Usar a digital / Usar o código |
-| T-05.3 | W05b | Quer abrir com a digital? · É mais rápido que digitar o código. O código continua valendo. · Usar a digital / Agora não |
+| T-05.2 | Botões (aprovado em 21/12/2026) | Usar a digital / Usar a senha |
+| T-05.3 | W05b (aprovado em 21/12/2026) | Quer abrir com a digital? · É mais rápido que digitar a senha. A senha continua valendo. · Usar a digital / Agora não |
 | T-05.4 | W05b sucesso | Pronto. Na próxima vez, é só tocar no leitor. |
-| T-05.5 | Falhou | A digital não foi reconhecida. Use o código de acesso. |
+| T-05.5 | Falhou (aprovado em 21/12/2026) | A digital não foi reconhecida. Use a senha. |
 | T-05.6 | Endereço por IP | Neste endereço o celular só abre com o código de acesso. |
 | T-05.7 | W05c | O código de acesso mudou · Você trocou o código no computador. Digite o código novo uma vez para continuar usando a digital. · Confirmar |
+| T-05.8 | W05 trava do PWA (ADR-0015), título | Sistema travado |
+| T-05.9 | W05 trava do PWA, apoio ao abrir | Para abrir, use a digital ou o código do celular. |
+| T-05.10 | W05 trava do PWA, apoio por falta de uso (5 min) | Travou sozinho por segurança depois de 5 minutos sem uso. |
+| T-05.11 | W05 trava do PWA, botões | Desbloquear (principal) / Usar a senha (volta ao login; a cópia e a fila ficam como estão) |
+| T-05.12 | W05 trava do PWA, espera | Conferindo… |
+| T-05.13 | W05 trava do PWA, cancelou ou não reconheceu | Não foi reconhecido. Tente de novo ou use a senha. |
+| T-05.14 | W05 trava do PWA, outra falha | Não deu para desbloquear agora. Tente de novo ou use a senha. |
+| T-05.15 | Aviso fixo, celular sem digital nem código de tela (ADR-0015 §8) | Este celular não tem digital nem código de tela. O app abre sem trava. Ative um código de tela nas configurações do aparelho. |
+| T-05.16 | Aviso, Safari do iPhone fora da Tela de Início (ADR-0015 §11) | Instale o app: toque em Compartilhar e depois em Adicionar à Tela de Início. · Agora não |
 
 ## T-07 — Conexão, pendências e avisos
 
@@ -88,6 +106,9 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | T-07.10 | Não lido (leitor) | Novo |
 | T-07.11 | Central do sistema: celular há 3 dias sem enviar (CA-17.4, texto do Allan) | Título: O celular {nome} não sincroniza há 3 dias · Corpo: As marcações feitas nele desde {dd/mm} ainda não chegaram aqui. Abra o Rosa Maria nesse celular com internet. · botão: Ver celulares · some sozinho na próxima vez que o celular enviar |
 | T-07.12 | Central e linha de aviso do celular: 3 dias sem enviar (CA-17.4, texto do Allan) | Título: Este celular não sincroniza há 3 dias · Corpo: Abra o Rosa Maria com internet. As marcações vão sozinhas. · some sozinho no próximo envio |
+| T-07.13 | Indicador de envio do celular (21/12/2026): enquanto a fila sai, e por 4 s quando esvazia | Enviando… · Tudo enviado ✓ (aviso curto: a Rosa pode fechar o app). Sem marcação pendente e sem envio, o indicador não aparece. |
+| T-07.14 | Sair com marcações não enviadas (diálogo do app, no lugar do aviso do navegador; 21/12/2026) | Título: Sair com marcações pendentes? · Corpo: Há {X} marcações não enviadas. Elas ficam guardadas neste celular e seguem quando você voltar a ter internet. Sair mesmo assim? (1: "Há 1 marcação não enviada.") · botões: Sair mesmo assim / Cancelar |
+| T-07.15 | Sair com envio, antes do diálogo | Sem texto próprio: o indicador mostra Enviando… enquanto a fila sai (tempo máximo curto). Se tudo subir, o Sair acontece sem diálogo. |
 
 ## T-08 — Atendimento: exercício por exercício
 
@@ -176,13 +197,87 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 
 ## T-15/16/17 — Rede, bloqueio e atualização
 
+> **Nota (20/12/2026):** a versão antiga de T-15.1 ("Não estou achando o computador", "Wi-Fi do estúdio") é de antes da nuvem. A proposta abaixo ainda não foi aprovada pelo Allan e ainda não existe no código (`src/`); aprovar antes de implementar.
+
 | ID | Onde | Texto |
 | --- | --- | --- |
-| T-15.1 | Celular não acha (2 min) | Não estou achando o computador · 1. Confira se o computador está ligado e com o Rosa Maria aberto. 2. Confira se o celular está no Wi-Fi do estúdio. · Procurar de novo · Cód. de erro NET-102 · Você pode continuar marcando normalmente. |
+| T-15.1 | Celular não acha (2 min) | *Proposta de 20/12/2026 (nuvem; o texto antigo falava em computador e Wi-Fi do estúdio, ver nota acima):* Não estou conseguindo falar com o sistema · 1. Confira se o celular tem internet (Wi-Fi ou dados). 2. Toque em Procurar de novo. Se continuar, avise o Allan. · Procurar de novo · Cód. de erro NET-102 · Você pode continuar marcando normalmente. || T-16.1 | Aviso de bloqueio, computador (só por falta de uso: 60 s antes dos 15 min) | Vai travar por segurança · O sistema trava em {m:ss} por falta de uso. O que você digitou fica guardado. · Continuar usando |
 | T-16.1 | Aviso de bloqueio, computador (só por falta de uso: 60 s antes dos 15 min) | Vai travar por segurança · O sistema trava em {m:ss} por falta de uso. O que você digitou fica guardado. · Continuar usando |
-| T-16.2 | Aviso de bloqueio, celular (só por falta de uso: 30 s antes dos 5 min) | Vai travar por segurança · O app trava em {m:ss} por falta de uso. O que você marcou fica guardado. · Continuar usando · (app em segundo plano ou tela do aparelho bloqueada: trava na hora, sem aviso) |
+| T-16.2 | Aviso de bloqueio, celular: **REMOVIDO em 21/12/2026 por decisão do Allan** (não há mais aviso antes de travar no celular) | Sem texto. Após 5 min sem uso, a trava só tranca a cópia local: não apaga nada, e o que foi marcado segue guardado. · (app em segundo plano ou tela do aparelho bloqueada: trava na hora, sem aviso) |
 | T-17.1 | Atualização ok | Atualização concluída · Versão {v} instalada. Seus dados foram preservados. · Abrir o sistema |
 | T-17.2 | Atualização falhou | A atualização não deu certo · Voltamos para a versão {v anterior}. Seus dados estão como antes. Avise o Allan. · Cód. de erro UPD-201 |
 | T-17.3 | Celular atualizado | App atualizado para a versão {v}. |
+
+## T-18 — Painel administrativo: geral, menu e sessão (só superuser, 20/12/2026)
+
+> Estas telas são só para o superuser. Usam os termos do `glossario.md` e, como o T-07.11, o nome da
+> spec: "sincronização" (só em T-22.6). Os códigos são os do `openapi.yaml`; a lista oficial (#26) vem depois.
+
+| ID | Onde | Texto |
+| --- | --- | --- |
+| T-18.1 | Menu (computador) só para superuser | Grupo: Administração · itens: Saúde do sistema / Usuários / Erros / Auditoria |
+| T-18.2 | Faixa e apoio da página | Administração · Só o administrador do sistema vê esta área. |
+| T-18.3 | Sessão do painel venceu (mais curta que a do app) | Sua sessão da administração venceu por segurança. Entre de novo para continuar. · Botão: Entrar de novo |
+| T-18.4 | Ação recusada pelo servidor (403) | Seu acesso não permite esta ação. · Cód. de erro AUTH-306 |
+
+## T-19 — Painel administrativo: Usuários
+
+| ID | Onde | Texto |
+| --- | --- | --- |
+| T-19.1 | Título e botão da lista (W18) | Usuários · botão: Novo usuário |
+| T-19.2 | Estado (`UserStateTag`) | Ativo · Bloqueado · Troca de senha pendente · Desativado |
+| T-19.3 | Papéis (mapeamento do `role_code`; o código nunca aparece na tela) | `personal` → Personal · `nutritionist` → Nutricionista · `superuser` → Administrador (confirmar nomes: pergunta 6) |
+| T-19.3b | Estado (mapeamento do `state` do servidor, na ordem de prioridade) | `inativo` → Desativado · `bloqueado` → Bloqueado · `troca_pendente` → Troca de senha pendente · `ativo` → Ativo |
+| T-19.4 | Último acesso | Último acesso: {dd/mm/aaaa hh:mm} · sem acesso: Nunca entrou |
+| T-19.5 | Formulário Novo usuário (W18b) | Título: Novo usuário · Campos: Nome (obrigatório) / Usuário (dica: Pelo menos 3 caracteres: letras, números, ponto, traço ou sublinhado. Ex.: maria.silva) / Papel (obrigatório) / Contato (opcional; dica: Telefone ou e-mail, para você localizar a pessoa.) · Botões: Criar usuário / Voltar · Erros: Informe o nome completo. / Use pelo menos 3 caracteres: letras, números, ponto, traço ou sublinhado. / Já existe um usuário com este login. Escolha outro. |
+| T-19.6 | Senha provisória, mostrada uma vez (W18c) | Título: Senha provisória de {nome} · Aviso: Anote ou copie agora. Ela aparece só nesta tela. · Apoio: {nome} troca a senha no primeiro acesso. · Botões: Copiar senha / Copiada ✓ (2 s) · Caixa: Já copiei ou anotei a senha. · Botão: Fechar · Motivo desabilitado: Marque a caixa para fechar. · Anúncio (leitor): Senha copiada. · Se o navegador não deixar copiar: Não deu para copiar. Selecione a senha e anote à mão. |
+| T-19.7 | Sair sem marcar a caixa | Título: Já copiou a senha? · Corpo: Depois de fechar, esta senha não aparece mais. Se precisar, redefina a senha da pessoa. · Botões: Voltar e copiar / Já copiei |
+| T-19.8 | Confirmar redefinir senha (W18d) | Título: Redefinir a senha de {nome}? · Corpo: A senha atual deixa de valer agora e {nome} sai de todos os aparelhos. Você vai criar uma senha provisória nova. · Botões: Redefinir senha / Voltar |
+| T-19.9 | Desbloquear (sem confirmação) | Sucesso: {nome} pode entrar de novo. · Falha: Não deu para desbloquear agora. Tente de novo. · Cód. de erro ERRO-500 |
+| T-19.10 | Editar (W18d) | Título: Editar {nome} · Campo: Pessoa ativa · Apoio: Desligada, a pessoa não entra no sistema e sai de todos os aparelhos. · Botões: Salvar alterações / Voltar · Sucesso: Dados de {nome} salvos. |
+| T-19.11 | Motivo de ação desabilitada (visível, ligado ao botão); são as mesmas mensagens que o servidor devolve (422), para não haver texto diferente | a) Você não pode alterar o seu próprio papel nem desativar a sua própria conta. · b) Não é possível rebaixar, desativar ou excluir o último superusuário ativo. · c) Você não pode excluir a sua própria conta. |
+| T-19.12 | Excluir (W18e) | Título: Excluir {nome}? · Corpo: A pessoa perde o acesso agora. Se ela já tiver histórico no sistema, ela só é desativada e o histórico fica guardado. · Botões: Excluir / Voltar · Resultado excluída: {nome} foi excluída. · Resultado desativada: {nome} tinha histórico, então foi desativada. |
+| T-19.13 | Lista vazia | Nenhum usuário cadastrado ainda. · Apoio: Crie um usuário para a pessoa entrar no sistema. · Botão: Novo usuário |
+| T-19.14 | Esc com dados digitados em Novo usuário | Descartar o que você digitou? · Botões: Descartar / Continuar editando |
+| T-19.15 | Senha não chegou na tela | Não deu para mostrar a senha. Redefina a senha da pessoa para criar uma nova. · Cód. de erro ERRO-500 |
+| T-19.16 | Carregando e erro da lista | Carregando… (T-00.1) · Não deu para carregar a lista. · Tentar de novo (T-00.2) · Cód. de erro ERRO-500 |
+
+## T-20 — Painel administrativo: Auditoria
+
+| ID | Onde | Texto |
+| --- | --- | --- |
+| T-20.1 | Título e apoio (W19) | Auditoria · Quem fez o quê e quando nas ações importantes. |
+| T-20.2 | Filtros | Ação / Pessoa / De / Até · Botões: Aplicar filtros / Limpar filtros · Celular: Filtrar · {n} filtros |
+| T-20.3 | Vazio | Nenhuma ação neste período. · Apoio: Mude as datas ou limpe os filtros. |
+| T-20.4 | Mais registros | Mostrar mais registros · carregando: Carregando… |
+| T-20.5 | Ações: código gravado pelo servidor → nome na tela (o filtro envia o código) | `login_ok` → Entrou no sistema · `login_falha` → Não conseguiu entrar · `troca_senha` → Trocou a própria senha · `usuario_criado` → Criou usuário · `usuario_alterado` → Alterou usuário · `senha_redefinida` → Redefiniu a senha · `usuario_desbloqueado` → Desbloqueou usuário · `usuario_desativado` → Desativou usuário · `usuario_excluido` → Excluiu usuário · *futuro, com o portal da nutricionista (ainda não gravado):* Consultou dados de saúde de um aluno · Enviou exame · Aprovou exame |
+| T-20.6 | Rodapé | Esta lista não mostra senha, CPF nem dado de saúde. Fica guardada por 180 dias. |
+
+## T-21 — Painel administrativo: Erros
+
+| ID | Onde | Texto |
+| --- | --- | --- |
+| T-21.1 | Título e apoio (W20) | Erros · Procure pelo código que a pessoa viu na tela. |
+| T-21.2 | Filtros | Código (dica: Ex.: AUTH-306) / Pessoa / De / Até |
+| T-21.3 | Vazio | Nenhum erro neste período. · Apoio: Se a pessoa viu um código na tela, digite-o no campo Código. |
+| T-21.4 | Linha do erro | {código} · {dd/mm/aaaa} às {hh:mm} · {nome} ({papel}) · {tela} · sem tela: Tela não informada · Botões: Ver detalhes / Esconder detalhes |
+| T-21.5 | Detalhe aberto | Número do pedido: {número} · Botão: Copiar número do pedido · Anúncio: Número copiado. · Resposta do sistema: {status} · Mensagem: {detalhe} |
+| T-21.6 | Rodapé | Os erros ficam guardados por 180 dias. Senha, CPF e dado de saúde não entram aqui. |
+
+## T-22 — Painel administrativo: Saúde do sistema
+
+| ID | Onde | Texto |
+| --- | --- | --- |
+| T-22.1 | Título e apoio (W21) | Saúde do sistema · Como está o sistema agora. |
+| T-22.2 | Versão | Versão instalada: {versão} |
+| T-22.3 | Disco e banco | Espaço livre no disco: {X} GB · Banco de dados: {Y} MB |
+| T-22.4 | Último backup, sem dado (ainda não existe) | Último backup: ainda não ligado. · Apoio: Aparece aqui quando o backup automático estiver funcionando. |
+| T-22.5 | Último backup | Deu certo em {dd/mm} às {hh:mm}. · Falhou: Falhou em {dd/mm} às {hh:mm}. Cód. de erro {BKP-xxx} · Link: Ver erros (abre a tela de Erros, W20, com o código exato no filtro) |
+| T-22.6 | Última sincronização com o celular, sem dado | Última sincronização com o celular: ainda não ligada. · Apoio: Aparece aqui quando o sistema começar a sincronizar com o celular. |
+| T-22.7 | Atualizar | Botão: Atualizar · carregando: Atualizando… · feito: Atualizado às {hh:mm}. |
+
+> Os códigos `AUTH-306`, `ERRO-500` e `BKP-xxx` seguem o `openapi.yaml`; os demais serão trocados pela lista
+> oficial (`docs/suporte/codigos-de-erro.md`, card #26). Termos: "pedido" = número do pedido de erro; "registro"
+> nunca aparece para a pessoa.
 
 > Revisão de 20/12/2026 (sistema na nuvem): T-07.11 e T-07.12 não falam mais em Wi-Fi do estúdio nem em computador ligado (ADR-0011, Revisão).

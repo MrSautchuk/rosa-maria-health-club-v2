@@ -2,16 +2,28 @@
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { AppError } from './services/errors.js';
+import * as admin from './services/admin.js';
+import { loginAndAudit } from './services/login-audit.js';
+import { logRequestError } from './middleware/error-log.js';
 import { getSetting, setSetting } from './db.js';
 import * as students from './services/students.js';
 import * as exercises from './services/exercises.js';
 import * as blocks from './services/blocks.js';
 import * as schedules from './services/schedules.js';
 import * as appts from './services/appointments.js';
+import { getRescheduleSuggestions } from './services/reschedule-suggestions.js';
+import { markExercise, undoExerciseMark } from './services/exercise-marks.js';
 import * as assessments from './services/assessments.js';
 import * as health from './services/health.js';
 import { dashboard } from './services/dashboard.js';
+import { listNotifications, markNotificationRead, dismissNotification } from './services/notifications.js';
+import * as devices from './services/devices.js';
+import { listConflicts, resolveConflict } from './services/conflicts.js';
+import { buildSnapshot } from './services/sync-snapshot.js';
+import { pushOps } from './services/sync-push.js';
+import { requireDevice } from './middleware/require-device.js';
 import * as auth from './services/auth.js';
 import { clearSessionCookie, readSessionCookie, requireAuth, writeSessionCookie } from './middleware/require-auth.js';
 import { securityHeaders } from './middleware/security-headers.js';
@@ -28,10 +40,21 @@ const id = (req, name = 'id') => {
   return n;
 };
 
+const clientIp = (req) => req.ip || req.socket?.remoteAddress || '';
+
+// Quem fez a ação, para a trilha do painel (o usuário da sessão e o IP).
+const actorOf = (req) => ({ id: req.user?.id, username: req.user?.username, role_code: req.user?.role_code, ip: clientIp(req) });
+
 export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
   const app = express();
   app.disable('x-powered-by');
   if (process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true') app.set('trust proxy', 1);
+  // Número do pedido (8 caracteres): vai no cabeçalho X-Request-Id e no registro de erros.
+  app.use((req, res, next) => {
+    req.requestId = randomUUID().slice(0, 8);
+    res.set('X-Request-Id', req.requestId);
+    next();
+  });
   // Cabeçalhos de segurança em toda resposta (CSP, nosniff, HSTS só em HTTPS etc.)
   app.use(securityHeaders());
   app.use('/api', express.json({ limit: '200kb' }));
@@ -49,10 +72,10 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
     return session ? { authenticated: true, user: session.user } : { authenticated: false, user: null };
   }));
   api.post('/auth/login', r((req, res) => {
-    const { token, user } = auth.login(db, {
+    const { token, user } = loginAndAudit(db, {
       username: req.body?.username,
       password: req.body?.password,
-      ip: req.ip || req.socket?.remoteAddress || '',
+      ip: clientIp(req),
     });
     writeSessionCookie(req, res, token);
     return { user };
@@ -67,12 +90,20 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
   api.get('/public/anamnesis/:token', r((req) => health.getPublicAnamnesis(db, req.params.token, req.ip || req.socket?.remoteAddress || '')));
   api.post('/public/anamnesis/:token', r((req) => health.submitPublicAnamnesis(db, req.params.token, req.body ?? {}, req.ip || req.socket?.remoteAddress || '')));
 
+  // Sincronização do celular (ADR-0002 §3, §4): device token no lugar da sessão de usuário (ADR-0011).
+  api.get('/sync/snapshot', requireDevice(db), r((req) => buildSnapshot(db, req.device)));
+  api.post('/sync/push', requireDevice(db), r((req) => pushOps(db, req.device, req.body ?? {})));
+
   api.use(requireAuth(db));
   // Primeiro acesso: com senha provisória, só a troca de senha passa (AUTH-307). Antes do papel.
   api.use(requirePasswordChange());
   // Papel por rota (tabela em shared/domain/permissions.js). Fechado por padrão: vale para tudo abaixo.
   api.use(requireRole());
-  api.post('/auth/change-password', r((req) => auth.changePassword(db, req.user.id, req.sessionId, req.body ?? {})));
+  api.post('/auth/change-password', r((req) => {
+    const out = auth.changePassword(db, req.user.id, req.sessionId, req.body ?? {});
+    admin.writeAudit(db, { actor: actorOf(req), action: 'troca_senha' });
+    return out;
+  }));
 
   // Configurações
   api.get('/settings', r(() => ({
@@ -128,6 +159,25 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
 
   api.get('/dashboard', r(() => dashboard(db)));
 
+  // Central de avisos (RF-17, RF-18)
+  api.get('/notifications', r((req) => listNotifications(db, req.query.status ?? 'open')));
+  api.post('/notifications/:id/read', r((req) => markNotificationRead(db, id(req))));
+  api.post('/notifications/:id/dismiss', r((req) => dismissNotification(db, id(req))));
+
+  // Conflitos de alterações (RF-12, RN-01): conferir as duas versões e manter ou trocar.
+  api.get('/conflicts', r((req) => listConflicts(db, req.query.status ?? 'open')));
+  api.post('/conflicts/:id/resolve', r((req) => resolveConflict(db, id(req), req.body?.choice)));
+
+  // Celulares (ADR-0011, RF-13): registro pelo celular (201), lista, renomear e revogar (204).
+  api.get('/devices', r(() => devices.listDevices(db)));
+  api.post('/devices', (req, res, next) => {
+    try { res.status(201).json(devices.registerDevice(db, req.body ?? {})); } catch (err) { next(err); }
+  });
+  api.patch('/devices/:deviceId', r((req) => devices.renameDevice(db, req.params.deviceId, req.body ?? {})));
+  api.delete('/devices/:deviceId', (req, res, next) => {
+    try { devices.revokeDevice(db, req.params.deviceId); res.status(204).end(); } catch (err) { next(err); }
+  });
+
   // Alunos
   api.get('/students', r(() => students.listStudents(db)));
   api.post('/students', r((req) => students.createStudent(db, req.body)));
@@ -178,12 +228,10 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
   api.get('/appointments/:id', r((req) => appts.getAppointmentView(db, id(req))));
   api.put('/appointments/:id/attendance', r((req) => appts.setAttendance(db, id(req), req.body.status)));
   api.post('/appointments/:id/reschedule', r((req) => appts.rescheduleAppointment(db, id(req), req.body, { force: !!req.body.force })));
-  api.post('/appointments/:id/executions', r((req) => appts.markExecution(db, id(req), Number(req.body.block_id))));
-  api.put('/appointments/:id/executions/items', r((req) => appts.toggleExecutionItem(db, id(req), {
-    blockId: Number(req.body?.block_id),
-    itemId: Number(req.body?.item_id),
-    done: Boolean(req.body?.done),
-  })));
+  api.get('/appointments/:id/reschedule-suggestions', r((req) => getRescheduleSuggestions(db, id(req))));
+  // RF-19 (ADR-0008): marcação por exercício. A rota de treino inteiro (executions) saiu de vez.
+  api.post('/appointments/:id/exercise-marks', r((req) => markExercise(db, id(req), req.body ?? {})));
+  api.post('/exercise-marks/:uid/undo', r((req) => undoExerciseMark(db, req.params.uid)));
   api.put('/appointments/:id/executions/items/adjust', r((req) => appts.adjustExecutionItem(db, id(req), {
     blockId: Number(req.body?.block_id),
     itemId: Number(req.body?.item_id),
@@ -194,8 +242,18 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
     rest: req.body?.rest,
   })));
   api.put('/appointments/:id/feedback', r((req) => appts.saveSessionFeedback(db, id(req), req.body ?? {})));
-  api.post('/executions/:id/revert', r((req) => appts.revertExecution(db, id(req))));
   api.get('/attendance', r((req) => appts.attendanceReport(db, req.query)));
+
+  // Painel do superuser (só o papel superuser: shared/domain/permissions.js). Ações entram na trilha.
+  api.get('/admin/users', r(() => ({ items: admin.listUsers(db) })));
+  api.post('/admin/users', r((req) => admin.createUser(db, actorOf(req), req.body ?? {})));
+  api.put('/admin/users/:id', r((req) => admin.updateUser(db, actorOf(req), id(req), req.body ?? {})));
+  api.delete('/admin/users/:id', r((req) => admin.deleteUser(db, actorOf(req), id(req))));
+  api.post('/admin/users/:id/reset-password', r((req) => admin.resetPassword(db, actorOf(req), id(req))));
+  api.post('/admin/users/:id/unlock', r((req) => admin.unlockUser(db, actorOf(req), id(req))));
+  api.get('/admin/audit', r((req) => admin.listAudit(db, req.query)));
+  api.get('/admin/errors', r((req) => admin.listErrors(db, req.query)));
+  api.get('/admin/health', r(() => admin.health(db)));
 
   api.use((req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
   app.use('/api', api);
@@ -229,12 +287,14 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
   // Erros
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
+    logRequestError(db, req, err);
     if (err instanceof AppError) return res.status(err.status).json({ error: err.message, ...err.extra });
     if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Arquivo muito grande (máximo 5 MB).' });
     if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Dados inválidos.' });
     if (err.status === 404) return res.status(404).json({ error: 'Arquivo não encontrado.' });
     console.error(err);
-    res.status(500).json({ error: 'Erro inesperado no servidor. Tente novamente.' });
+    // Número do pedido só no erro interno: os demais erros têm código próprio e os testes fixam o corpo deles.
+    res.status(500).json({ error: 'Erro inesperado no servidor. Tente novamente.', request_id: req.requestId });
   });
 
   return app;

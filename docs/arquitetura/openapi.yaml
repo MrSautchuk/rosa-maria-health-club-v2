@@ -30,6 +30,7 @@ security:
   - deviceToken: []
 tags:
   - name: Sistema
+  - name: Painel
   - name: Acesso
   - name: Aparelhos
   - name: Sincronização
@@ -579,48 +580,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/ServerError"
-  "/appointments/{id}/executions/items":
-    put:
-      tags:
-        - Atendimentos
-      summary: "Marcar ou desmarcar um exercício feito no atendimento"
-      operationId: toggleExecutionItem
-      x-requirement: RF-19
-      x-roles: [personal]
-      description: "Marca (done true) ou desmarca (done false) um item do bloco previsto. Quando todos os itens do bloco ficam feitos, o bloco é registrado como execução feita. Não funciona com falta no atendimento."
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            minimum: 1
-          description: Identificador do atendimento
-      requestBody:
-        required: true
-        content:
-          "application/json":
-            schema:
-              $ref: "#/components/schemas/ExecutionItemToggleInput"
-      responses:
-        "200":
-          description: OK. Devolve o atendimento atualizado.
-          content:
-            "application/json":
-              schema:
-                $ref: "#/components/schemas/AppointmentView"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/ServerError"
   "/appointments/{id}/executions/items/adjust":
     put:
       tags:
@@ -746,13 +705,12 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/devices":
     get:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Aparelhos
       summary: Aparelhos registrados (celulares)
       operationId: listDevices
       x-requirement: RF-13, RF-16
+      x-roles: [personal]
       responses:
         "200":
           description: OK
@@ -767,13 +725,12 @@ paths:
         "500":
           $ref: "#/components/responses/ServerError"
     post:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Aparelhos
       summary: Registra este celular (exige sessão aberta pelo código)
       operationId: registerDevice
       x-requirement: RF-11, RF-13
+      x-roles: [personal]
       description: "O device_token aparece só nesta resposta; o celular guarda cifrado (ADR-0004). No banco fica só o resumo. Nome automático (CA-17.5, ADR-0011): o celular manda só o tipo do aparelho; o servidor dá o nome \"Android\" ou \"iPhone\" e, se já houver um celular ativo com esse nome, acrescenta \" 2\", \" 3\"… (T-12.23). Não se lê o modelo do aparelho."
       requestBody:
         required: true
@@ -822,13 +779,12 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/devices/{deviceId}":
     patch:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Aparelhos
       summary: "Renomeia um celular (Configurações › Celular)"
       operationId: renameDevice
       x-requirement: CA-17.5, RF-13
+      x-roles: [personal]
       description: "O servidor tira os espaços do começo e do fim. Regras (ADR-0011): 1 a 30 caracteres; sem repetir o nome de outro celular ativo (sem diferenciar maiúsculas). Erros em errors.name (422): vazio, longo ou repetido (T-12.25). Celular revogado ou inexistente: 404. O nome novo vale na hora na lista, nos conflitos (device_name) e no título do aviso de 3 dias que estiver aberto."
       security:
         - cookieSession: []
@@ -870,13 +826,12 @@ paths:
         "500":
           $ref: "#/components/responses/ServerError"
     delete:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Aparelhos
       summary: Revoga um celular (perdido ou trocado). O token para de valer na hora
       operationId: revokeDevice
       x-requirement: RF-13
+      x-roles: [personal]
       description: Também resolve o aviso de 3 dias (device_stale) desse celular, se houver.
       parameters:
         - name: deviceId
@@ -896,8 +851,7 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/sync/snapshot":
     get:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      x-auth: "Device token (Authorization: Bearer); sem sessão de usuário (ADR-0002 §4, ADR-0011)"
       tags:
         - Sincronização
       summary: "Cópia para o celular: hoje−30 até hoje+14"
@@ -917,8 +871,7 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/sync/push":
     post:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      x-auth: "Device token (Authorization: Bearer); sem sessão de usuário (ADR-0002 §4, ADR-0011)"
       tags:
         - Sincronização
       summary: Envia um lote de até 100 operações da fila do celular
@@ -959,8 +912,6 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/conflicts":
     get:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Conflitos
       summary: Conflitos com as duas versões
@@ -999,8 +950,6 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/conflicts/{id}/resolve":
     post:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Conflitos
       summary: "Rosa confere: mantém a que valeu ou troca pela outra"
@@ -1195,14 +1144,13 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/appointments/{id}/exercise-marks":
     post:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Atendimentos
       summary: "Marca um exercício como feito (computador; o celular usa /sync/push)"
       operationId: markExercise
+      x-roles: [personal]
       x-requirement: RF-19, CA-19.1, CA-19.3, CA-19.4, RN-12
-      description: "Idempotente pelo uid. Se o exercício já tem marcação ativa, responde 200 sem criar outra. Com falta registrada: 409 (regra mantida, ADR-0008)."
+      description: "Idempotente pelo uid. Se o exercício já tem marcação ativa, responde 200 sem criar outra. Com falta registrada: 409 (regra mantida, ADR-0008). Se a posição não aponta mais para o exercício enviado (o treino foi editado): 409 com o aviso para atualizar a tela."
       parameters:
         - name: id
           in: path
@@ -1252,13 +1200,13 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/exercise-marks/{uid}/undo":
     post:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Atendimentos
       summary: "Desmarca (grava undone_at; não apaga)"
       operationId: undoExerciseMark
+      x-roles: [personal]
       x-requirement: RF-19, CA-19.2, RN-12, RN-E5
+      description: "Grava undone_at (não apaga, RN-E6). Já desfeita: 200 sem mudar nada. Com falta registrada: 409 (travado, T-08.7)."
       parameters:
         - name: uid
           in: path
@@ -1277,12 +1225,14 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
         "500":
           $ref: "#/components/responses/ServerError"
   "/appointments/{id}/reschedule-suggestions":
     get:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
       tags:
         - Atendimentos
       summary: Até 3 melhores horários e a agenda de 7 dias com lotado/livre
@@ -1498,73 +1448,6 @@ paths:
             "application/json":
               schema:
                 $ref: "#/components/schemas/Loose"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "500":
-          $ref: "#/components/responses/ServerError"
-  "/appointments/{id}/executions":
-    post:
-      x-roles: [personal]
-      tags:
-        - Atendimentos
-      summary: "LEGADO: marca o treino inteiro. Sai no card #30 (substituído por RF-19)"
-      operationId: markExecutionLegacy
-      x-requirement: RF-07
-      deprecated: true
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            minimum: 1
-          description: Identificador numérico
-      requestBody:
-        required: true
-        content:
-          "application/json":
-            schema:
-              type: object
-              required:
-                - block_id
-              properties:
-                block_id:
-                  type: integer
-      responses:
-        "200":
-          description: OK
-          content:
-            "application/json":
-              schema:
-                $ref: "#/components/schemas/AppointmentView"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "500":
-          $ref: "#/components/responses/ServerError"
-  "/executions/{id}/revert":
-    post:
-      x-roles: [personal]
-      tags:
-        - Atendimentos
-      summary: "LEGADO: desfaz treino inteiro. Sai no card #30"
-      operationId: revertExecutionLegacy
-      x-requirement: RF-07
-      deprecated: true
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            minimum: 1
-          description: Identificador numérico
-      responses:
-        "200":
-          description: OK
-          content:
-            "application/json":
-              schema:
-                $ref: "#/components/schemas/AppointmentView"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "500":
@@ -1816,9 +1699,9 @@ paths:
       x-roles: [personal]
       tags:
         - Avaliações
-      summary: Lança avaliação pelo computador (o celular usa /sync/push, assessment.create)
+      summary: Lança avaliação pelo computador (o celular usa /sync/push, assessment.create). Com assessment_uid é idempotente
       operationId: createAssessment
-      x-requirement: RF-09
+      x-requirement: RF-09, RN-02, CA-11.7
       parameters:
         - name: id
           in: path
@@ -1832,7 +1715,16 @@ paths:
         content:
           "application/json":
             schema:
-              $ref: "#/components/schemas/AssessmentInput"
+              allOf:
+                - $ref: "#/components/schemas/AssessmentInput"
+                - type: object
+                  properties:
+                    assessment_uid:
+                      type: string
+                      format: uuid
+                      description: >-
+                        Opcional. Mesmo uid da operação da fila do celular (assessment.create). Se já existe avaliação
+                        com esse uid, a resposta 200 devolve a existente e nada é criado de novo. Uid de outro aluno: 409.
       responses:
         "200":
           description: OK
@@ -2446,6 +2338,317 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/ServerError"
+  "/admin/users":
+    get:
+      tags:
+        - Painel
+      summary: "Lista os usuários com papel, contato, último acesso e estado"
+      operationId: listAdminUsers
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 3)"
+      x-roles: [superuser]
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminUserList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      tags:
+        - Painel
+      summary: "Cria usuário com senha provisória (a senha aparece só nesta resposta)"
+      operationId: createAdminUser
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 3)"
+      x-roles: [superuser]
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/AdminUserCreateInput"
+      responses:
+        "200":
+          description: "OK. temporary_password vem uma única vez; o banco guarda só o hash. Troca obrigatória no primeiro acesso."
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminUserCreated"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Já existe um usuário com este login.
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/admin/users/{id}":
+    put:
+      tags:
+        - Painel
+      summary: "Altera nome, contato, papel ou ativo (desativar revoga as sessões)"
+      operationId: updateAdminUser
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 3)"
+      x-roles: [superuser]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/AdminUserUpdateInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      tags:
+        - Painel
+      summary: "Exclui o usuário sem histórico; com histórico, desativa"
+      operationId: deleteAdminUser
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 3)"
+      x-roles: [superuser]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: "OK. deleted false e deactivated true quando o usuário tinha histórico."
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminDeleteResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: "Não pode excluir a si mesmo nem o último superusuário ativo."
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/admin/users/{id}/reset-password":
+    post:
+      tags:
+        - Painel
+      summary: "Redefine a senha: nova provisória, troca obrigatória e sessões revogadas"
+      operationId: resetAdminUserPassword
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 3)"
+      x-roles: [superuser]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: OK. temporary_password vem uma única vez.
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminUserCreated"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/admin/users/{id}/unlock":
+    post:
+      tags:
+        - Painel
+      summary: "Desbloqueia o usuário travado por tentativas erradas"
+      operationId: unlockAdminUser
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 3)"
+      x-roles: [superuser]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/admin/audit":
+    get:
+      tags:
+        - Painel
+      summary: "Trilha de auditoria, mais recentes primeiro (50 por página, máximo 200)"
+      operationId: listAdminAudit
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 4)"
+      x-roles: [superuser]
+      parameters:
+        - name: action
+          in: query
+          schema:
+            type: string
+        - name: user
+          in: query
+          schema:
+            type: string
+          description: Usuário que fez a ação
+        - name: from
+          in: query
+          schema:
+            type: string
+          description: Data (AAAA-MM-DD) ou data-hora ISO
+        - name: to
+          in: query
+          schema:
+            type: string
+          description: Data (AAAA-MM-DD) ou data-hora ISO
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminAuditList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/admin/errors":
+    get:
+      tags:
+        - Painel
+      summary: "Registro de erros (código, pedido, usuário, rota), mais recentes primeiro"
+      operationId: listAdminErrors
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 1)"
+      x-roles: [superuser]
+      parameters:
+        - name: code
+          in: query
+          schema:
+            type: string
+          description: Código do erro (ex.: AUTH-306, ERRO-500)
+        - name: user
+          in: query
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+        - name: to
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminErrorList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  "/admin/health":
+    get:
+      tags:
+        - Painel
+      summary: "Saúde do sistema: versão, disco, tamanho do banco; backup e sincronização nulos (ainda não existem)"
+      operationId: getAdminHealth
+      x-requirement: "Painel administrativo (docs/spec/painel-administrativo.md, item 2)"
+      x-roles: [superuser]
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminHealth"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
 components:
   securitySchemes:
     cookieSession:
@@ -2944,22 +3147,6 @@ components:
                 format: date
               value:
                 type: number
-    ExecutionItemToggleInput:
-      type: object
-      required:
-        - block_id
-        - item_id
-        - done
-      properties:
-        block_id:
-          type: integer
-          minimum: 1
-        item_id:
-          type: integer
-          minimum: 1
-          description: Identificador do item do bloco (block_items)
-        done:
-          type: boolean
     ExecutionItemAdjustInput:
       type: object
       description: "Ajuste só deste atendimento. Campos vazios voltam ao valor previsto no bloco"
@@ -3015,6 +3202,223 @@ components:
         notes:
           type: string
           maxLength: 500
+    AdminUser:
+      type: object
+      description: Usuário na tela do painel. state é calculado (inativo > bloqueado > troca_pendente > ativo). Sem hash de senha.
+      required:
+        - id
+        - username
+        - name
+        - role_code
+        - contact
+        - active
+        - last_login_at
+        - state
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        name:
+          type: string
+        role_code:
+          type: string
+          enum:
+            - personal
+            - nutritionist
+            - superuser
+        contact:
+          type: string
+          description: Telefone ou e-mail de contato (dado pessoal: nunca vai para log)
+        active:
+          type: boolean
+        last_login_at:
+          type: ["string", "null"]
+          format: date-time
+        state:
+          type: string
+          enum:
+            - ativo
+            - inativo
+            - bloqueado
+            - troca_pendente
+    AdminUserList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUser"
+    AdminUserCreateInput:
+      type: object
+      required:
+        - name
+        - username
+        - role_code
+      properties:
+        name:
+          type: string
+        username:
+          type: string
+        role_code:
+          type: string
+          enum:
+            - personal
+            - nutritionist
+            - superuser
+        contact:
+          type: string
+          maxLength: 120
+    AdminUserUpdateInput:
+      type: object
+      description: Campo ausente fica como está.
+      properties:
+        name:
+          type: string
+        contact:
+          type: string
+          maxLength: 120
+        role_code:
+          type: string
+          enum:
+            - personal
+            - nutritionist
+            - superuser
+        active:
+          type: boolean
+    AdminUserCreated:
+      type: object
+      required:
+        - user
+        - temporary_password
+      properties:
+        user:
+          $ref: "#/components/schemas/AdminUser"
+        temporary_password:
+          type: string
+          description: Senha provisória de 16 caracteres em 4 grupos (ex.: Abcd-2345-EFGH-kmnp). Mostrada uma única vez.
+    AdminDeleteResult:
+      type: object
+      required:
+        - deleted
+        - deactivated
+      properties:
+        deleted:
+          type: boolean
+        deactivated:
+          type: boolean
+    AdminAuditEntry:
+      type: object
+      required:
+        - id
+        - at
+        - action
+      properties:
+        id:
+          type: integer
+        at:
+          type: string
+          format: date-time
+        actor_user_id:
+          type: ["integer", "null"]
+        actor_username:
+          type: string
+        actor_role:
+          type: ["string", "null"]
+        action:
+          type: string
+        target_type:
+          type: string
+        target_id:
+          type: string
+        detail:
+          type: string
+          description: Nunca contém senha, token, CPF ou dado de saúde
+        ip:
+          type: string
+    AdminAuditList:
+      type: object
+      required:
+        - items
+        - limit
+        - offset
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminAuditEntry"
+        limit:
+          type: integer
+        offset:
+          type: integer
+    AdminErrorEntry:
+      type: object
+      required:
+        - id
+        - at
+        - code
+        - status
+      properties:
+        id:
+          type: integer
+        at:
+          type: string
+          format: date-time
+        code:
+          type: string
+          description: Código do erro (AUTH-306 etc.; ERRO-500 quando não há código)
+        request_id:
+          type: string
+        user_id:
+          type: ["integer", "null"]
+        username:
+          type: string
+        role_code:
+          type: ["string", "null"]
+        route:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+    AdminErrorList:
+      type: object
+      required:
+        - items
+        - limit
+        - offset
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminErrorEntry"
+        limit:
+          type: integer
+        offset:
+          type: integer
+    AdminHealth:
+      type: object
+      required:
+        - version
+        - disk_free_bytes
+        - db_size_bytes
+        - last_backup
+        - last_sync
+      properties:
+        version:
+          type: string
+        disk_free_bytes:
+          type: integer
+        db_size_bytes:
+          type: integer
+        last_backup:
+          type: ["string", "null"]
+          description: Nulo até existir o backup (ADR-0014)
+        last_sync:
+          type: ["string", "null"]
+          description: Nulo até existir a sincronização com o celular
     AppError:
       type: object
       required:
@@ -3324,6 +3728,23 @@ components:
         completed:
           type: boolean
           description: "RN-12: todos os exercícios marcados"
+        progress:
+          type: object
+          description: "Selo do treino (ADR-0008): done/total, complete e label (ex.: 1/2 exercícios). Calculado, não gravado."
+          required:
+            - done
+            - total
+            - complete
+            - label
+          properties:
+            done:
+              type: integer
+            total:
+              type: integer
+            complete:
+              type: boolean
+            label:
+              type: string
         items:
           type: array
           items:
@@ -3770,6 +4191,16 @@ components:
             - string
             - "null"
           format: date-time
+        swap_blocked_reason:
+          type:
+            - string
+            - "null"
+          description: Texto para a Rosa quando can_swap é false (T-10.6); null quando pode trocar ou o conflito é recusado
+        rescheduled_to:
+          type:
+            - string
+            - "null"
+          description: Data e hora da remarcação da falta (AAAA-MM-DDTHH:MM) quando a falta já foi remarcada; null nos demais casos
     Notification:
       type: object
       required:

@@ -12,10 +12,21 @@ bloqueada, os dados somem junto com o único backup. Os dados incluem avaliaçõ
 ## Decisão (direção do Allan)
 
 1. Um **cron na máquina da Oracle** gera a cópia todo dia: `rosamaria.db` (cópia consistente do SQLite,
-   com `VACUUM INTO` ou a API de backup, nunca copiando o arquivo aberto) e a pasta `uploads/`.
-2. A cópia é **comprimida e criptografada antes de sair** e enviada para **outra máquina, em outro
-   provedor** (hospedagem barata). Assim a perda da Oracle não leva os backups.
-3. A **chave de decriptografia** fica com o Allan, fora do servidor, para a recuperação.
+   com `VACUUM INTO` ou a API de backup, nunca copiando o arquivo aberto) e as fotos dos alunos
+   (subpasta `uploads/alunos/`, a implementar) e os laudos da nutricionista, quando existirem.
+2. A cópia é **comprimida e criptografada antes de sair** e enviada para o **Cloudflare R2**, em outro
+   provedor. Assim a perda da Oracle não leva os backups. Plano gratuito de 10 GB; acima disso, cerca de
+   US$ 0,015 por GB ao mês; saída de dados grátis.
+3. A **chave de decriptografia** (privada) fica só com o Allan, fora do servidor, para a recuperação. O
+   servidor guarda só a chave pública.
+
+## O que entra e o que não entra
+
+- **Entra:** o banco (cópia segura, `VACUUM INTO`), por inteiro todo dia; as fotos dos alunos e os laudos
+  da nutricionista, enviados de forma incremental (só os novos, cada arquivo trancado uma vez).
+- **Não entra:** as fotos de exercícios e aparelhos (`uploads/` atual). Se houver perda, a Rosa tira de
+  novo.
+- **Retenção:** 30 dias para os backups do banco.
 
 ## Como criptografar (recomendação)
 
@@ -32,8 +43,9 @@ senhas e cópia impressa), nunca no repositório nem na Oracle.
 | Item | Sugestão |
 | --- | --- |
 | Hospedagem do backup | **Adiada pelo Allan até o software estar pronto.** Sugestão: armazenamento de objetos barato de outro provedor, acessado por chave só de gravação |
+| Hospedagem do backup | Decidido (21/12/2026): Cloudflare R2, acessado por chave só de gravação |
 | Frequência | Diária, de madrugada |
-| Retenção | 30 diárias e 12 mensais; apagar o resto |
+| Retenção | Decidido (21/12/2026): 30 dias para o banco; regra para as fotos e laudos fica a definir |
 | Aviso de falha | Se o backup falhar ou não rodar em 26 h, avisar (junto com o alerta por e-mail, no fim) |
 | Teste de restauração | Restaurar numa máquina limpa antes da homologação e uma vez por mês |
 

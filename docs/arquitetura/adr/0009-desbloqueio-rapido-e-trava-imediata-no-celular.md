@@ -2,11 +2,19 @@
 
 **Status:** ACEITO (Allan, 20/12/2026: manter a digital; travar após 5 min fora do app (corrigido de 30 s no mesmo dia, para valer o que a spec já dizia); celular sem
 bloqueio de tela abre com aviso) · **Data:** 29/11/2026, reescrito em 20/12/2026 · **Requisitos:** CA-13.2, CA-13.3, RNF-07
+**Status:** ACEITO (decisão do Allan em 20/12/2026: manter a digital, travar depois de 5 min fora e
+abrir sem trava, com aviso fixo, no celular sem bloqueio de tela) · **Data:** 29/11/2026, reescrito em
+20/12/2026 · **Requisitos:** CA-13.2, CA-13.3, RNF-07
 (abrir em até 3 s) · **Cards:** novo card na sprint "Rosa v2" · **Relacionados:** ADR-0012 (login e
 senha), ADR-0002 (dados no celular, sem criptografia do app)
 
 A versão de 29/11/2026 tratava de chave criptografada, PBKDF2 e código de 6 dígitos. Isso saiu com o
 ADR-0004 (superado) e com o ADR-0002 revisado, que confia na tela de bloqueio do aparelho.
+
+> **Revisado em 21/12/2026 (referência cruzada):** a trava do celular no iPhone e no Android pelo
+> navegador passa a ser feita pelo PWA, por WebAuthn local, conforme o **ADR-0015** (aceito pelo Allan).
+> O tempo de trava é de 5 minutos (RN-11, CA-13.2), e não a sugestão de 30 s desta tabela. As regras
+> desta versão continuam valendo para a casca Android, que não ativa a trava web (não há trava dupla).
 
 ## Contexto
 
@@ -21,9 +29,12 @@ ADR-0004 (superado) e com o ADR-0002 revisado, que confia na tela de bloqueio do
 
 ## Decisão
 
-1. **Bloqueio do app, só no aparelho.** Ao abrir o app, ou ao voltar do segundo plano depois do tempo
-   de trava, a casca esconde a `WebView` e pede a digital. Passou: mostra a tela em que a Rosa estava.
-   Nada vai para o servidor; o servidor não sabe se a digital foi usada.
+1. **Bloqueio do app, só no aparelho.** Ao abrir o app (processo novo) ou ao voltar do segundo plano
+   depois de **mais de 5 minutos fora** (medido com `SystemClock.elapsedRealtime`), a casca esconde a
+   `WebView` e pede a digital. Passou: mostra a tela em que a Rosa estava. Voltar antes de 5 min não
+   pede nada. Nada vai para o servidor; o servidor não sabe se a digital foi usada.
+   - **Celular sem bloqueio de tela** (sem PIN, padrão nem digital): não trava e mostra o aviso fixo
+     "Este celular não tem bloqueio de tela. Configure um para proteger os dados da Rosa."
 2. **Como pedir, por versão do Android:**
    - Android 11 ou mais (API 30+): `BiometricPrompt` aceitando digital/rosto **ou o PIN/padrão do
      celular** (`BIOMETRIC_STRONG | DEVICE_CREDENTIAL`).
@@ -45,6 +56,15 @@ ADR-0004 (superado) e com o ADR-0002 revisado, que confia na tela de bloqueio do
 | --- | --- |
 | Quando travar | **Depois de 5 min fora do app**, igual ao CA-13.2 da spec. 30 s foi considerado pouco: pediria a digital a toda hora no atendimento |
 | Celular sem bloqueio de tela (sem PIN nem digital) | **Abre sem trava e mostra um aviso fixo**, para não deixar a Rosa sem o app |
+## Decisões fechadas em 20/12/2026 (Allan)
+
+| Item | Decisão | Observação |
+| --- | --- | --- |
+| Quando travar | **5 minutos fora do app** | Não estava entre as opções originais (0 s, 30 s, 1 min); foi escolha do Allan |
+| Celular sem bloqueio de tela | **Abre sem trava**, com aviso fixo | Evita deixar a Rosa sem o app |
+
+Pendente (fora deste ADR): o CA-13.2 da spec ainda diz "sempre que o app é fechado ou vai para segundo
+plano" e "30 s" de aviso; a spec precisa ser ajustada pelo `software-engineer`.
 
 ## Opções consideradas
 
