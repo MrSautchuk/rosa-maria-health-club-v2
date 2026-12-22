@@ -33,6 +33,7 @@
     "roles.test.js": "843b03f28c7baceea1c53fabec5635e57c604ca82bad721a662b48a77a6b0fad",
     "security-headers.test.js": "c3f0e97205bd44d16530b5779d2b87c81dca1733dd26ee39986dbe03f31a2a3f",
     "services.test.js": "29773417d22666b13492e99a4e6f2ee8fde56ac35e1892eb8440043f20a8d19c",
+    "sessao-30-dias.test.js": "8f02e1b412fd51c1bd783b0b7969d1b9dc7c3b10a00ff1aace34a0b788e73887",
     "session-expiry.test.js": "59b063ad299330538288717ea9c948764aaade2a5dd1bd322a81c23eb14e0093",
     "sync-api.test.js": "58ac5789852685424e5c3922e735681c33bddfec3ec6a87cc6f31b2ae8d23921",
     "sync-conflict-wiring.test.js": "b8353fa14729d5245daf8ed98c9ec66bd7f00910f6befee9a17d33ad5fdaf98d",

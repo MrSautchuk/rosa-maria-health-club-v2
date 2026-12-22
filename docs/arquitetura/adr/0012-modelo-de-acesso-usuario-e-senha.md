@@ -51,6 +51,9 @@ usa o quê.
   `/auth/access-code/rotate`, `/auth/recover`) saíram de `docs/arquitetura/openapi.yaml`.
 - Senha provisória gerada pelo sistema, mostrada uma vez e trocada no primeiro acesso (AUTH-307).
 - Desbloqueio rápido do celular (PIN/digital, card #32) fica para um ADR curto quando o celular for tratado.
+- Duração do acesso por senha: **30 dias contados desde o login**, sem renovar com o uso (decisão do Allan,
+  21/12/2026). Depois disso a senha volta a ser pedida. Constante única: `shared/domain/session.js`. O token do
+  aparelho não vence por tempo: só por revogação.
 - A recuperação de senha passa pelo painel do superuser (`docs/spec/painel-administrativo.md`).
 
 ## Consequências
