@@ -54,7 +54,7 @@ export function StudentDetail() {
 
   return (
     <Async state={state} rows={6}>
-      {({ student, schedules, attendance, executions, restrictions = [], anamnesis_invite = null, anamnesis_renewal = null, assessment_reminder = null, assessment_status = null }) => {
+      {({ student, schedules, attendance, executions, exercise_marks = [], restrictions = [], anamnesis_invite = null, anamnesis_renewal = null, assessment_reminder = null, assessment_status = null }) => {
         const activeRestrictions = restrictions.filter((r) => r.active);
         const hasClinicalAlert = activeRestrictions.length > 0 || student.parq_alert;
         const hasHighAlert = student.parq_alert || activeRestrictions.some((r) => r.severity === 'alta');
@@ -112,7 +112,7 @@ export function StudentDetail() {
             {tab === 'treinos' && (
               <div className="stack">
                 <LoadProgressionPanel studentId={student.id} />
-                <StudentExecutions rows={executions} />
+                <StudentExecutions rows={executions} marks={exercise_marks} />
               </div>
             )}
             {tab === 'evolucao' && (

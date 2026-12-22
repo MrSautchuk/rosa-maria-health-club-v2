@@ -210,13 +210,6 @@ export function RescheduleTag({ appt, short = false }) {
   return null;
 }
 
-export function ExecutionTag({ done, total, doneItems = 0, totalItems = 0 }) {
-  if (!total) return null;
-  if (done === total) return <span className="tag tag-success"><Check aria-hidden="true" />Treino realizado</span>;
-  if (totalItems > 0 && doneItems > 0) return <span className="tag tag-gold num">{doneItems}/{totalItems} exercícios</span>;
-  return <span className="tag tag-outline num">{done}/{total} {total === 1 ? 'treino' : 'treinos'}</span>;
-}
-
 export function HealthAlertBanner({ restrictions = [], parqAlert = false }) {
   if (!restrictions?.length && !parqAlert) return null;
   const high = parqAlert || restrictions.some((r) => r.severity === 'alta');

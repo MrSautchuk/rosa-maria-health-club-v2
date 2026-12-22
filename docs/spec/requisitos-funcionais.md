@@ -42,6 +42,9 @@ a aula.
   não mostra avaliações anteriores nem a evolução. (T)
 - **CA-11.4** Dado marcações pendentes, quando o celular é desligado, o app fechado ou passam-se 30
   dias, então nada se perde (não há prazo de validade das pendências). (T)
+  *Por plataforma (ADR-0016, 21/12/2026):* no Android (Chrome ou PWA instalado) a pendência também é enviada com
+  o app fechado ou trancado, quando volta a conexão. No iPhone não há envio com o app fechado: a pendência fica no
+  celular e sobe na próxima abertura. Em todas, nada se perde.
 - **CA-11.5** Dado o computador inacessível, quando a Rosa tenta uma ação que só existe no computador
   (cadastros, remarcação, editar programação), então a tela diz que aquilo exige o computador, sem
   erro técnico. (T)
@@ -59,49 +62,63 @@ Como Rosa, quero saber quando a mesma informação foi mudada em dois lugares, p
 - **CA-12.3** Enquanto houver conflito sem conferência, a Visão geral mostra um aviso com a quantidade.
   (D)
 
-### RF-13 — Código de acesso (Must)
+### RF-13 — ~~Código de acesso~~ Login por usuário e senha (Must)
+
+> *Revisado em 20/12/2026: ADR-0012 (opção A, aceito) troca o código de acesso por usuário e senha com papéis (personal, nutritionist, superuser). Os CA-13.1, 13.5, 13.6 e 13.8 abaixo ficam riscados; a redação nova é a aprovar pelo Allan.*
 
 Como Rosa, quero que só eu abra o sistema, para proteger os dados dos alunos.
 
-- **CA-13.1** Na primeira configuração, o sistema **gera** o código de acesso no formato `RM-` + 6
+- ~~**CA-13.1** Na primeira configuração, o sistema **gera** o código de acesso no formato `RM-` + 6
   números aleatórios (ex.: `RM-482915`) e o código de recuperação longo (ex.:
   `RM-7KQ2-X9MB-4TJP-8WHN`), e mostra os dois uma única vez, cada um com botão **Copiar**, com a
-  orientação de entregá-los ao Allan (Allan, 29/11/2026). (T, D)
-- **CA-13.2** Revisado em 20/12/2026 pelo ADR-0009. O sistema bloqueia conforme RN-11: no computador, após 15 min sem uso, com aviso "Continuar usando" 60 s antes. No celular (app Android), trava ao abrir o app do zero e ao voltar depois de mais de 5 min fora do app; voltar antes disso não pede nada. Não há trava imediata ao ir para segundo plano nem aviso antes de travar no celular. (T)
-  ~~Texto anterior: O sistema bloqueia conforme RN-11: no computador após 15 min sem uso; no celular sempre que o app é fechado, vai para segundo plano ou a tela do aparelho é bloqueada, e após 5 min sem uso. O aviso "Continuar usando" aparece só antes do bloqueio por falta de uso (60 s antes no computador, 30 s no celular). (T)~~
+  orientação de entregá-los ao Allan (Allan, 29/11/2026). (T, D)~~ *Superado (ADR-0012): senha provisória gerada pelo sistema, mostrada uma vez e trocada no primeiro acesso (AUTH-307). A aprovar.*
+- **CA-13.2** O sistema bloqueia conforme RN-11: no computador após 15 min sem uso; no celular sempre
+  que o app é fechado, vai para segundo plano ou a tela do aparelho é bloqueada, e após 5 min sem uso.
+  **Revisado em 21/12/2026:** no celular, a trava passa a ser feita pelo próprio PWA (digital ou código do
+  aparelho, ADR-0015), em iPhone e Android pelo navegador; a casca Android mantém a trava nativa (ADR-0009).
+  Decisão do Allan (21/12/2026) **substitui** a trava imediata ao ir para o segundo plano: o celular trava
+  ao abrir do zero e ao voltar depois de mais de 5 min fora. O texto acima (trava imediata) fica como histórico.
+  O aviso "Continuar usando" aparece só antes do bloqueio por falta de uso no computador (60 s antes).
+  **Celular: aviso removido em 21/12/2026 por decisão do Allan.** Depois dos 5 min fora, a trava apenas
+  tranca a cópia local (não apaga nada; a fila e o aparelho continuam guardados). (T)
 - **CA-13.3** A conferência funciona no celular sem o computador (offline). (T)
 - **CA-13.4** Depois de 5 erros seguidos, cada nova tentativa exige uma espera crescente (RN-04). (T)
-- **CA-13.5** No computador, com o código de recuperação, a Rosa gera um novo código de acesso; o
-  antigo deixa de valer, inclusive no celular na próxima sincronização. (T, D)
-- **CA-13.7** Revisado em 20/12/2026 pelo ADR-0009. No celular (app Android), a Rosa desbloqueia com a digital ou o rosto do aparelho, pela tela do próprio Android; se não der, usa o PIN ou o padrão do celular. Conforme a versão do Android: 11 ou mais, biometria forte ou credencial do aparelho; 9 e 10, biometria com o botão "Usar o bloqueio do celular"; 7 e 8, só PIN ou padrão. Celular sem bloqueio de tela abre sem trava e mostra o aviso fixo "Este celular não tem bloqueio de tela. Configure um para proteger os dados da Rosa." Funciona sem o computador e sem internet; nada vai para o servidor. (T, D)
-  ~~Texto anterior: No celular, depois de configurado, a Rosa desbloqueia com a **digital/biometria do aparelho**; o código de acesso continua valendo como alternativa (aparelho sem biometria, digital falhando). Funciona sem o computador. (T, D)~~
-- **CA-13.8** Quando a Rosa troca o código no computador, o celular passa a pedir o novo na próxima
-  sincronização; até lá, o antigo continua abrindo o celular (Allan, 29/11/2026). (T)
-- **CA-13.6** A Rosa pode gerar um novo código de acesso nas Configurações informando o atual. (T)
+- ~~**CA-13.5** No computador, com o código de recuperação, a Rosa gera um novo código de acesso; o
+  antigo deixa de valer, inclusive no celular na próxima sincronização. (T, D)~~ *Superado: a troca de senha é feita pelo painel do superuser (ADR-0012). A aprovar.*
+- **CA-13.7** No celular, depois de configurado, a Rosa desbloqueia com a **digital/biometria do
+  aparelho**; ~~o código de acesso continua valendo como alternativa~~ *a alternativa à digital passa a ser a senha (ADR-0012; a aprovar)* (aparelho sem biometria, digital
+  falhando). Funciona sem o computador. (T, D)
+- ~~**CA-13.8** Quando a Rosa troca o código no computador, o celular passa a pedir o novo na próxima
+  sincronização; até lá, o antigo continua abrindo o celular (Allan, 29/11/2026). (T)~~ *Superado (ADR-0012): não há código a trocar; a redação de sessão no celular é a aprovar.*
+- ~~**CA-13.6** A Rosa pode gerar um novo código de acesso nas Configurações informando o atual. (T)~~ *Superado (ADR-0012): troca de senha própria, a aprovar.*
 
-### RF-14 — Backup automático por e-mail (Must)
+### RF-14 — Backup automático ~~por e-mail~~ em outra hospedagem (Must)
+
+> *Revisado em 20/12/2026: ADR-0014 (proposto, direção do Allan) troca o e-mail por cópia criptografada em outra hospedagem. Os CA-14.1, 14.2 e 14.6 falam de e-mail e código de recuperação: superados, redação a aprovar.*
 
 Como Rosa, quero uma cópia dos dados fora do computador todo dia, para não perder nada se o computador
 quebrar ou sumir.
 
-- **CA-14.1** Nas Configurações, a Rosa informa o e-mail de backup e o horário (sugestão 05:00) e pode
-  enviar um backup de teste. (D)
-- **CA-14.2** No horário escolhido, o sistema envia em segundo plano, em anexo, uma cópia dos dados
-  **sem fotos**, criptografada com o código de recuperação (RNF-SEG-04). (T)
+- **CA-14.1** Nas Configurações, a Rosa escolhe o horário (sugestão 05:00) e pode fazer um backup de
+  teste. A conta do Cloudflare R2 e a chave pública ficam no servidor, configuradas pelo Allan. (D)
+- **CA-14.2** No horário escolhido, o sistema envia em segundo plano, para o Cloudflare R2, uma cópia
+  criptografada do banco e das fotos dos alunos e laudos da nutricionista (quando existirem). Fotos de
+  exercícios não entram. Fotos e laudos vão de forma incremental (cada arquivo uma vez); o banco vai
+  inteiro todo dia. (T)
 - **CA-14.3** Se o computador estava desligado no horário, o backup é feito ao ligar. (T)
 - **CA-14.4** Desde a primeira falha, aparece no computador o alerta "Alerta, estamos enfrentando
   problemas ao realizar o backup | Cód. de erro <código>", com código da lista de RN-06. (T, D)
 - **CA-14.5** As Configurações mostram data e hora do último backup que deu certo. (D)
-- **CA-14.6** Com o arquivo do e-mail e o código de recuperação, o sistema restaura os dados num
-  computador novo (fotos ficam em branco). (T, D)
+- **CA-14.6** Com o acesso ao R2 e a chave privada do Allan, o sistema restaura os dados num servidor novo.
+  Fotos de exercícios ficam em branco (a Rosa tira de novo); fotos e laudos dos alunos voltam. (T, D)
 
-### RF-15 — Atualização segura por pendrive (Must)
+> *Revisado em 20/12/2026: ADR-0006 (pendrive) descartado. Caminho de atualização na nuvem a definir pelo Allan. CA-15.2 (certificado) superado; os demais CA seguem como requisito.*
 
-Como Allan, quero atualizar o sistema no estúdio com um pendrive sem risco, para manter o suporte
+Como Allan, quero atualizar o sistema no estúdio com ~~um pendrive~~ o caminho a definir sem risco, para manter o suporte
 presencial.
 
 - **CA-15.1** A atualização faz uma cópia dos dados antes de mexer em qualquer arquivo. (T)
-- **CA-15.2** Dados, fotos, certificado e configurações são preservados. (T)
+- **CA-15.2** Dados, fotos, ~~certificado~~ e configurações são preservados. (T)
 - **CA-15.3** Se qualquer passo falhar, o sistema volta sozinho à versão anterior e continua abrindo
   com os dados de antes. (T)
 - **CA-15.4** Ao final, mostra a versão instalada e se deu certo, em português simples. (D)
@@ -114,8 +131,9 @@ Allan.
 
 - **CA-16.1** Se o computador mudou de endereço na rede, o celular volta a achá-lo sozinho, sem
   reconfiguração manual. (T, D)
-- **CA-16.4** Se o celular não achar o computador por 2 minutos estando na mesma rede, mostra o passo
-  exato para reconectar, com código `NET-`. (T)
+- **CA-16.4** Se o celular ficar 2 minutos seguidos sem alcançar o sistema (sem internet ou servidor fora
+  do ar), mostra o aviso com "Tentar de novo" e o código `NET-102`; some quando a conexão volta. Não
+  depende de estar na mesma rede que o computador. (T)
 - **CA-16.2** Se o espaço em disco do computador estiver abaixo de 1 GB, aparece aviso nas
   Configurações e na Visão geral. (T)
 - **CA-16.3** Toda falha de ambiente exibida à Rosa tem mensagem em português e código de erro da lista
@@ -136,6 +154,8 @@ Como Rosa, quero um lugar único com os avisos do sistema, para não deixar nada
   dias"; os dois avisos somem na próxima sincronização (Allan, 29/11/2026). (T)
 - **CA-17.5** O nome do celular nos avisos e conflitos é "Android" ou "iPhone", conforme o aparelho,
   e pode ser renomeado no computador (Allan, 29/11/2026). (T)
+  **Revisado em 21/12/2026:** o iPhone tem paridade com o Android (Allan, 21/12/2026): a trava e a instalação
+  na Tela de Início seguem o ADR-0015. O nome "iPhone" continua igual.
 
 ### RF-18 — Falta com sugestão de remarcação (Must)
 
@@ -176,6 +196,6 @@ testes desses requisitos dependem dela.
 - Planilha/CRM do Léo (assinaturas, pagamentos) — ideia para o futuro.
 - Acesso pela internet, nuvem ou qualquer serviço com custo recorrente.
 - Cadastros, remarcações e edição de programação pelo celular sem o computador.
-- Backup das fotos.
+- Backup das fotos de exercícios e aparelhos (só as fotos dos alunos e os laudos entram, RF-14).
 - Novas funcionalidades de negócio além das listadas.
 - Perfis de usuário e contas de aluno.

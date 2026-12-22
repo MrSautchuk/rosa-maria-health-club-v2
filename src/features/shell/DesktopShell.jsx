@@ -5,6 +5,7 @@ import {
   Smartphone, Download, WifiOff, Info, Plus, LogOut, ChevronDown, FolderKanban, CalendarRange, BarChart3,
 } from 'lucide-react';
 import { BrandPill, initialsOf } from '../../components/ui.jsx';
+import { BellLink } from '../notifications/BellLink.jsx';
 import { SidebarContext } from './sidebar-context.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useInstallPrompt, useOnline } from '../../lib/hooks.js';
@@ -107,6 +108,7 @@ export function DesktopShell() {
             <NavLink to="/" end title="Visão geral">
               <LayoutGrid aria-hidden="true" /><span>Visão geral</span>
             </NavLink>
+            <BellLink />
 
             {ACCORDIONS.map((group) => {
               const Icon = group.icon;

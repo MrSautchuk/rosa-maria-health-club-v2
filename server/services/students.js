@@ -17,6 +17,7 @@ import {
   validateAssessmentReminder,
 } from '../../shared/domain/evolution.js';
 import { listStudentRestrictions, activeRestrictionsByStudents, latestAnamnesisInvite } from './health.js';
+import { markHistoryForStudent } from './marks-queries.js';
 
 const clean = (data) => ({
   name: String(data.name ?? '').trim().replace(/\s+/g, ' '),
@@ -103,6 +104,8 @@ export function studentOverview(db, id) {
     FROM executions e JOIN appointments a ON a.id = e.appointment_id
     WHERE e.student_id = ? ORDER BY e.done_at DESC`).all(id)
     .map((e) => ({ ...e, snapshot: JSON.parse(e.snapshot) }));
+  // Histórico por exercício (RF-19, RF-10): inclui as desfeitas, que continuam no registro (RN-E5).
+  const exercise_marks = markHistoryForStudent(db, id);
   const restrictions = listStudentRestrictions(db, id);
   const anamnesis_invite = latestAnamnesisInvite(db, id);
   const defaultMonths = Number(getSetting(db, 'anamnesis_validity_months') ?? DEFAULT_ANAMNESIS_VALIDITY_MONTHS);
@@ -115,6 +118,7 @@ export function studentOverview(db, id) {
     schedules,
     attendance,
     executions,
+    exercise_marks,
     restrictions,
     anamnesis_invite,
     anamnesis_renewal,

@@ -4,7 +4,8 @@ import { ChevronLeft, ChevronRight, Check, X, RotateCcw, CalendarX } from 'lucid
 import { useApi } from '../../lib/hooks.js';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../components/Toast.jsx';
-import { Async, AttendanceTag, RescheduleTag, ExecutionTag, EmptyState, Dialog, Pips } from '../../components/ui.jsx';
+import { Async, AttendanceTag, RescheduleTag, EmptyState, Dialog, Pips } from '../../components/ui.jsx';
+import { ProgressTag } from '../../components/ProgressTag.jsx';
 import { RescheduleForm } from './RescheduleForm.jsx';
 import { addDays, formatDateLong, toISODate } from '../../../shared/domain/time.js';
 
@@ -52,7 +53,7 @@ export function DayView({ date, onDate }) {
                       <div className="appt-tags">
                         <AttendanceTag status={a.attendance} />
                         <RescheduleTag appt={a} />
-                        <ExecutionTag done={a.blocks.filter((b) => b.execution).length} total={a.blocks.length} />
+                        <ProgressTag blocks={a.blocks} />
                       </div>
                       <span className="grow" />
                       <div className="appt-actions" role="group" aria-label={`Ações de ${a.student_name}`}>

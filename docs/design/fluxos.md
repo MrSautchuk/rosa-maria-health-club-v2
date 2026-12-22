@@ -94,19 +94,19 @@ flowchart TD
   OK --> F{1ª vez neste celular e<br/>aparelho tem digital?}
   F -->|sim| G[W05b 'Quer abrir com a digital?'<br/>Usar a digital / Agora não]
   F -->|não| H[Fim]
-  OK -.sincronizou e o código mudou no computador.-> I[W05c 'O código de acesso mudou'<br/>digita o novo uma vez]
+  OK -.sincronizou e o código mudou no computador.-> I[~~W05c 'O código de acesso mudou'~~ superado em 20/12/2026 (ADR-0012)]
 ```
 
 - O leitor de digital abre sozinho (Tesler); "Usar o código" fica sempre visível como saída (N3,
   e WCAG 3.3.8: alternativa que não depende de memória).
-- Endereço por IP (ADR-0003, último recurso): o botão de digital não aparece e uma linha explica
-  "Neste endereço o celular só abre com o código".
-- "Esqueci o código" no celular explica que a troca é feita no computador (CA-13.5).
+- ~~Endereço por IP (ADR-0003, último recurso): o botão de digital não aparece e uma linha explica
+  "Neste endereço o celular só abre com o código".~~ *Superado em 20/12/2026: ADR-0003 descartado (nuvem, sem IP local). O endereço é sempre o HTTPS do sistema, então a digital (WebAuthn) funciona sem essa exceção.*
+- ~~"Esqueci o código" no celular explica que a troca é feita no computador (CA-13.5).~~ *Superado (ADR-0012).*
 - **Ajuste da aprovação 3 (Allan, 29/11/2026):** o aviso "Continuar usando" (W16, 30 s) só existe
   antes do bloqueio por falta de uso. No dia a dia a Rosa bloqueia a tela do celular entre um aluno e
   outro: ao voltar, o leitor de digital já está aberto (um toque) e ela cai na mesma tela.
 - **RNF-07 (3 s do ícone ao atendimento, contando o desbloqueio):** a tela travada é leve e não
-  carrega dados; os dados do dia só são abertos depois da digital/código (`pacote-front.md` §6).
+  carrega dados; os dados do dia só são abertos depois da digital/código (`pacote-front.md` §6). *Revisado em 20/12/2026: o código foi superado por login e senha (ADR-0012); o desbloqueio com senha e o aviso no celular estão a decidir.*
 
 ## F4 — Redefinir o código com o código de recuperação (computador) · CA-13.5, CA-13.6, CA-13.8
 
@@ -145,7 +145,7 @@ flowchart TD
   D -->|sim| F[Envia sozinho POST /sync/push]
   F --> G[Indicador: 'Conectado ao computador · agora'<br/>'aguardando envio' some]
   F -->|houve conflito| H[F7 — aviso no computador]
-  A -->|2 min sem achar, mesma rede| N[W15 Faixa NET-: passo exato para reconectar]
+  A -->|2 min sem alcançar o sistema| N[W15 Faixa NET-: passo exato para reconectar]
   A -->|tenta cadastro / remarcação / programação| X[Mensagem: 'Isso só dá para fazer no computador'<br/>CA-11.5]
   E -->|72 h sem envio que deu certo| S3[Celular: 'Este celular não sincroniza há 3 dias'<br/>Computador: 'O celular Android não sincroniza há 3 dias' — CA-17.4]
   S3 -->|próximo envio| G
@@ -243,12 +243,13 @@ flowchart TD
 ```mermaid
 flowchart TD
   A[Disco abaixo de 1 GB] --> B[Faixa na Visão geral e em Configurações<br/>DISK-xxx · 'Avise o Allan']
-  C[Atualização por pendrive] --> D{Deu certo?}
+  %% Em 20/12/2026: atualização por pendrive (ADR-0006) descartada; o fluxo de atualização na nuvem está em aberto (decisão do Allan)
+  C[Atualização (a definir na nuvem)] --> D{Deu certo?}
   D -->|sim| E[W17 'Atualização concluída · versão 1.4.0']
   D -->|não| F[W17 'Voltamos para a versão 1.3.0. Seus dados estão como antes' · UPD-xxx]
   G[Celular percebe versão nova] --> H[Aviso discreto: 'App atualizado para a versão 1.4.0']
-  I[Celular sem achar o computador 2 min] --> J[W15 passo a passo · NET-xxx]
-  K[Nome na rede falhou] --> L[Configurações › Celular: aviso + NET-xxx]
+  I[Celular sem alcançar o sistema 2 min] --> J[W15 passo a passo · NET-xxx]
+  %% Removido em 20/12/2026 (nuvem): "Nome na rede falhou" não existe mais (ADR-0003 descartado)
 ```
 
 ## F13 — Celulares conectados: nome e 3 dias sem enviar · CA-17.4, CA-17.5, RF-13

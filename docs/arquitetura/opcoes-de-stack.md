@@ -42,7 +42,10 @@ roda no computador que já existe, com 4 GB de RAM — RNF-12).
 Estas decisões não dependem da linguagem do servidor, porque são sobre o celular, a rede ou o
 formato dos arquivos. Cada opção, na seção 4, diz **como** implementa cada uma.
 
-### 3.1 Nome fixo do computador na rede (digital e IP que muda)
+### 3.1 Nome fixo do computador na rede (digital e IP que muda) — DESCARTADO
+
+*Revisado em 20/12/2026: sistema na nuvem, sem rede local nem nome da rede (ADR-0003 descartado). O texto abaixo é histórico.*
+
 
 **Por que precisa.** A digital no navegador (WebAuthn) só funciona com um **nome** (ex.:
 `rosamaria.local`), nunca com um IP. E tem um segundo motivo, tão importante quanto: o navegador guarda
@@ -110,6 +113,9 @@ Explicado como funciona, sem código:
   programação mostram "isso precisa do computador".
 
 ### 3.3 Armazenamento criptografado no celular (RNF-SEG-03) e digital (CA-13.7)
+
+*Revisado em 20/12/2026: a criptografia no app não se aplica (decisão do Allan; ADR-0002 §10). A proteção é a tela de bloqueio do aparelho, e o iPhone tem a mesma proteção que o Android. A solução de trava no iPhone está **a decidir**. O texto abaixo é histórico.*
+
 
 - O navegador já traz criptografia pronta (**Web Crypto**), sem biblioteca: AES-GCM, padrão de mercado.
 - O celular sorteia uma **chave de dados**. Ela fica guardada "trancada" por outra chave que sai do
@@ -364,8 +370,8 @@ zero.
 
 Independe da opção; é rápido e não instala nada no estúdio:
 
-1. No **celular real da Rosa**: abrir um endereço `.local` de teste. Define `rosamaria.local` ou
-   `rosamaria.home.arpa` (3.1).
+1. ~~No **celular real da Rosa**: abrir um endereço `.local` de teste. Define `rosamaria.local` ou
+   `rosamaria.home.arpa` (3.1).~~ *Não se faz mais (20/12/2026): sem nome fixo.*
 2. **Marca e modelo do roteador** (já pedido no `riscos-e-mvp.md`): se aceita nome fixo (DNS local) e
    se deixa passar o anúncio mDNS.
 3. **Versão do iOS ou Android** do celular da Rosa: define se a digital consegue abrir os dados de
@@ -374,13 +380,13 @@ Independe da opção; é rápido e não instala nada no estúdio:
 ## 9. Perguntas para o Allan (o Engenheiro de Software leva)
 
 1. **Qual opção: A, B ou C?** (Recomendo A.)
-2. **Digital e criptografia (3.3):** no iPhone com iOS abaixo do 18, para a digital abrir o app sem
+2. *(Respondida em 20/12/2026: sem criptografia no app; a proteção é a tela de bloqueio do aparelho. A solução de trava no iPhone segue a decidir.)* **Digital e criptografia (3.3):** no iPhone com iOS abaixo do 18, para a digital abrir o app sem
    digitar o código, a chave dos dados fica no celular protegida pelo bloqueio de tela do aparelho, e
    não pelo código. Isso é aceitável? A alternativa é: nesses aparelhos, a digital só funciona depois de
    digitar o código uma vez por dia (ou a cada abertura). Isso mexe na leitura de RNF-SEG-03 e CA-13.7,
    então é decisão do Allan, não minha.
-3. **Reinstalar o certificado no celular uma vez** (3.1) na entrega desta versão: ok?
-4. **Banco no computador:** a spec pede criptografia só no celular (RNF-SEG-03). O notebook do Léo sai
+3. ~~**Reinstalar o certificado no celular uma vez** (3.1) na entrega desta versão: ok?~~ *Não se aplica (20/12/2026): sem certificado local.*
+4. **Banco no computador:** a spec pede criptografia só no celular (RNF-SEG-03). *(Revisado em 20/12/2026: sem criptografia no app; ver §3.3.)* O notebook do Léo sai
    do estúdio (ameaça A3). Ligar a criptografia de disco do Windows (BitLocker ou "criptografia do
    dispositivo") entra no passo a passo de instalação do Allan, fora do sistema? Não muda nenhum
    requisito; só pergunto se ele quer incluir.
