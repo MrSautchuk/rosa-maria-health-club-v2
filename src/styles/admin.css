@@ -26,6 +26,12 @@
 /* ---------- Ações: alvo de toque de 48 px (44 px mínimo) ---------- */
 .admin-action { min-height: var(--touch); }
 .admin-icon-action { width: var(--touch); height: var(--touch); padding: 0; }
+/* Atalho "Administração" no cabeçalho do celular: 48 px, como os demais alvos de toque do painel. */
+.admin-atalho {
+  display: inline-grid; place-items: center; width: var(--touch); height: var(--touch); border-radius: 50%;
+  color: var(--gold-on-dark); text-decoration: none; flex: none;
+}
+.admin-atalho svg { width: 22px; height: 22px; }
 .admin-row-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .admin-more { display: flex; justify-content: center; padding-top: var(--s-4); }
 .admin-copy-fail { margin: var(--s-2) 0 0; font-size: var(--fs-sm); color: var(--danger); }
@@ -80,7 +86,7 @@
 
 /* ---------- Filtros ---------- */
 .admin-filters { display: flex; flex-direction: column; gap: var(--s-3); }
-.admin-filter-toggle { display: none; }
+.admin-filter-toggle { display: none; min-height: var(--touch); }
 .admin-filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s-3); align-items: end; }
 .admin-filter-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .admin-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s-3); align-items: end; margin-bottom: var(--s-4); }

@@ -330,7 +330,7 @@ ficam no rodapé fixo com `scroll-padding` (§8.6).
 
 ### W19 — Auditoria · spec item 4 · `GET /admin/audit`
 - Rota: `/admin/auditoria`. Card **#72**.
-- Contrato: `GET /admin/audit?action=&user=&from=&to=&limit=50&offset=` → `AdminAuditList`. Campos mostrados: data e hora · quem (nome e papel) · ação · alvo · detalhe. O endereço de origem (`ip`) **não** aparece na lista (pergunta 4 ao Allan).
+- Contrato: `GET /admin/audit?action=&user=&from=&to=&limit=50&offset=` → `AdminAuditList`. Campos mostrados: data e hora · quem (nome e papel) · ação · alvo · detalhe. O endereço de origem (`ip`) **não** aparece na lista; fica só no detalhe (resposta 4 do Allan, 22/12/2026).
 - Filtros exatos no servidor: **Ação** é `select` com os valores de T-20.5 (o filtro envia o código, não o nome) · **Pessoa** é `select` alimentado por `GET /admin/users` (o filtro compara o nome de usuário exato) · **De** e **Até** `type="date"`; **Aplicar filtros** (dourado) e **Limpar filtros**. Lista: `AdminTable` (computador) ou `AdminCard` (celular). Paginação: **Mostrar mais registros** (+50), sem números de página.
 - Celular: os filtros recolhem numa folha ("Filtrar · 2 filtros"), e a contagem é anunciada ao aplicar.
 - Estados: carregando = esqueleto; vazio = T-20.3; erro = T-00.2 + `ERRO-500`; "Mostrar mais" com "Carregando…" (T-20.4).
@@ -341,7 +341,7 @@ ficam no rodapé fixo com `scroll-padding` (§8.6).
 - Rota: `/admin/erros`. Card **#72** (e **#26** para os códigos).
 - Contrato: `GET /admin/errors?code=&user=&from=&to=&limit=&offset=` → `AdminErrorList` (`id`, `at`, `code`, `request_id`, `user_id`, `username`, `role_code`, `route`, `status`, `detail`).
 - Componentes: `FilterBar` (**Código**: campo de texto com filtro **exato** (ex.: `AUTH-306`, `BKP-101`), dica "Ex.: AUTH-306", sem busca por prefixo · **Pessoa**: `select` com o nome de usuário exato, como em W19 · **De** · **Até**). Linha `ErrorRow`: código como texto em etiqueta neutra; "dd/mm/aaaa às hh:mm · Nome (papel) · tela"; **Ver detalhes** (`aria-expanded`). Detalhe aberto: "Número do pedido" + `CopyButton` (**Copiar número do pedido**, anúncio "Número copiado."), "Resposta do sistema: {status}", "Mensagem: {detalhe}". Rodapé T-21.6 (180 dias; sem senha, CPF nem dado de saúde).
-- Não há rota de detalhe no servidor: o detalhe abre dentro da lista, com o que a lista já traz (pergunta 5).
+- Não há rota de detalhe no servidor: o detalhe abre dentro da lista, com o que a lista já traz (resposta 5 do Allan, 22/12/2026).
 - Estados: carregando = esqueleto de linhas; vazio = T-21.3; erro = T-00.2 + `ERRO-500`; sem rota informada = "Tela não informada".
 - Responsivo: 360 px cartões; o código fica na primeira linha, sempre visível; ≥ 761 px lista larga.
 
@@ -354,9 +354,9 @@ ficam no rodapé fixo com `scroll-padding` (§8.6).
 - Responsivo: 360 px uma coluna; ≥ 720 px duas colunas; o aviso de backup fica no topo.
 
 ### W22 — Entrada e menu (só superuser)
-- **Computador:** grupo **Administração** na barra lateral, acima de Configurações, **só para `superuser`**, com 4 itens: Saúde do sistema (`HeartPulse`), Usuários (`UserCog`), Erros (`TriangleAlert`), Auditoria (`ScrollText`). Os demais papéis não veem o grupo nem o texto (a API também recusa).
-- **Celular:** o app não tem menu. O superuser abre `/admin` (favorito) ou, se o Allan aprovar (pergunta 2), um link "Administração" no cabeçalho do atendimento, visível só para o superuser. A tela inicial do painel no celular tem 4 botões em grade 2 × 2 (`nav`, o atual com `aria-current`), sem rolagem horizontal.
-- Sessão do painel vencida: T-18.3 com **Entrar de novo** (volta ao painel depois de entrar). A sessão mais curta que a do app ainda não aparece no servidor; até confirmar, a tela usa a mesma regra do app (pergunta 3).
+- **Computador:** grupo **Administração** na barra lateral, **só para `superuser`** (menu por papel, resposta 2 do Allan: o superuser não vê Configurações nem os itens da Rosa), com 4 itens: Saúde do sistema (`HeartPulse`), Usuários (`UserCog`), Erros (`TriangleAlert`), Auditoria (`ScrollText`). Os demais papéis não veem o grupo nem o texto (a API também recusa).
+- **Celular:** o app não tem menu. O superuser cai em `/admin` ao abrir o app (página inicial dele) e tem um link "Administração" no cabeçalho do atendimento, visível só para o superuser (resposta 2 do Allan, 22/12/2026). A tela inicial do painel no celular tem 4 botões em grade 2 × 2 (`nav`, o atual com `aria-current`), sem rolagem horizontal.
+- Sessão do painel vencida: T-18.3 com **Entrar de novo** (volta ao painel depois de entrar). A sessão mais curta que a do app ainda não aparece no servidor; até confirmar, a tela usa a mesma regra do app (a duração ainda não foi decidida; sem 2FA por ora, resposta 3 do Allan).
 - Ação recusada pela API (403): T-18.4 (AUTH-306).
 - Outro papel em `/admin/*`: "Página não encontrada" (texto existente em `App.jsx`), sem mencionar o painel.
 - Textos: T-18.1 (menu), T-18.3, T-18.4.
@@ -567,16 +567,16 @@ implementada). Marque item a item.
 toast ou log; tabela com rolagem horizontal no celular; ação de excluir ou redefinir sem confirmação;
 "Excluir" ao lado de "Salvar"; papel `superuser` mostrado a quem não é superuser.
 
-## 13. Perguntas abertas do painel administrativo (para o Allan)
+## 13. Perguntas do painel administrativo (respondidas pelo Allan em 22/12/2026)
 
-1. **Celular:** `/admin` funciona no celular (recomendado, mobile first, já desenhado em W18 a W21)? Se sim, `App.jsx` tira `/admin/*` do ramo `MobileOnlyNotice` (mudança de código, na construção).
-2. **Atalho no celular:** quer um link "Administração" no cabeçalho do atendimento, visível só para o superuser? Hoje o caminho é o endereço `/admin` (favorito). O link mexe numa tela que a Rosa usa, mas ela não o vê.
-3. **Sessão e segundo fator:** a sessão do painel deve vencer antes da do app (quantos minutos)? E o autenticador no acesso do superuser (item 5 do plano) entra agora ou depois? O servidor ainda não tem os dois.
-4. **Endereço de origem (`ip`):** mostrar na auditoria, ou só no detalhe? Por padrão ficou fora da lista.
-5. **Detalhe de erro:** o servidor não tem rota de detalhe por código; o detalhe abre dentro da lista. Aceita, ou quer uma rota `GET /admin/errors/{id}`?
-6. **Nomes dos papéis na tela:** Personal, Nutricionista, Administrador. Confirma (ou prefere outro nome para o `personal`)?
-7. **Ações da trilha:** os nomes de T-20.5 cobrem o que o servidor grava hoje (login, criação, alteração, senha, desbloqueio, desativação, exclusão). Nutricionista e exames só aparecem quando o portal existir: pode deixar assim?
-8. **Backup e sincronização:** enquanto não existirem, a tela diz "Ainda não ligado" (T-22.4 e T-22.6). Confirma o texto?
-9. **Pouco espaço no disco:** a partir de quanto (MB ou GB) o indicador vira alerta? A spec não diz; o DISK-301 do computador antigo também não tinha valor fechado.
-10. **Spec desatualizada:** `docs/spec/painel-administrativo.md` ainda diz que os logs ficam "no servidor da Rosa" e que "não há nuvem"; a revisão de 20/12/2026 (ADR-0001) colocou o sistema na nuvem. Quer atualizar a spec antes da construção? O endereço (`/admin`) já está decidido na spec de hoje.
-11. **Exclusão:** a confirmação com a consequência escrita basta, já que o servidor não tem "desfazer"?
+1. **Celular:** **Sim.** `/admin` funciona no celular, mobile first, com alvos de toque de 48 px. (Implementado: o `App.jsx` já abre `/admin/*` no ramo do celular para o superuser.)
+2. **Menu por papel:** **Sim, com ajuste.** O menu é filtrado pelo papel: a Rosa não vê "Administração"; o superuser, dentro do painel, não vê os itens da Rosa nem da nutricionista; a nutricionista não vê os dos outros. Link "Administração" no cabeçalho do atendimento (celular), visível só para o superuser. Para testar algo que só a Rosa acessa, o Allan cria um usuário com esse papel, faz o teste e exclui o usuário.
+3. **Segundo fator:** **Sem 2FA por ora** (testes ficariam burocráticos). Fica registrado em `docs/arquitetura/implementacoes-futuras.md`. A duração da sessão do painel ainda não foi decidida.
+4. **Endereço de origem (`ip`):** **Só no detalhe** do registro, não na lista.
+5. **Detalhe de erro:** **Dentro da lista**, sem rota nova.
+6. **Nomes dos papéis:** **Confirmado** (Personal, Nutricionista, Administrador).
+7. **Ações da trilha:** o Allan pediu uma explicação curta (ainda sem confirmação). Explicação: a trilha mostra as ações que o servidor já grava (entrar, falhar, criar, alterar, trocar senha, desbloquear, desativar, excluir). Nutricionista e exames entram quando o portal existir.
+8. **Backup e sincronização:** **Concordo** com o texto "Ainda não ligado".
+9. **Pouco espaço no disco:** **Concordo:** alerta com menos de 1 GB ou 10% livre.
+10. **Spec desatualizada:** **Atualizar.** Feito em 22/12/2026: `docs/spec/painel-administrativo.md` revisada para a nuvem (ADR-0001), com `/admin` como endereço.
+11. **Exclusão:** dupla checagem, como ao apagar um repositório no GitHub: ao excluir aluno, "tem certeza?" e digitar o nome do aluno. Para as demais exclusões (usuário, treino) o Allan não especificou; fica a confirmar. A implementação está com outro agente; aqui fica só a decisão.
