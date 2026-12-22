@@ -11,6 +11,8 @@ Atualizado em 29/11/2026 com os ajustes da aprovação 3 (Allan): Copiar nos có
 hora no celular (W04, W05, W16), W06 (recuperação), "Trocar" senha protegido (W12b), W13
 (Configurações › Celular, com renomear) e avisos de 3 dias (W07b, W07c, W13).
 
+Revisado em 20/12/2026 pelo ADR-0009: no celular (W04, W05, W05b, W16), o desbloqueio passa a ser o prompt do Android. As seções são marcadas abaixo.
+
 Regras comuns: alvos ≥ 48 px no celular (≥ 24 px exigido pelo WCAG 2.2, 2.5.8); ação principal na
 metade de baixo no celular; erro junto ao campo com ícone + texto; código de erro sempre visível
 quando é falha de ambiente (`Cód. de erro XXX-000`).
@@ -121,7 +123,7 @@ quando é falha de ambiente (`Cód. de erro XXX-000`).
   com `AUTH-9xx`; sucesso → volta à tela anterior com o rascunho.
 - Celular (W04) usa o mesmo layout dentro do cabeçalho preto do app.
 
-## W04 — Código de acesso no celular · CA-13.3
+## W04 — ~~Código de acesso no celular~~ · CA-13.3 (substituída no celular pelo ADR-0009, 20/12/2026; seção mantida como histórico)
 
 Igual ao W03, com: teclado numérico (`inputmode="numeric"`), botão "ABRIR" grudado acima do teclado,
 link "Usar a digital" (quando cadastrada) e "Esqueci o código" → folha com T-04.4.
@@ -130,15 +132,25 @@ link "Usar a digital" (quando cadastrada) e "Esqueci o código" → folha com T-
 
 | Situação | O que acontece |
 | --- | --- |
-| App vai para segundo plano, tela do aparelho bloqueada, app fechado | Trava **na hora**, sem aviso. Ao voltar: W05 (leitor abre sozinho) ou W04 |
-| 5 min sem toque com o app aberto | W16 aparece aos 4:30 ("O app trava em 0:30"); sem resposta, trava |
+| ~~App vai para segundo plano, tela do aparelho bloqueada, app fechado~~ Revisado em 20/12/2026 (ADR-0009): ao abrir do zero ou voltar depois de mais de 5 min fora | Prompt do Android (W05). Até 5 min fora: não pede nada |
+| ~~5 min sem toque com o app aberto~~ | ~~W16 aparece aos 4:30 ("O app trava em 0:30"); sem resposta, trava~~ Sem W16 no celular (ADR-0009) |
 
 - Ao destravar, volta à mesma tela, com o que estava marcado ou digitado (rascunho da avaliação).
 - **Leve de propósito (RNF-07, 3 s do ícone ao atendimento):** esta tela e a W05 não carregam
   agenda nem treinos. Só depois de destravar o app abre os dados do dia e mostra o atendimento do
   horário atual. Detalhes no `../pacote-front.md` §6.
 
-## W05 — Digital no celular · CA-13.7
+## W05 — Desbloqueio pelo Android no celular · CA-13.7 (revisado em 20/12/2026 pelo ADR-0009)
+
+Sem tela própria para a digital. Ao abrir do zero ou voltar depois de mais de 5 min fora, a casca nativa mostra o prompt do Android: digital ou rosto, com PIN ou padrão junto (Android 9 e 10: botão "Usar o bloqueio do celular"; Android 7 e 8: só PIN ou padrão). Enquanto ele está aberto, a página mostra só a tela travada, sem dados.
+
+- **W05b** (cadastro da digital): removida. O app não cadastra digital.
+- **W05c** (código mudou no computador): pendente; depende do código no celular (ver dúvidas).
+- Celular sem bloqueio de tela: abre sem trava, com o aviso fixo "Este celular não tem bloqueio de tela. Configure um para proteger os dados da Rosa."
+- Sessão vencida: tela de login (ADR-0012), ainda sem desenho.
+
+#### Versão anterior (substituída pelo ADR-0009; não usar)
+
 
 ```
 ▓ (R) ROSA MARIA                       ▓

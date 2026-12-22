@@ -56,6 +56,30 @@ Para instalar como aplicativo (sem barra de endereços):
 O app instalado abre direto no **Atendimento**, em tela cheia.
 Para testar no próprio computador, use `http://localhost:3000` (seção 2).
 
+### Trava do app pela digital (casca Android, ADR-0009)
+
+O APK (`npm run build:apk`) pede a **digital** (ou o PIN/padrão do celular) para abrir o app. A trava fica só no
+aparelho; o servidor não recebe nada. Regras: ao abrir o app, ou voltar depois de **mais de 5 minutos** fora,
+pede a digital; voltar antes disso não pede. Celular **sem bloqueio de tela** abre sem trava e mostra o aviso
+"Este celular não tem bloqueio de tela…".
+
+**Testar à mão num celular real** (a máquina de desenvolvimento não roda Android; use pelo menos dois aparelhos,
+um com Android 7/8, outro com Android 11 ou mais):
+
+1. Android 7 ou 8 (API 24 a 27): ao abrir, aparece a tela "Desbloquear"; o botão abre o PIN/padrão do sistema.
+2. Android 9 ou 10 (API 28 e 29): a digital aparece; o botão "Usar o bloqueio do celular" abre o PIN/padrão.
+3. Android 11 ou mais (API 30+): a digital ou o PIN/padrão do próprio prompt libera o app.
+4. Celular **sem** PIN nem digital: abre direto e mostra o aviso fixo no topo; nenhuma tela de trava.
+5. Sair do app e voltar em uns 4 minutos: **não** pede nada. Em uns 6 minutos: **pede** a digital.
+6. Cancelar a digital (voltar ou tocar fora): a tela continua trancada, com o botão "Desbloquear"; não entra em loop.
+7. Errar a digital 5 vezes: o próprio Android bloqueia a digital e oferece o PIN; a tela de trava nunca fica sem saída.
+8. Abrir um link externo (ex.: WhatsApp) e voltar em menos de 5 min: não pede a digital.
+9. Girar o celular durante a tela de digital: o prompt continua e a tela não reinicia.
+10. Fechar o app de vez (apps recentes) e abrir de novo: pede a digital (primeira abertura sempre trava).
+11. Após desbloquear, a tela em que a Rosa estava aparece (não volta para o início).
+12. Sair da conta ou sessão vencida: leva direto ao login, com ou sem digital.
+13. Abrir o app depois de desbloquear: o carregamento continua abaixo de 3 s, sem contar o tempo da digital.
+
 ## 4. Instalar no computador
 
 Além do atalho, é possível instalar pelo navegador: em `http://localhost:3000`, use o botão **Instalar aplicativo**
@@ -152,3 +176,16 @@ data/               Banco e fotos (criado ao rodar; não versionar)
 - **Fotos**: guardadas no servidor (pasta `data/uploads`), reduzidas para até 1280 px no navegador antes do envio.
 - **Ilustrações de aparelhos** da demonstração são desenhos genéricos, não fotos reais.
 - **Logotipo**: monograma "R" e nome reconstruídos a partir do cartaz (não há arquivo vetorial oficial).
+
+## 12. Verificação antes do push
+
+O GitHub Actions está sem cota, então os gates rodam no seu computador antes de cada `git push`, por um gancho em `.githooks/pre-push`. Ele roda, nesta ordem, e para na primeira falha:
+
+1. `npm run lint`
+2. `npx vitest run`
+3. `npm run test:lock`
+4. `npm run build`
+
+Ativação (uma vez por clone): `npm run hooks:install`. O `npm install` também ativa sozinho (script `prepare`).
+
+Em emergência, para pular os gates: `SKIP_PREPUSH=1 git push`. O aviso aparece no terminal. Use com moderação e registre o motivo no PR.

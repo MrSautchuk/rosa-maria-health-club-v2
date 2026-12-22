@@ -38,6 +38,26 @@ export function clearRateLimit() {
   attempts.clear();
 }
 
+// A chave do limitador é "usuário|ip" (o '|' não aparece em nome de usuário). O painel do superuser
+// usa estes dois helpers para ver quem está travado e destravar, sem mexer no resto do limitador.
+const keysOfUser = (username) => {
+  const prefix = `${String(username ?? '').trim().toLowerCase()}|`;
+  return [...attempts.keys()].filter((key) => key.startsWith(prefix));
+};
+
+/** true se o usuário está travado por tentativas erradas agora (qualquer IP). */
+export function isLoginLocked(username, now = Date.now()) {
+  return keysOfUser(username).some((key) => {
+    const entry = attempts.get(key);
+    return entry.count >= MAX_FAILS && now < entry.resetAt;
+  });
+}
+
+/** Limpa o limitador do usuário em todos os IPs (ação de desbloquear no painel). */
+export function unlockLogin(username) {
+  for (const key of keysOfUser(username)) attempts.delete(key);
+}
+
 function checkRateLimit(key, now = Date.now()) {
   const entry = attempts.get(key);
   if (!entry) return;

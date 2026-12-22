@@ -1,0 +1,31 @@
+#!/bin/sh
+# Gancho de pre-push: roda os gates localmente antes de cada push.
+# Ativar uma vez: npm run hooks:install
+# Pular em emergência (aviso visível): SKIP_PREPUSH=1 git push
+
+if [ "${SKIP_PREPUSH:-0}" = "1" ]; then
+  echo "AVISO: SKIP_PREPUSH=1 — gates locais PULADOS. Use só em emergência."
+  exit 0
+fi
+
+falhou() {
+  echo ""
+  echo "PUSH BLOQUEADO: falhou na etapa '$1'."
+  echo "Corrija e tente de novo. Emergência: SKIP_PREPUSH=1 git push"
+  exit 1
+}
+
+echo "[1/4] Lint..."
+npm run lint || falhou "lint"
+
+echo "[2/4] Testes..."
+npx vitest run || falhou "testes"
+
+echo "[3/4] Testes travados..."
+npm run test:lock || falhou "testes travados"
+
+echo "[4/4] Build..."
+npm run build || falhou "build"
+
+echo "Todos os gates passaram. Push liberado."
+exit 0

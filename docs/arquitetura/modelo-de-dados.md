@@ -3,6 +3,19 @@
 **Etapa 2 · 29/11/2026 · Autor:** database-architect (para o tech-lead) · **Base:** ADR-0002, 0003,
 0004, 0005, 0007, 0008, 0010, 0011. Tudo aqui está **planejado, não aplicado**: as migrations nascem nos cards.
 
+> **REVISÃO 20/12/2026 (sistema na nuvem, login e senha).** Este documento é um **plano**, e parte dele
+> ficou superada. O que vale hoje: o banco real tem `users` e `sessions` (login e senha, ADR-0012, em
+> `server/db.js`). **Superado, não implementar:**
+> - §4.2 `auth_state` (código de acesso e de recuperação) e §4.3 `auth_lockout` com escopo `access`/`recovery`:
+>   trocados por `users` (senha com hash). A trava por tentativas continua, agora por usuário.
+> - §4.4 `sessions`: vale a tabela real de `server/db.js`, não a descrita aqui.
+> - Colunas `backup_*` de `auth_state` e §4.12 `backup_runs`: o backup agora é criptografado com chave
+>   pública (`age`) e enviado a outra hospedagem (ADR-0014); a tabela será redesenhada nessa história.
+> - `devices.access_code_version_seen`: não existe mais código de acesso.
+> - Configurações `lan_hostname` e `backup_email`: removidas (ADR-0003, ADR-0005, ADR-0010 descartados).
+> Segue valendo: `devices`, `sync_ops`, `sync_conflicts`, `exercise_marks`, `notifications`, o banco do
+> celular e as consultas críticas. Cards antigos citados aqui devem ser ignorados (cards vigentes: Taiga, "Rosa v2").
+
 > **Revisão 29/11/2026 (ajustes da aprovação 3, ADR-0011):** `devices.name` com 1 a 30 caracteres e
 > índice de nome único entre celulares ativos (§4.5); aviso `device_stale` em `notifications` (§4.11);
 > hora da última sincronização que deu certo no celular (§6). Como nenhuma migration foi aplicada, as
@@ -93,7 +106,7 @@ Códigos de erro seguem RN-06: `CHECK (error_code IS NULL OR error_code GLOB '[A
 
 Versão do banco = `SELECT MAX(version) FROM schema_migrations` (vai no backup e no pacote de atualização).
 
-### 4.2 `auth_state` — 0002 (+ colunas de backup na 0007) · RF-13, RF-14, RNF-SEG-04/05
+### 4.2 `auth_state` — [SUPERADO em 20/12/2026: ver aviso no topo] — 0002 (+ colunas de backup na 0007) · RF-13, RF-14, RNF-SEG-04/05
 
 Linha única. Não existe linha = sistema **ainda não configurado** (`GET /api/auth/status`).
 
@@ -115,7 +128,7 @@ Linha única. Não existe linha = sistema **ainda não configurado** (`GET /api/
 abriria. As colunas de backup são anuláveis porque a 0007 as acrescenta com `ALTER TABLE` numa linha
 que pode já existir; o serviço de backup trata `NULL` como erro `BKP-` (não há chave para trancar).
 
-### 4.3 `auth_lockout` — 0002 · RN-04, CA-13.4, RNF-SEG-02
+### 4.3 `auth_lockout` — [SUPERADO em 20/12/2026: ver aviso no topo] — 0002 · RN-04, CA-13.4, RNF-SEG-02
 
 | Coluna | Tipo | Nulo? | Padrão | CHECK | Descrição |
 | --- | --- | --- | --- | --- | --- |
@@ -126,7 +139,7 @@ que pode já existir; o serviço de backup trata `NULL` como erro `BKP-` (não h
 
 A 0002 já insere as duas linhas (`failures = 0`). Fica no banco para recarregar a página não zerar.
 
-### 4.4 `sessions` — 0002 · RN-11, RNF-SEG-01
+### 4.4 `sessions` — [vale a tabela real de `server/db.js`] — 0002 · RN-11, RNF-SEG-01
 
 | Coluna | Tipo | Nulo? | Padrão | CHECK | Descrição |
 | --- | --- | --- | --- | --- | --- |
@@ -147,7 +160,7 @@ Sem índice extra: a busca é sempre pela PK. Sessões vencidas podem ser apagad
 | `created_at` | TEXT | não | AGORA | — | Registro |
 | `last_seen_at` | TEXT | sim | — | — | Último pedido qualquer (RF-16, "visto há…") |
 | `last_sync_at` | TEXT | sim | — | — | Última sincronização completa: gravada quando `GET /api/sync/snapshot` responde 200 (último passo, depois do push). Base do aviso de 3 dias (CA-11.6, CA-17.4) |
-| `access_code_version_seen` | INTEGER | sim | — | — | Versão de código que o celular já conhece (CA-13.8) |
+| ~~`access_code_version_seen`~~ | ~~INTEGER~~ | ~~sim~~ | ~~—~~ | ~~—~~ | ~~Versão de código que o celular já conhece (CA-13.8)~~ *NÃO SE APLICA (20/12/2026): sem código de acesso (ADR-0012)* |
 | `revoked_at` | TEXT | sim | — | — | Revogado: token deixa de valer na hora (ameaça A2). Nunca se apaga a linha (`sync_ops` aponta para ela) |
 
 Índice (revisão ADR-0011): `CREATE UNIQUE INDEX ux_devices_name_active ON devices(name COLLATE NOCASE) WHERE revoked_at IS NULL;`
@@ -298,7 +311,7 @@ mesma transação.
 valor fixo, ex. `ref_type='backup', ref_id=''`) a duplicação é barrada. O serviço usa
 `INSERT ... ON CONFLICT DO NOTHING`.
 
-### 4.12 `backup_runs` — 0007 · RF-14, RN-07, RN-08, CA-14.3..14.5
+### 4.12 `backup_runs` — [A REDESENHAR: ADR-0014] — 0007 · RF-14, RN-07, RN-08, CA-14.3..14.5
 
 | Coluna | Tipo | Nulo? | Padrão | CHECK | Descrição |
 | --- | --- | --- | --- | --- | --- |
@@ -320,7 +333,9 @@ entre aspas duplas. Índice: `CREATE INDEX ix_backup_runs_ok ON backup_runs(fini
 
 | Chave | Padrão | Validação no serviço | Origem |
 | --- | --- | --- | --- |
-| `lan_hostname` | `''` | `''`, `rosamaria.local` ou `rosamaria.home.arpa` | ADR-0003 |
+| ~~`lan_hostname`~~ | — | **REMOVIDA** (ADR-0003 descartado) | — |
+| ~~`backup_email`~~ | — | **REMOVIDA** (ADR-0005 e ADR-0010 descartados) | — |
+| ~~`lan_hostname`~~ | ~~`''`~~ | ~~`''`, `rosamaria.local` ou `rosamaria.home.arpa`~~ | ~~ADR-0003~~ *DESCARTADO em 20/12/2026 (nuvem)* |
 | `backup_email` | `''` | e-mail válido | CA-14.1 |
 | `backup_time` | `05:00` | `HH:MM` 00:00–23:59 | CA-14.1, RN-07 |
 
@@ -377,20 +392,20 @@ ALTER TABLE appointments DROP COLUMN version;
 Teste de cada migration (QA trava): banco em memória → `up` até N → `down` de N → esquema igual ao de
 N−1 (comparar `sqlite_master`) → `up` de novo funciona.
 
-## 6. Banco do celular (IndexedDB via Dexie)
+## 6. Banco do celular (IndexedDB via Dexie) — revisado em 20/12/2026: sem criptografia no app (ADR-0002 §10)
 
-Nome do banco: `rosamaria`. Criptografia conforme ADR-0004 §5–6: AES-GCM 256 com a **chave de dados**
-do celular; cada registro cifrado guarda `{ iv, data }` (data = JSON cifrado).
+Nome do banco: `rosamaria`. ~~Criptografia conforme ADR-0004 §5–6: AES-GCM 256 com a **chave de dados**
+do celular; cada registro cifrado guarda `{ iv, data }` (data = JSON cifrado).~~ *NÃO SE APLICA (20/12/2026): os registros ficam sem cifra no app.*
 
 | Store | Chave | Em claro | Cifrado | Conteúdo |
 | --- | --- | --- | --- | --- |
-| `meta` | `key` (texto) | **Tudo** (só o necessário para abrir) | — | `format` (versão do formato local), `kdf_salt` (PBKDF2), `key_by_code` (chave de dados trancada pelo código), `key_by_prf` + `prf_salt` (com PRF), `device_key` (`CryptoKey` não exportável, iOS < 18), `credential_id` (digital), `unlock_failures`, `locked_until` (RN-04 no celular) |
-| `snapshot` | `key`: `day:YYYY-MM-DD` ou `base` | Só a chave | Valor inteiro | Por dia: atendimentos, versão, presença, treinos, exercícios, parâmetros, marcações. `base`: alunos ativos (nome), tipos de medida, `access_code_version`, `device_id`, `device_token`, `last_sync_ok_at` |
+| `meta` | `key` (texto) | **Tudo** (só o necessário para abrir) | — | `format` (versão do formato local), ~~`kdf_salt` (PBKDF2), `key_by_code` (chave de dados trancada pelo código), `key_by_prf` + `prf_salt` (com PRF), `device_key` (`CryptoKey` não exportável, iOS < 18), `credential_id` (digital), `unlock_failures`, `locked_until` (RN-04 no celular)~~ *NÃO SE APLICA (20/12/2026): sem chaves derivadas, sem código no celular; a tentativa de login e o bloqueio são a decidir* |
+| `snapshot` | `key`: `day:YYYY-MM-DD` ou `base` | Só a chave | Valor inteiro | Por dia: atendimentos, versão, presença, treinos, exercícios, parâmetros, marcações. `base`: alunos ativos (nome), tipos de medida, ~~`access_code_version`~~, `device_id`, `device_token`, `last_sync_ok_at` |
 | `outbox` | `++seq` (auto-incremento) | Só `seq` (ordem de envio) | A operação inteira (`op_uid`, `kind`, `payload`…) | Fila de pendências (ADR-0002 §2). Avaliação lançada offline só existe aqui |
 
 Regras:
-- `op_uid` fica cifrado: o celular decifra o lote que vai mandar e sabe o `seq` de cada um para tirar da fila.
-- O **número de pendências** também é cifrado (CA-17.1 só depois do desbloqueio); contar `outbox` dá o número, mas a tela só mostra após desbloquear.
+- ~~`op_uid` fica cifrado: o celular decifra o lote que vai mandar e sabe o `seq` de cada um para tirar da fila.~~ *NÃO SE APLICA (20/12/2026): `op_uid` fica em claro.*
+- ~~O **número de pendências** também é cifrado (CA-17.1 só depois do desbloqueio); contar `outbox` dá o número, mas a tela só mostra após desbloquear.~~ *Revisado em 20/12/2026: sem cifra; quando a tela do celular mostra o número de pendências (CA-17.1) depende da trava, a decidir.*
 - `snapshot` é **substituído** a cada sincronização (dias fora de `hoje−30..hoje+14` são apagados). Sem avaliações antigas (CA-11.7, RNF-09).
 - `outbox` nunca é limpa por prazo (RN-03); só sai com resultado final do servidor.
 - `last_sync_ok_at` (ADR-0011): hora **do relógio do celular** em que terminou a última sincronização
@@ -407,10 +422,10 @@ Regras:
 | --- | --- |
 | RF-11 | `devices`, `sync_ops`, `appointments.version`, `exercise_marks.uid`, `assessments.uid/origin/received_at`; celular: `snapshot`, `outbox` |
 | RF-12 | `sync_conflicts`, `appointments.version/attendance_changed_at/attendance_changed_by`, `notifications` (`conflict`) |
-| RF-13 | `auth_state`, `auth_lockout`, `sessions`, `devices.access_code_version_seen/revoked_at/name`; celular: `meta` |
-| RF-14 | `backup_runs`, `auth_state.backup_*`, `auth_lockout` (`recovery`, também na troca da senha do e-mail, ADR-0010), `settings` (`backup_email`, `backup_time`), `notifications` (`backup_failed`) |
+| RF-13 | ~~`auth_state`, `auth_lockout`~~ (superados: `users`), `sessions`, `devices.access_code_version_seen/revoked_at/name`; celular: `meta` |
+| RF-14 | `backup_runs` (a redesenhar, ADR-0014), `settings` (`backup_time`), `notifications` (`backup_failed`) |
 | RF-15 | `schema_migrations`, `notifications` (`update`), `backup_runs.schema_version` |
-| RF-16 | `notifications` (`disk_low`), `devices.last_seen_at`, `settings.lan_hostname` |
+| RF-16 | `notifications` (`disk_low`), `devices.last_seen_at` |
 | RF-17 | `notifications` (todos os tipos, `read_at`; `device_stale` com `devices.last_sync_at`); celular: contagem de `outbox`, `base.last_sync_ok_at` |
 | RF-18 | `notifications` (`absence`), `appointments.origin_appointment_id` (resolve o aviso quando a remarcação existe) |
 | RF-19 | `exercise_marks`; `executions` só leitura |
@@ -438,9 +453,14 @@ disso: o servidor é modesto e as tabelas são pequenas.
 - **Entra:** o arquivo SQLite inteiro via `VACUUM INTO` (todas as tabelas, inclusive `schema_migrations`,
   `auth_state` com as chaves trancadas, `devices`, `sync_ops` — para a idempotência continuar valendo
   depois de restaurar — e `notifications`).
+- **Entra também:** fotos dos alunos (subpasta `data/uploads/alunos/`, a implementar) e laudos da
+  nutricionista, quando existirem; enviados de forma incremental para o Cloudflare R2 (ADR-0014).
 - **Sai:** as **linhas** de `sessions` (`DELETE FROM sessions` na cópia temporária; a tabela fica, para o
   esquema bater com `schema_migrations`). **Fotos** (arquivos em `data/uploads`; `exercises.photo` fica
-  apontando para arquivo inexistente → "sem foto"). A senha do e-mail (`dados/segredos/email.json`) e os
+  apontando para arquivo inexistente → "sem foto"). Segredos e chaves não estão no banco e não vão.
+  esquema bater com `schema_migrations`). **Fotos de exercícios e aparelhos** (`data/uploads`, fora da
+  subpasta de alunos; `exercises.photo` fica apontando para arquivo inexistente → "sem foto"; a Rosa tira
+  de novo). A senha do e-mail (`dados/segredos/email.json`) e os
   certificados não estão no banco e não vão.
 
 ## 10. Dúvidas para o Arquiteto

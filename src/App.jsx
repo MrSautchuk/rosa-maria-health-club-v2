@@ -77,6 +77,9 @@ function MobileSync() {
 
 function AuthenticatedApp() {
   const isMobile = useMediaQuery('(max-width: 760px)');
+  const { user } = useAuth();
+  // Só o superuser tem as rotas do painel; para os outros, a rota cai no "não encontrada" de sempre.
+  const isSuperuser = user?.role_code === 'superuser';
   return (
     <SettingsProvider>
       <Routes>
@@ -86,6 +89,7 @@ function AuthenticatedApp() {
         {isMobile ? (
           <>
             <Route index element={<Navigate to="/atendimento" replace />} />
+            {isSuperuser && <Route path="admin/*" element={<AdminRoutes standalone />} />}
             <Route path="avisos" element={<MobileNotifications />} />
             <Route path="*" element={<MobileOnlyNotice />} />
           </>
@@ -106,6 +110,7 @@ function AuthenticatedApp() {
             <Route path="frequencia" element={<AttendancePage />} />
             <Route path="evolucao" element={<EvolutionPage />} />
             <Route path="configuracoes" element={<SettingsPage />} />
+            {isSuperuser && <Route path="admin/*" element={<AdminRoutes />} />}
             <Route path="avisos" element={<NotificationsPage />} />
             <Route path="remarcar/:appointmentId" element={<ReschedulePage />} />
             <Route path="conflitos" element={<ConflictsPage />} />
