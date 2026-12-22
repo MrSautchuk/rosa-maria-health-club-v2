@@ -211,6 +211,8 @@ CREATE TABLE IF NOT EXISTS users (
   role_code     TEXT NOT NULL DEFAULT 'personal' CHECK (role_code IN ('personal','nutritionist','superuser')),
   password_hash TEXT NOT NULL,
   active        INTEGER NOT NULL DEFAULT 1,
+  contact       TEXT NOT NULL DEFAULT '',
+  last_login_at TEXT,
   created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
@@ -285,7 +287,7 @@ export function setSetting(db, key, value) {
 /** Remove todos os dados (usado ao restaurar a demonstração). */
 export function wipe(db) {
   db.exec(`
-    DELETE FROM appointment_item_overrides; DELETE FROM execution_items; DELETE FROM executions; DELETE FROM assessment_values; DELETE FROM assessments;
+    DELETE FROM exercise_marks; DELETE FROM notifications; DELETE FROM appointment_item_overrides; DELETE FROM execution_items; DELETE FROM executions; DELETE FROM assessment_values; DELETE FROM assessments;
     UPDATE appointments SET origin_appointment_id = NULL; DELETE FROM appointments;
     DELETE FROM schedule_blocks; DELETE FROM schedules; DELETE FROM block_items;
     UPDATE blocks SET source_block_id = NULL; DELETE FROM blocks;

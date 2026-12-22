@@ -6,6 +6,8 @@ Etapa 3 · base: `DESIGN.md` (identidade existente, preto e dourado), `docs/spec
 RN-01 a RN-12) e `docs/arquitetura/openapi.yaml`. Cada passo aponta o requisito de origem.
 Telas: `wireframes/telas-rodada-2.md` (W01…W17). Textos: `textos-da-interface.md` (T-xx).
 
+> **Revisado em 20/12/2026 pelo ADR-0009:** F3 foi reescrito para o app Android (prompt do sistema). A versão anterior fica no fim da seção F3, marcada como histórico.
+
 Princípios aplicados já no fluxo:
 
 - **Hick:** uma decisão por tela; no máximo 2 botões com peso (principal + secundário).
@@ -54,7 +56,29 @@ flowchart TD
   e o campo fica desabilitado com o motivo ao lado (S5).
 - Depois de abrir, nada se perde: o rascunho do formulário que estava aberto volta preenchido.
 
-## F3 — Desbloqueio no celular (digital ou código) · CA-13.2, CA-13.3, CA-13.7, CA-13.8, RN-11
+## F3 — Desbloqueio no celular (app Android) · ADR-0009, CA-13.2, CA-13.7, RN-11 (revisado em 20/12/2026)
+
+```mermaid
+flowchart TD
+  A[Abrir o app do zero<br/>ou voltar depois de mais de 5 min fora] --> B{Celular tem bloqueio de tela?}
+  V[Voltar antes de 5 min fora] --> OK
+  B -->|não| N[Abre sem trava<br/>aviso fixo de celular sem bloqueio]
+  N --> OK
+  B -->|sim| C[Prompt do Android<br/>digital ou rosto, com PIN ou padrão junto]
+  C -->|reconheceu| S{Sessão do servidor ainda vale?}
+  C -->|falhou ou cancelou| D[PIN ou padrão do celular]
+  D -->|certo| S
+  S -->|sim| OK[Atendimento com o horário atual]
+  S -->|venceu| L[Tela de login ADR-0012<br/>ainda sem desenho]
+```
+
+- Android 11 ou mais: digital ou rosto, com PIN ou padrão junto. Android 9 e 10: digital com o botão "Usar o bloqueio do celular". Android 7 e 8: só PIN ou padrão. A tela é a do Android, não nossa.
+- Sem trava imediata: ir para segundo plano ou bloquear a tela não trava sozinho; só conta o tempo fora do app (mais de 5 min).
+- Sem "Usar o código" nem "Esqueci o código" no celular: o desbloqueio é o do aparelho.
+- **RNF-07:** a tela travada é leve e não carrega dados; os dados do dia só são abertos depois do desbloqueio (`pacote-front.md` §6).
+
+## F3 anterior (substituído pelo ADR-0009 em 20/12/2026; não usar)
+
 
 ```mermaid
 flowchart TD
@@ -72,19 +96,19 @@ flowchart TD
   OK --> F{1ª vez neste celular e<br/>aparelho tem digital?}
   F -->|sim| G[W05b 'Quer abrir com a digital?'<br/>Usar a digital / Agora não]
   F -->|não| H[Fim]
-  OK -.sincronizou e o código mudou no computador.-> I[W05c 'O código de acesso mudou'<br/>digita o novo uma vez]
+  OK -.sincronizou e o código mudou no computador.-> I[~~W05c 'O código de acesso mudou'~~ superado em 20/12/2026 (ADR-0012)]
 ```
 
 - O leitor de digital abre sozinho (Tesler); "Usar o código" fica sempre visível como saída (N3,
   e WCAG 3.3.8: alternativa que não depende de memória).
-- Endereço por IP (ADR-0003, último recurso): o botão de digital não aparece e uma linha explica
-  "Neste endereço o celular só abre com o código".
-- "Esqueci o código" no celular explica que a troca é feita no computador (CA-13.5).
+- ~~Endereço por IP (ADR-0003, último recurso): o botão de digital não aparece e uma linha explica
+  "Neste endereço o celular só abre com o código".~~ *Superado em 20/12/2026: ADR-0003 descartado (nuvem, sem IP local). O endereço é sempre o HTTPS do sistema, então a digital (WebAuthn) funciona sem essa exceção.*
+- ~~"Esqueci o código" no celular explica que a troca é feita no computador (CA-13.5).~~ *Superado (ADR-0012).*
 - **Ajuste da aprovação 3 (Allan, 29/11/2026):** o aviso "Continuar usando" (W16, 30 s) só existe
   antes do bloqueio por falta de uso. No dia a dia a Rosa bloqueia a tela do celular entre um aluno e
   outro: ao voltar, o leitor de digital já está aberto (um toque) e ela cai na mesma tela.
 - **RNF-07 (3 s do ícone ao atendimento, contando o desbloqueio):** a tela travada é leve e não
-  carrega dados; os dados do dia só são abertos depois da digital/código (`pacote-front.md` §6).
+  carrega dados; os dados do dia só são abertos depois da digital/código (`pacote-front.md` §6). *Revisado em 20/12/2026: o código foi superado por login e senha (ADR-0012); o desbloqueio com senha e o aviso no celular estão a decidir.*
 
 ## F4 — Redefinir o código com o código de recuperação (computador) · CA-13.5, CA-13.6, CA-13.8
 
@@ -123,7 +147,7 @@ flowchart TD
   D -->|sim| F[Envia sozinho POST /sync/push]
   F --> G[Indicador: 'Conectado ao computador · agora'<br/>'aguardando envio' some]
   F -->|houve conflito| H[F7 — aviso no computador]
-  A -->|2 min sem achar, mesma rede| N[W15 Faixa NET-: passo exato para reconectar]
+  A -->|2 min sem alcançar o sistema| N[W15 Faixa NET-: passo exato para reconectar]
   A -->|tenta cadastro / remarcação / programação| X[Mensagem: 'Isso só dá para fazer no computador'<br/>CA-11.5]
   E -->|72 h sem envio que deu certo| S3[Celular: 'Este celular não sincroniza há 3 dias'<br/>Computador: 'O celular Android não sincroniza há 3 dias' — CA-17.4]
   S3 -->|próximo envio| G
@@ -221,12 +245,13 @@ flowchart TD
 ```mermaid
 flowchart TD
   A[Disco abaixo de 1 GB] --> B[Faixa na Visão geral e em Configurações<br/>DISK-xxx · 'Avise o Allan']
-  C[Atualização por pendrive] --> D{Deu certo?}
+  %% Em 20/12/2026: atualização por pendrive (ADR-0006) descartada; o fluxo de atualização na nuvem está em aberto (decisão do Allan)
+  C[Atualização (a definir na nuvem)] --> D{Deu certo?}
   D -->|sim| E[W17 'Atualização concluída · versão 1.4.0']
   D -->|não| F[W17 'Voltamos para a versão 1.3.0. Seus dados estão como antes' · UPD-xxx]
   G[Celular percebe versão nova] --> H[Aviso discreto: 'App atualizado para a versão 1.4.0']
-  I[Celular sem achar o computador 2 min] --> J[W15 passo a passo · NET-xxx]
-  K[Nome na rede falhou] --> L[Configurações › Celular: aviso + NET-xxx]
+  I[Celular sem alcançar o sistema 2 min] --> J[W15 passo a passo · NET-xxx]
+  %% Removido em 20/12/2026 (nuvem): "Nome na rede falhou" não existe mais (ADR-0003 descartado)
 ```
 
 ## F13 — Celulares conectados: nome e 3 dias sem enviar · CA-17.4, CA-17.5, RF-13
@@ -244,3 +269,106 @@ flowchart TD
 
 - Tesler: o sistema dá o nome sozinho; renomear é opcional e fica só no computador.
 - O nome aparece em "Feita no celular ({nome})" no conflito (W10) e no aviso de 3 dias (W07c).
+
+---
+
+## Painel administrativo (só superuser) · F14 a F19 · card #72
+
+Base: `docs/spec/painel-administrativo.md` (itens 1 a 4 e "Regras de segurança"), contrato em
+`docs/arquitetura/openapi.yaml` (tag Painel, `/admin/*`). Telas: `pacote-front.md` §3, W18 a W22. Textos:
+`textos-da-interface.md` T-18 a T-22. Não há tela de pessoa nem de aluno aqui: o painel só cuida de acesso,
+registros e saúde do sistema.
+
+## F14 — Criar usuário e entregar a senha provisória · spec item 3 (Criar) · `createAdminUser`
+
+```mermaid
+flowchart TD
+  A["W18 Usuários · Novo usuário"] --> B["W18b Nome, usuário, papel e contato"]
+  B -->|campo inválido: erro junto ao campo T-19.5| B
+  B -->|Criar usuário · POST /admin/users| C["W18c Senha provisória: aparece uma única vez"]
+  C --> D{"Copiou ou anotou?"}
+  D -->|tentou fechar sem marcar| E["T-19.7 Já copiou a senha?"]
+  E -->|Voltar e copiar| C
+  E -->|Já copiei| F["W18 lista · pessoa com 'Troca de senha pendente'"]
+  D -->|marcou a caixa e fechou| F
+```
+
+- Sem a senha, o Allan não tem como recuperá-la: por isso o `Fechar` só libera depois da caixa (mesmo
+  padrão de W02, Tesler e pico-fim do aviso).
+- A pessoa troca a senha no primeiro acesso (AUTH-307, já existe na tela de troca).
+
+## F15 — Desbloquear ou redefinir senha · spec item 3 (Alterar) · `unlock`, `reset-password`
+
+```mermaid
+flowchart TD
+  A["W18 pessoa com estado 'Bloqueado'"] --> B["Desbloquear · POST /admin/users/id/unlock"]
+  B --> C["T-19.9 'pode entrar de novo' · lista atualizada"]
+  A2["W18 · Mais ações"] --> D["T-19.8 Redefinir a senha de nome? confirmação"]
+  D -->|Voltar| A2
+  D -->|Redefinir senha · POST reset-password| E["W18c senha provisória nova, uma vez"]
+  E --> F["Fechar só depois de marcar a caixa"]
+```
+
+- Redefinir derruba as sessões da pessoa: a confirmação diz isso antes de agir (N5, S5).
+- Desbloquear não pede confirmação: é reversível e não expõe senha. Falha: T-19.9 com `ERRO-500`.
+
+## F16 — Editar, desativar ou excluir · spec item 3 (Alterar e Excluir) · `updateAdminUser`, `deleteAdminUser`
+
+```mermaid
+flowchart TD
+  A["W18 · Mais ações"] --> B{"A pessoa é você ou o último administrador?"}
+  B -->|sim| C["Excluir e papel desabilitados · motivo visível T-19.11"]
+  B -->|não| D["T-19.12 Excluir nome? diz o que acontece"]
+  D -->|Voltar| A
+  D -->|Excluir · DELETE /admin/users/id| E{"Tinha histórico no sistema?"}
+  E -->|não| F["T-19.12 'foi excluída'"]
+  E -->|sim| G["T-19.12 'tinha histórico, foi desativada'"]
+  H["W18 · Editar"] --> I["Desligar 'Pessoa ativa' · T-19.10 sai de todos os aparelhos"]
+```
+
+- Não há "desfazer" na API para exclusão: por isso a confirmação descreve a consequência antes (S6 não
+  se aplica; a prevenção é a confirmação).
+
+## F17 — Investigar o erro que a pessoa viu na tela · spec item 1 · `listAdminErrors`
+
+```mermaid
+flowchart TD
+  A["Pessoa mostra o código na tela, ex. AUTH-306"] --> B["W20 Erros · campo Código"]
+  B -->|filtra por código, pessoa ou período| C["Lista do mais recente para o mais antigo"]
+  C -->|escolhe um caso| D["Ver detalhes: data, pessoa, papel, tela, mensagem"]
+  D --> E["Copiar número do pedido"]
+  C -->|nenhum resultado| F["T-21.3 Nenhum erro neste período"]
+  F --> B
+```
+
+- O código que a pessoa vê é o mesmo que o Allan procura (spec item 1). Não há tela de detalhe no servidor:
+  o detalhe abre dentro da lista, com os dados que a própria lista já traz.
+
+## F18 — Conferir a saúde do sistema · spec item 2 · `getAdminHealth`
+
+```mermaid
+flowchart TD
+  A["Administração abre em W21 Saúde do sistema"] --> B{"Estado do sistema"}
+  B -->|backup falhou| C["Faixa de alerta com código BKP-xxx · T-22.5"]
+  C --> D["Ver erros: W20 com o código exato da falha (ex.: BKP-101) já no filtro"]
+  B -->|backup ou sincronização ainda não ligados| E["T-22.4 e T-22.6 'Ainda não ligado' · sem alarme"]
+  B -->|sem alerta| F["Versão, espaço livre, tamanho do banco"]
+  F --> G["Atualizar · T-22.7"]
+```
+
+## F19 — Entrar no painel e quem não é administrador · spec "Regras de segurança"
+
+```mermaid
+flowchart TD
+  A["Endereço /admin"] --> B{"Está entrado?"}
+  B -->|não| C["Tela de entrada do sistema"]
+  C --> B
+  B -->|sim, papel superuser| D["W21 Saúde do sistema, entrada do painel"]
+  B -->|sim, outro papel| E["Página não encontrada, a mesma das outras rotas"]
+  D -->|sessão do painel venceu| F["T-18.3 Sua sessão venceu · Entrar de novo"]
+  F --> C
+  D -->|ação recusada pelo servidor| G["T-18.4 Seu acesso não permite esta ação · AUTH-306"]
+```
+
+- Quem não é administrador não vê o item de menu (W22) e não recebe a palavra "administração" em lugar
+  nenhum: a Rosa e a nutricionista não sabem que o painel existe (spec, "Quem usa").

@@ -5,10 +5,12 @@ import {
   Smartphone, Download, WifiOff, Info, Plus, LogOut, ChevronDown, FolderKanban, CalendarRange, BarChart3,
 } from 'lucide-react';
 import { BrandPill, initialsOf } from '../../components/ui.jsx';
+import { BellLink } from '../notifications/BellLink.jsx';
 import { SidebarContext } from './sidebar-context.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useInstallPrompt, useOnline } from '../../lib/hooks.js';
 import { useSettings } from '../../lib/settings.jsx';
+import { ADMIN_NAV_GROUP } from '../admin/admin-nav.js';
 
 const ACCORDIONS = [
   {
@@ -38,8 +40,11 @@ const ACCORDIONS = [
   },
 ];
 
+// O grupo Administração só aparece para o superuser (W22); a rota também recusa os outros papéis.
+const ALL_GROUPS = [...ACCORDIONS, ADMIN_NAV_GROUP];
+
 function groupForPath(pathname) {
-  const match = ACCORDIONS.find((g) => g.items.some((it) => pathname === it.to || pathname.startsWith(`${it.to}/`)));
+  const match = ALL_GROUPS.find((g) => g.items.some((it) => pathname === it.to || pathname.startsWith(`${it.to}/`)));
   return match?.id ?? null;
 }
 
@@ -86,6 +91,7 @@ export function DesktopShell() {
   const displayName = user?.name ?? 'Rosa Maria';
   const displayRole = user?.role ?? 'Personal Trainer';
   const activeGroup = groupForPath(pathname);
+  const visibleGroups = user?.role_code === 'superuser' ? ALL_GROUPS : ACCORDIONS;
 
   return (
     <SidebarContext.Provider value={sidebarCtx}>
@@ -107,8 +113,9 @@ export function DesktopShell() {
             <NavLink to="/" end title="Visão geral">
               <LayoutGrid aria-hidden="true" /><span>Visão geral</span>
             </NavLink>
+            <BellLink />
 
-            {ACCORDIONS.map((group) => {
+            {visibleGroups.map((group) => {
               const Icon = group.icon;
               const isOpen = openGroup === group.id;
               const isActive = activeGroup === group.id;

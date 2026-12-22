@@ -58,4 +58,4 @@ número do pedido (sem dado de saúde). Entra junto com as demais integrações,
 Allan consulta o painel. Os mesmos alertas cobrem o backup que não rodou em 26 h (ADR-0014).
 
 ## Perguntas em aberto (para a hora de construir)
-- Acesso ao painel pelo mesmo endereço do sistema ou por um endereço separado? **Pendente de decisão do Allan.**
+- Endereço do painel: **decidido (20/12/2026)** — tudo roda na mesma máquina Oracle (a pequena), então o painel fica no mesmo endereço do sistema, em rota própria protegida pelo perfil `superuser`.
