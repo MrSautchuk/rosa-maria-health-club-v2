@@ -9,6 +9,7 @@
     "assessment-uid-idempotencia.test.js": "02cc84f563a6d45bc7ba2d5d17f6103312195ad3857224140d467ccb2b773d42",
     "auth.test.js": "a55c92638e4b6a7e472e234924bbcf701e85d41e754da9d8ddbef2be8e8fd5e1",
     "bg-sync.test.js": "4bb2a3a398fc99c848fb1212b78393f0bfc77405122118e98b8ea437e3e294af",
+    "confirm-name.test.js": "c0fe4e6e009bf070010532f0c43a7e8337c5fcc8540dcc5a6fc150fadac80ede",
     "conflict-rule.test.js": "56c1e9a450e9d3314a46387e1b676f2f6e1d4c2604a3b3c7bf796a72c0d2abab",
     "conflicts.test.js": "532fff60d3279aa0da85c19561fb0e990d4615bb90c053c8606cd4e546167742",
     "conflitos-fk-migracao.test.js": "bd933a74caabbe00cc5f969b3281426c666ac92f725dbc4ac6516aba92eb31db",
