@@ -276,3 +276,11 @@ describe('job diário (startBackupScheduler)', () => {
     expect(db.prepare('SELECT COUNT(*) AS n FROM backup_runs').get().n).toBe(0);
   });
 });
+
+describe('papel de acesso das rotas de backup', () => {
+  it('GET /backup e POST /backup/run são só do superuser', async () => {
+    const { rolesForRoute } = await import('../shared/domain/permissions.js');
+    expect(rolesForRoute('GET', '/backup')).toEqual(['superuser']);
+    expect(rolesForRoute('POST', '/backup/run')).toEqual(['superuser']);
+  });
+});

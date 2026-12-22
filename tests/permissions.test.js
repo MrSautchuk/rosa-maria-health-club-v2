@@ -20,8 +20,8 @@ const concreteRoutes = Object.keys(ROUTE_ROLES).map((key) => {
 
 // Painel do Allan (/admin/*): só o superuser. As demais são as rotas da Rosa e da sessão.
 const ADMIN_ROUTES = concreteRoutes.filter(([, concrete]) => concrete.startsWith('/admin/'));
-// GET /system/status é só do superuser (autorizado em 22/12/2026): sai destas listas de personal.
-const CURRENT_ROUTES = concreteRoutes.filter(([, concrete]) => !concrete.startsWith('/admin/') && concrete !== '/system/status');
+// GET /system/status e /backup são só do superuser (autorizado em 22/12/2026): saem destas listas de personal.
+const CURRENT_ROUTES = concreteRoutes.filter(([, concrete]) => !concrete.startsWith('/admin/') && concrete !== '/system/status' && !concrete.startsWith('/backup'));
 
 describe('rotas atuais (tabela ROUTE_ROLES)', () => {
   it.each(CURRENT_ROUTES)('personal acessa %s %s', (method, concrete) => {
