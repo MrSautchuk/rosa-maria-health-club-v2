@@ -69,8 +69,9 @@ Como Rosa, quero que só eu abra o sistema, para proteger os dados dos alunos.
   orientação de entregá-los ao Allan (Allan, 29/11/2026). (T, D)
 - **CA-13.2** O sistema bloqueia conforme RN-11: no computador após 15 min sem uso; no celular sempre
   que o app é fechado, vai para segundo plano ou a tela do aparelho é bloqueada, e após 5 min sem uso.
-  O aviso "Continuar usando" aparece só antes do bloqueio por falta de uso (60 s antes no computador,
-  30 s no celular). (T)
+  O aviso "Continuar usando" aparece só antes do bloqueio por falta de uso no computador (60 s antes).
+  **Celular: aviso removido em 21/12/2026 por decisão do Allan.** Depois dos 5 min fora, a trava apenas
+  tranca a cópia local (não apaga nada; a fila e o aparelho continuam guardados). (T)
 - **CA-13.3** A conferência funciona no celular sem o computador (offline). (T)
 - **CA-13.4** Depois de 5 erros seguidos, cada nova tentativa exige uma espera crescente (RN-04). (T)
 - **CA-13.5** No computador, com o código de recuperação, a Rosa gera um novo código de acesso; o
@@ -117,8 +118,9 @@ Allan.
 
 - **CA-16.1** Se o computador mudou de endereço na rede, o celular volta a achá-lo sozinho, sem
   reconfiguração manual. (T, D)
-- **CA-16.4** Se o celular não achar o computador por 2 minutos estando na mesma rede, mostra o passo
-  exato para reconectar, com código `NET-`. (T)
+- **CA-16.4** Se o celular ficar 2 minutos seguidos sem alcançar o sistema (sem internet ou servidor fora
+  do ar), mostra o aviso com "Tentar de novo" e o código `NET-102`; some quando a conexão volta. Não
+  depende de estar na mesma rede que o computador. (T)
 - **CA-16.2** Se o espaço em disco do computador estiver abaixo de 1 GB, aparece aviso nas
   Configurações e na Visão geral. (T)
 - **CA-16.3** Toda falha de ambiente exibida à Rosa tem mensagem em português e código de erro da lista
