@@ -149,10 +149,10 @@ link "Usar a digital" (quando cadastrada) e "Esqueci o código" → folha com T-
      O leitor do celular já abriu.
 
   [      USAR A DIGITAL       ]   reabre o leitor (se fechou)
-  (       Usar o código       )
+  (       Usar a senha       )   aprovado em 21/12/2026
 ```
 
-- **W05b** (1ª vez): "QUER ABRIR COM A DIGITAL?" / "É mais rápido que digitar o código. O código
+- **W05b** (1ª vez): "QUER ABRIR COM A DIGITAL?" / "É mais rápido que digitar a senha. A senha
   continua valendo." → `[ USAR A DIGITAL ]` `( Agora não )`. Pode ligar depois em Ajustes do app.
 - **W05c** (código mudou no computador): "O CÓDIGO DE ACESSO MUDOU" / campo RM- / `[ CONFIRMAR ]`.
 - Falhou 3× → cai no W04 com T-05.5. Endereço por IP → só W04, com a linha T-05.6.
@@ -459,22 +459,21 @@ link "Usar a digital" (quando cadastrada) e "Esqueci o código" → folha com T-
   [ RESTAURAR ]   → "Restaurando… não desligue o computador" (passos com ✓)
 ```
 
-## W15 — Celular não acha o computador (2 min) · CA-16.4
+## W15 — Celular sem conexão (2 min) · CA-16.4 · NET-102 (revisado em 21/12/2026)
 
 ```
 ▓ ▢ Sem o computador · última vez 07:58▓
-  ┌ ! NÃO ESTOU ACHANDO O COMPUTADOR ──────┐ notice-warning
-  │ 1. Confira se o computador está ligado │
-  │    e com o Rosa Maria aberto.          │
-  │ 2. Confira se o celular está no Wi-Fi  │
-  │    do estúdio.                         │
-  │ ( Procurar de novo )                   │
+  ┌ ! ESTOU SEM CONEXÃO NO MOMENTO ────────┐ notice-warning
+  │ Você pode continuar marcando           │
+  │ normalmente.                           │
+  │ ( Tentar de novo )                     │
   │ Cód. de erro NET-102                   │
   └────────────────────────────────────────┘
-  Você pode continuar marcando normalmente.
 ```
 
-## W16 — Aviso antes de travar por falta de uso (computador 60 s / celular 30 s) · RN-11, CA-13.2, WCAG 2.2.1
+- Sem passos de Wi-Fi nem de "computador ligado": o sistema fica na nuvem (T-15.1). Some sozinho quando a conexão volta.
+
+## W16 — Aviso antes de travar por falta de uso (só computador, 60 s; celular removido em 21/12/2026) · RN-11, CA-13.2, WCAG 2.2.1
 
 ```
   ┌ ▓ VAI TRAVAR POR SEGURANÇA ▓ ─────────┐   diálogo
@@ -484,8 +483,8 @@ link "Usar a digital" (quando cadastrada) e "Esqueci o código" → folha com T-
   └────────────────────────────────────────┘
 ```
 
-- **Só** antes do bloqueio por falta de uso (Allan, 29/11/2026): computador aos 14 min (T-16.1),
-  celular aos 4 min 30 s (T-16.2, "O app trava em 0:30… O que você marcou fica guardado").
+- **Só** antes do bloqueio por falta de uso (Allan, 29/11/2026): computador aos 14 min (T-16.1).
+- **Celular: aviso removido em 21/12/2026 por decisão do Allan.** Depois dos 5 min fora, a trava só tranca a cópia local (não apaga nada).
 - No celular, ir para segundo plano ou bloquear a tela do aparelho trava na hora, sem este aviso.
 - Qualquer toque, tecla ou "Continuar usando" zera a contagem e fecha o aviso. Esc não fecha.
 

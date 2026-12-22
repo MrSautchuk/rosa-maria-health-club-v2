@@ -8,6 +8,11 @@ senha), ADR-0002 (dados no celular, sem criptografia do app)
 A versão de 29/11/2026 tratava de chave criptografada, PBKDF2 e código de 6 dígitos. Isso saiu com o
 ADR-0004 (superado) e com o ADR-0002 revisado, que confia na tela de bloqueio do aparelho.
 
+> **Revisado em 21/12/2026 (referência cruzada):** a trava do celular no iPhone e no Android pelo
+> navegador passa a ser feita pelo PWA, por WebAuthn local, conforme o **ADR-0015** (aceito pelo Allan).
+> O tempo de trava é de 5 minutos (RN-11, CA-13.2), e não a sugestão de 30 s desta tabela. As regras
+> desta versão continuam valendo para a casca Android, que não ativa a trava web (não há trava dupla).
+
 ## Contexto
 
 - Quem **entra** no sistema é o login e senha (ADR-0012). A digital **não** substitui a senha: ela só
