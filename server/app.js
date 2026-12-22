@@ -30,6 +30,7 @@ import { securityHeaders } from './middleware/security-headers.js';
 import { requireAnyRole, requireRole } from './middleware/require-role.js';
 import { requirePasswordChange } from './middleware/require-password-change.js';
 import { UPLOAD_ROLES } from '../shared/domain/permissions.js';
+import { getBackupStatus, runBackupNow } from './services/backup/index.js';
 import { seedDemo, clearAll } from './seed.js';
 import { validateCapacity } from '../shared/domain/validation.js';
 import { assertValid } from './services/errors.js';
@@ -45,7 +46,7 @@ const clientIp = (req) => req.ip || req.socket?.remoteAddress || '';
 // Quem fez a ação, para a trilha do painel (o usuário da sessão e o IP).
 const actorOf = (req) => ({ id: req.user?.id, username: req.user?.username, role_code: req.user?.role_code, ip: clientIp(req) });
 
-export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
+export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}) {
   const app = express();
   app.disable('x-powered-by');
   if (process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true') app.set('trust proxy', 1);
@@ -158,6 +159,12 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
   api.post('/anamnesis-schema/reset', r(() => health.resetAnamnesisSchema(db)));
 
   api.get('/dashboard', r(() => dashboard(db)));
+
+  // Backup em outra hospedagem (RF-14, ADR-0014): situação e rodar agora (só o superuser).
+  api.get('/backup', r(() => getBackupStatus(db, backup)));
+  api.post('/backup/run', async (req, res, next) => {
+    try { res.json(await runBackupNow(db, backup, { trigger: 'manual' })); } catch (err) { next(err); }
+  });
 
   // Central de avisos (RF-17, RF-18)
   api.get('/notifications', r((req) => listNotifications(db, req.query.status ?? 'open')));

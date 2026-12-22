@@ -7,6 +7,7 @@ import { createApp } from './app.js';
 import { seedDemo } from './seed.js';
 import { ensureDefaultUser } from './services/auth.js';
 import { wireSyncConflicts } from './services/sync-conflicts-wiring.js';
+import { backupDepsFromConfig, recoverInterruptedRuns, startBackupScheduler } from './services/backup/index.js';
 
 const db = openDb(config.dbFile);
 // Conta inicial: a senha gerada aparece uma vez aqui (nunca é gravada em arquivo).
@@ -40,11 +41,17 @@ db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('initialized', '
 // Conflitos do envio do celular (RN-01) vão para sync_conflicts e para o aviso da central.
 wireSyncConflicts(db);
 
+// Backup em outra hospedagem (ADR-0014, RF-14): execução que ficou pela metade vira falha; job diário.
+recoverInterruptedRuns(db);
+const backupDeps = backupDepsFromConfig({ backup: config.backup, uploadsDir: config.uploadsDir });
+
 const app = createApp(db, {
   uploadsDir: config.uploadsDir,
   distDir: config.distDir,
   apkFile: config.apkFile,
+  backup: backupDeps,
 });
+startBackupScheduler(db, backupDeps);
 
 /** Escuta no host configurado; sem IPv6 na máquina, recua para 0.0.0.0. */
 function listen(server, port, onReady) {

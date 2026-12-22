@@ -20,8 +20,6 @@ const ROUTES_MISSING_FROM_CONTRACT = [];
 // foram implementadas no app. Trabalho futuro das próximas tarefas da spec.
 const ROUTES_MISSING_FROM_APP = [
   'GET /system/status',
-  'GET /backup',
-  'POST /backup/run',
 ];
 
 // Converte o parâmetro do Express (":id") para a notação do OpenAPI ("{id}").

@@ -122,6 +122,10 @@ export const ROUTE_ROLES = Object.freeze({
   'GET /admin/audit': SUPERUSER,
   'GET /admin/errors': SUPERUSER,
   'GET /admin/health': SUPERUSER,
+
+  // Backup em outra hospedagem (RF-14, ADR-0014): situação e rodar agora, só o superuser.
+  'GET /backup': SUPERUSER,
+  'POST /backup/run': SUPERUSER,
 });
 
 // Caminho depois de normalizado: só estes caracteres. Qualquer outro (%, ;, espaço, acento...) não

@@ -15,4 +15,13 @@ export const config = {
   // '::' escuta IPv4 e IPv6 (localhost pode resolver para ::1 no Windows).
   host: process.env.HOST ?? '::',
   port: Number(process.env.PORT ?? 3000),
+  // Backup em outra hospedagem (ADR-0014). Valores reais só no .env do servidor; a chave PRIVADA nunca fica aqui.
+  backup: {
+    endpoint: process.env.BACKUP_R2_ENDPOINT ?? '',
+    bucket: process.env.BACKUP_R2_BUCKET ?? '',
+    accessKeyId: process.env.BACKUP_R2_ACCESS_KEY_ID ?? '',
+    secretAccessKey: process.env.BACKUP_R2_SECRET_ACCESS_KEY ?? '',
+    // Caminho do arquivo com a chave PÚBLICA (PEM). Sem ele, o backup não sai (BKP-202).
+    publicKeyFile: process.env.BACKUP_CHAVE_PUBLICA_ARQUIVO ?? '',
+  },
 };

@@ -1100,13 +1100,13 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/backup":
     get:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      x-status: implementado
+      x-status-nota: "Implementado no card #115 (ADR-0014). Só o superuser."
       tags:
         - Backup
       summary: Situação do backup (último backup, resultado, destino e retenção)
       operationId: getBackupStatus
-      description: "Mostra o último backup e o resultado, se o destino está configurado, a retenção (30 diárias e 12 mensais) e o alerta. O alerta aparece se passarem 26 h sem backup bem-sucedido. Cron na Oracle envia cópia criptografada para outra hospedagem (ADR-0014)."
+      description: "Mostra o último backup e o resultado, o tamanho, o próximo horário, se o destino está configurado, a retenção (30 dias para o banco) e o alerta. O alerta aparece se passarem 26 h sem backup bem-sucedido. O job diário no servidor envia cópia criptografada para outra hospedagem (ADR-0014)."
       x-requirement: RF-14, CA-14.1, CA-14.4, CA-14.5
       responses:
         "200":
@@ -1121,14 +1121,14 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/backup/run":
     post:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      x-status: implementado
+      x-status-nota: "Implementado no card #115 (ADR-0014). Só o superuser."
       tags:
         - Backup
       summary: Roda um backup agora (envia a cópia para a outra hospedagem)
       operationId: runBackupNow
       x-requirement: RF-14, CA-14.1, CA-14.2, RN-08
-      description: "Não espera o horário do cron. Responde quando termina, com status ok ou failed (código BKP-). Usa o mesmo destino e a mesma retenção do cron: 30 diárias e 12 mensais. Se passarem 26 h sem backup bem-sucedido, GET /backup traz o alerta."
+      description: "Não espera o horário do cron. Responde quando termina, com status ok ou failed (código BKP-). Usa o mesmo destino e a mesma retenção do job diário: 30 dias para o banco. Se passarem 26 h sem backup bem-sucedido, GET /backup traz o alerta."
       responses:
         "200":
           description: Terminou (ok ou failed com código BKP-)
@@ -4268,13 +4268,14 @@ components:
           format: date-time
     BackupStatus:
       type: object
-      description: "Situação do backup (ADR-0014). Cron na Oracle envia cópia criptografada para outra hospedagem. Retenção: 30 diárias e 12 mensais."
+      description: "Situação do backup (ADR-0014). O job diário do servidor envia cópia criptografada para outra hospedagem. Retenção: 30 dias para o banco."
       required:
         - last_run_at
         - last_ok
+        - last_size_bytes
         - destination_configured
-        - retention_daily
-        - retention_monthly
+        - retention_days
+        - next_run_at
         - alert
       properties:
         last_run_at:
@@ -4291,12 +4292,19 @@ components:
         destination_configured:
           type: boolean
           description: true quando o destino (outra hospedagem) está configurado
-        retention_daily:
+        last_size_bytes:
+          type:
+            - integer
+            - "null"
+          description: Tamanho (bytes, já trancado) da última execução. null se nunca rodou ou se falhou antes de enviar
+        retention_days:
           type: integer
           example: 30
-        retention_monthly:
-          type: integer
-          example: 12
+          description: Dias que a cópia do banco fica guardada
+        next_run_at:
+          type: string
+          format: date-time
+          description: Próximo horário do job diário (setting backup_time, padrão 03:00)
         alert:
           oneOf:
             - type: "null"
@@ -4311,7 +4319,7 @@ components:
                   type: string
                   pattern: "^(BKP|SYNC|NET|DISK|UPD|AUTH)-\\d{3}$"
                   example: BKP-101
-          description: "Presente quando passam de 26 h sem backup bem-sucedido, e desde a 1ª falha até um backup ok (RN-08)"
+          description: "Presente quando a última execução falhou (até um backup ok, RN-08) ou quando passam de 26 h sem backup bem-sucedido"
     BackupRun:
       type: object
       required:
@@ -4352,6 +4360,9 @@ components:
           type:
             - integer
             - "null"
+        photos_sent:
+          type: integer
+          description: Fotos de alunos novas enviadas nesta execução (incremental)
     RescheduleSuggestions:
       type: object
       required:

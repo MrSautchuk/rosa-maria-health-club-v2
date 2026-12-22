@@ -181,4 +181,26 @@ export function migrate(db) {
   // ALTER ADD COLUMN não aceita UNIQUE: o índice parcial faz esse papel (só linhas com uid).
   addColumnIfMissing(db, 'assessments', 'uid', 'TEXT CHECK (uid IS NULL OR length(uid) = 36)');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_assessments_uid ON assessments(uid) WHERE uid IS NOT NULL');
+  // ADR-0014 / RF-14: histórico das execuções do backup e fotos de alunos já enviadas (incremental).
+  db.exec(BACKUP_SQL);
 }
+
+// Backup em outra hospedagem (ADR-0014). Uma linha por execução; photos_sent conta as fotos novas da execução.
+const BACKUP_SQL = `
+CREATE TABLE IF NOT EXISTS backup_runs (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  started_at  TEXT NOT NULL,
+  finished_at TEXT,
+  status      TEXT NOT NULL CHECK (status IN ('running','ok','failed')),
+  trigger     TEXT NOT NULL CHECK (trigger IN ('schedule','catch_up','manual')),
+  error_code  TEXT,
+  size_bytes  INTEGER,
+  photos_sent INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ix_backup_runs_started ON backup_runs(started_at);
+CREATE TABLE IF NOT EXISTS backup_photos (
+  rel_path   TEXT PRIMARY KEY,
+  sent_at    TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL
+);
+`;
