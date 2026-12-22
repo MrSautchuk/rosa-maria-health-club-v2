@@ -212,3 +212,16 @@
   color: var(--text-muted);
   font-size: var(--fs-sm);
 }
+
+/* Animações desligadas (RNF-03): o cartão do login não gira nem brilha; estados ficam estáticos. */
+@media (prefers-reduced-motion: reduce) {
+  .auth-card-stage, .auth-card, .auth-card::before, .auth-card::after {
+    transition-duration: 0.01ms !important;
+  }
+  .auth-card-stage:hover, .auth-card-stage:hover .auth-card {
+    transform: none;
+  }
+  .auth-card::after, .auth-card-stage:hover .auth-card::after {
+    display: none;
+  }
+}

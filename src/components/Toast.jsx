@@ -7,6 +7,7 @@ let seq = 0;
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const dismiss = useCallback((id) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+  const [announcement, setAnnouncement] = useState(null);
   const push = useCallback((message, { type = 'success', action, duration = 4000 } = {}) => {
     const id = ++seq;
     setToasts((t) => [...t.slice(-2), { id, message, type, action }]);
@@ -15,12 +16,15 @@ export function ToastProvider({ children }) {
   const api = useMemo(() => ({
     success: (m, o) => push(m, { ...o, type: 'success' }),
     error: (m, o) => push(m, { ...o, type: 'error', duration: 6000 }),
+    // Só para o leitor de tela: texto oculto dentro da mesma região aria-live, sem ocupar vaga de aviso.
+    announce: (m) => setAnnouncement({ id: ++seq, message: m }),
   }), [push]);
 
   return (
     <ToastContext.Provider value={api}>
       {children}
       <div className="toasts" role="status" aria-live="polite">
+        {announcement && <span key={announcement.id} className="sr-only">{announcement.message}</span>}
         {toasts.map((t) => (
           // Toque em qualquer parte do aviso fecha; o botão de ação tem prioridade.
           <div key={t.id} className={`toast toast-${t.type}`} onClick={() => dismiss(t.id)}>

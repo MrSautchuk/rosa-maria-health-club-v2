@@ -1,0 +1,16 @@
+/* Tela "Faltou, remarcar?" (W11). Cartões de sugestão e grade de 7 dias; lotado e livre sempre com texto. */
+.resch-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.resch-card { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-card); }
+.resch-card.is-primary { border-color: var(--gold); border-width: 2px; }
+.resch-card-day { margin: 0; font-weight: 700; }
+.resch-occ { margin: 0; font-size: 0.9rem; }
+.resch-occ.is-full { color: var(--danger); }
+.resch-occ.is-free { color: var(--text-muted); }
+.resch-grid { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
+.resch-day-title { margin: 0 0 var(--s-2); font-size: 0.95rem; }
+.resch-slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.resch-slot { width: 100%; min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface-card); cursor: pointer; }
+.resch-slot.is-free { background: var(--success-soft); }
+.resch-slot.is-full { background: var(--danger-soft); }
+.resch-slot:disabled { opacity: 1; cursor: not-allowed; text-decoration: line-through; }
+.resch-dismiss { margin: 0; }

@@ -76,7 +76,7 @@ repositório do mesmo assunto.** Código novo já nasce nas três camadas.
 │   ├── offline/            (novo)  só no celular, sem React dentro:
 │   │   ├── local-db.js             Dexie: stores meta, snapshot, outbox
 │   │   ├── crypto.js               Web Crypto: chave de dados, PBKDF2 calibrado, cifrar/decifrar registro
-│   │   ├── unlock.js               código e digital (WebAuthn, PRF quando houver)
+│   │   ├── unlock.js               digital e PIN ficam na casca Android (revisado em 20/12/2026, ADR-0009; antes: código e digital com WebAuthn e PRF)
 │   │   ├── outbox.js               enfileirar operação antes de mostrar o ✓
 │   │   ├── sync-client.js          push → snapshot, a cada 30 s/ao abrir/ao reconectar; grava last_sync_ok_at
 │   │   └── connection.js           conectado / sem computador, NET- após 2 min

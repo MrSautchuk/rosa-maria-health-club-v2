@@ -138,6 +138,7 @@ A cópia guarda nome de aluno, presença e treino, que são **dados pessoais** (
 - Nada além da janela de `hoje − 30` a `hoje + 14` e nenhum dado de saúde detalhado (anamnese, avaliações
   antigas, restrições) fica no celular.
 - Ao **sair da conta** ou trocar de usuário, a cópia local é apagada (depois de a fila ter sido enviada).
+- *Revisado em 20/12/2026 (decisão do Allan): a cópia local é baixada só ao abrir o app, e ao sair ou revogar o celular ela é apagada.*
 - **Decisão do Allan (19/12/2026):** a proteção contra quem pega o celular é a **tela de bloqueio do próprio
   aparelho**. Os dados não são criptografados pelo app.
 

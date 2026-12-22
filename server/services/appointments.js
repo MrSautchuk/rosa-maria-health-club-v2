@@ -10,9 +10,12 @@ import {
 } from '../../shared/domain/attendance.js';
 import { makeExecutionSnapshot } from '../../shared/domain/blocks.js';
 import { summarizeLoadProgression } from '../../shared/domain/evolution.js';
+import { trainingProgress } from '../../shared/domain/training-progress.js';
+import { activeMarksByAppointment, markedExerciseRows } from './marks-queries.js';
 import { normalizeAnamnesis, hasParqAlert, findRestrictionConflicts } from '../../shared/domain/health.js';
 import { validateRescheduleTarget } from '../../shared/domain/validation.js';
 import { assertValid } from './errors.js';
+import { notifyAbsence, resolveNotification } from './notifications.js';
 import { toISODate, weekdayOf, addDays, isValidDate, parseTime, minutesOfDay } from '../../shared/domain/time.js';
 
 /** Gera (sem duplicar) os atendimentos regulares de uma data a partir da programação. */
@@ -62,7 +65,7 @@ function blockView(db, id, cache) {
   return cache.get(id);
 }
 
-function loadOverridesByBlock(db, appointmentId, blockId = null) {
+export function loadOverridesByBlock(db, appointmentId, blockId = null) {
   const baseQuery = `
     SELECT o.block_id, o.block_item_id, o.exercise_id, o.sets, o.reps, o.load, o.rest,
            e.name AS exercise_name, e.category, e.photo
@@ -83,7 +86,7 @@ function loadOverridesByBlock(db, appointmentId, blockId = null) {
   return blockId == null ? byBlock : (byBlock.get(blockId) ?? null);
 }
 
-function applyOverrides(items, overrideMap) {
+export function applyOverrides(items, overrideMap) {
   return items.map((it) => {
     const ov = overrideMap?.get(it.id);
     const substituted = !!(ov && ov.exercise_id !== it.exercise_id);
@@ -168,13 +171,33 @@ function loadPreviousFeedback(db, appt) {
   return row ?? null;
 }
 
+/** Marcação ativa no formato ExerciseMark do contrato (openapi.yaml). */
+function toExerciseMark(mark) {
+  return { uid: mark.uid, done_at: mark.done_at, origin: mark.origin, snapshot: mark.snapshot };
+}
+
+/** Marcações por exercício de atendimentos anteriores (a "última execução" e a progressão as usam). */
+function markRowsBefore(db, appt, exerciseIds) {
+  const ids = new Set(exerciseIds);
+  return markedExerciseRows(db, appt.student_id).filter((row) => ids.has(row.exercise_id)
+    && row.appointment_id !== appt.id
+    && (row.date < appt.date || (row.date === appt.date && row.start_time < appt.start_time)));
+}
+
+/** Ordena do mais recente para o mais antigo (data, horário, hora da marcação). */
+function newestFirst(a, b) {
+  return b.date.localeCompare(a.date)
+    || b.start_time.localeCompare(a.start_time)
+    || String(b.done_at).localeCompare(String(a.done_at));
+}
+
 function loadLastExecutionByExercise(db, appt, exerciseIds) {
   const uniqueIds = [...new Set(exerciseIds.filter((n) => Number.isInteger(n) && n > 0))];
   const byEx = new Map();
   if (!uniqueIds.length) return byEx;
   const placeholders = uniqueIds.map(() => '?').join(', ');
   const rows = db.prepare(`
-    SELECT ei.exercise_id, a.date,
+    SELECT ei.exercise_id, a.date, a.start_time, ei.done_at,
            COALESCE(o.sets, bi.sets) AS sets,
            COALESCE(o.reps, bi.reps, '') AS reps,
            COALESCE(o.load, bi.load, '') AS load
@@ -188,7 +211,8 @@ function loadLastExecutionByExercise(db, appt, exerciseIds) {
       AND ei.exercise_id IN (${placeholders})
     ORDER BY a.date DESC, a.start_time DESC, ei.done_at DESC, ei.id DESC
   `).all(appt.student_id, appt.id, appt.date, appt.date, appt.start_time, ...uniqueIds);
-  for (const row of rows) {
+  const newest = [...rows, ...markRowsBefore(db, appt, uniqueIds)].sort(newestFirst);
+  for (const row of newest) {
     if (!byEx.has(row.exercise_id)) {
       byEx.set(row.exercise_id, {
         date: row.date,
@@ -220,13 +244,17 @@ function decorate(db, appt, cache, restrictionsByStudent, feedbackByAppt) {
   let anamnesisRaw;
   try { anamnesisRaw = JSON.parse(appt.student_extra || '{}').anamnesis; } catch { anamnesisRaw = null; }
   const studentParqAlert = hasParqAlert(normalizeAnamnesis(anamnesisRaw));
+  // Marcações por exercício (ADR-0008): a posição do exercício no treino é a chave.
+  const marks = activeMarksByAppointment(db, [appt.id]).get(appt.id) ?? [];
+  const marksByPosition = new Map(marks.map((m) => [`${m.block_id}:${m.position}`, m]));
 
   const rawBlocks = plannedBlockIds(db, appt).map((id) => blockView(db, id, cache)).filter(Boolean).map((b) => {
     const execution = executions.filter((e) => e.block_id === b.id && !e.reverted_at).at(-1) ?? null;
     const doneMap = doneByBlock.get(b.id);
-    const items = applyOverrides(b.items, overridesByBlock.get(b.id)).map((it) => {
-      const doneAt = doneMap?.get(it.id) ?? (execution ? execution.done_at : null);
-      return { ...it, done: !!doneAt, done_at: doneAt };
+    const items = applyOverrides(b.items, overridesByBlock.get(b.id)).map((it, position) => {
+      const mark = marksByPosition.get(`${b.id}:${position}`) ?? null;
+      const doneAt = doneMap?.get(it.id) ?? (execution ? execution.done_at : null) ?? mark?.done_at ?? null;
+      return { ...it, done: !!doneAt, done_at: doneAt, mark: mark ? toExerciseMark(mark) : null };
     });
     return { ...b, items, execution };
   });
@@ -242,10 +270,15 @@ function decorate(db, appt, cache, restrictionsByStudent, feedbackByAppt) {
       ...it,
       last_execution: lastByEx.get(it.exercise_id) ?? null,
     }));
+    // RN-12: o treino é realizado quando todos os exercícios estão marcados (calculado, não gravado).
+    const progress = trainingProgress(items.map((it) => it.done));
     return {
       ...b,
       items,
-      done_count: items.filter((it) => it.done).length,
+      progress,
+      done_count: progress.done,
+      total_count: progress.total,
+      completed: progress.complete,
       conflicts: findRestrictionConflicts(studentRestrictions, items),
     };
   });
@@ -254,7 +287,9 @@ function decorate(db, appt, cache, restrictionsByStudent, feedbackByAppt) {
     ...rest,
     end_time: endTime(appt.start_time, appt.duration_min),
     blocks,
+    // executions: nome antigo, mantido para quem já lê; legacy_executions é o nome do contrato (só leitura).
     executions,
+    legacy_executions: executions,
     student_restrictions: studentRestrictions,
     student_parq_alert: studentParqAlert,
     feedback: feedbackByAppt?.get(appt.id) ?? null,
@@ -296,8 +331,18 @@ export function setAttendance(db, id, status) {
   const appt = getAppointment(db, id);
   const check = canChangeAttendance(appt, status, hasChild(db, id));
   if (!check.ok) throw new AppError(409, check.error);
-  db.prepare('UPDATE appointments SET attendance = ?, attendance_at = ? WHERE id = ?')
-    .run(status, status === ATTENDANCE.PENDENTE ? null : nowIso(), id);
+  // Versão e autor da presença (ADR-0002 §1): o envio do celular confere a versão antes de gravar.
+  if (appt.attendance !== status) {
+    db.prepare(`UPDATE appointments SET attendance = ?, attendance_at = ?, version = version + 1,
+      attendance_changed_by = 'computer' WHERE id = ?`)
+      .run(status, status === ATTENDANCE.PENDENTE ? null : nowIso(), id);
+  }
+  // CA-18.1 cria o aviso "remarcar?"; deixar de ser falta resolve o aviso (decisão do coordenador).
+  if (status === ATTENDANCE.FALTA) {
+    notifyAbsence(db, { appointmentId: id, studentName: appt.student_name, date: appt.date, startTime: appt.start_time });
+  } else {
+    resolveNotification(db, 'absence', 'appointment', id);
+  }
   return getAppointmentView(db, id);
 }
 
@@ -337,99 +382,10 @@ export function rescheduleAppointment(db, id, target, { force = false } = {}) {
       INSERT INTO appointments (student_id, date, start_time, duration_min, schedule_id, kind, origin_appointment_id, attendance, block_ids)
       VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?)`)
       .run(n.student_id, n.date, n.start_time, n.duration_min, n.kind, n.origin_appointment_id, n.attendance, JSON.stringify(n.block_ids));
+    // CA-18.3: a remarcação existe, então o aviso "remarcar?" some.
+    resolveNotification(db, 'absence', 'appointment', id);
     return getAppointmentView(db, Number(lastInsertRowid));
   });
-}
-
-/** Marca um bloco como realizado, gravando a fotografia da prescrição. */
-export function markExecution(db, appointmentId, blockId) {
-  const appt = getAppointment(db, appointmentId);
-  if (appt.attendance === ATTENDANCE.FALTA) {
-    throw new AppError(409, 'O aluno está com falta neste atendimento. Corrija a presença antes de marcar o treino.');
-  }
-  const bid = Number(blockId);
-  if (!plannedBlockIds(db, appt).includes(bid)) {
-    throw new AppError(422, 'Este bloco não está previsto para o atendimento.');
-  }
-  const active = db.prepare('SELECT id FROM executions WHERE appointment_id = ? AND block_id = ? AND reverted_at IS NULL')
-    .get(appointmentId, bid);
-  if (active) throw new AppError(409, 'Este bloco já está marcado como realizado.');
-  const block = db.prepare('SELECT id, name FROM blocks WHERE id = ?').get(bid);
-  const items = blockItems(db, bid);
-  const doneAt = nowIso();
-  const effectiveItems = applyOverrides(items, loadOverridesByBlock(db, appointmentId, bid));
-  const snapshot = makeExecutionSnapshot({ ...block, items: effectiveItems });
-  tx(db, () => {
-    db.prepare('INSERT INTO executions (appointment_id, student_id, block_id, done_at, snapshot) VALUES (?, ?, ?, ?, ?)')
-      .run(appointmentId, appt.student_id, bid, doneAt, JSON.stringify(snapshot));
-    const insItem = db.prepare('INSERT OR IGNORE INTO execution_items (appointment_id, block_id, block_item_id, exercise_id, done_at) VALUES (?, ?, ?, ?, ?)');
-    for (const it of items) {
-      insItem.run(appointmentId, bid, it.id, it.exercise_id, doneAt);
-    }
-  });
-  return getAppointmentView(db, appointmentId);
-}
-
-/** Desfaz uma marcação. O registro é mantido com a data em que foi desfeito. */
-export function revertExecution(db, executionId) {
-  const e = db.prepare('SELECT * FROM executions WHERE id = ?').get(executionId);
-  if (!e) throw notFound('Registro de execução');
-  if (e.reverted_at) throw new AppError(409, 'Esta marcação já foi desfeita.');
-  tx(db, () => {
-    db.prepare('UPDATE executions SET reverted_at = ? WHERE id = ?').run(nowIso(), executionId);
-    db.prepare('DELETE FROM execution_items WHERE appointment_id = ? AND block_id = ?').run(e.appointment_id, e.block_id);
-  });
-  return getAppointmentView(db, e.appointment_id);
-}
-
-/** Marca ou desmarca uma atividade individual do bloco, sincronizando a execução do bloco. */
-export function toggleExecutionItem(db, appointmentId, { blockId, itemId, done }) {
-  const { appt, bid, items, target } = resolvePlannedBlockItem(
-    db,
-    appointmentId,
-    blockId,
-    itemId,
-    'O aluno está com falta neste atendimento. Corrija a presença antes de marcar o treino.',
-  );
-  tx(db, () => {
-    const now = nowIso();
-    const activeExec = db.prepare('SELECT id, done_at FROM executions WHERE appointment_id = ? AND block_id = ? AND reverted_at IS NULL')
-      .get(appointmentId, bid);
-    if (done) {
-      const ov = db.prepare('SELECT exercise_id FROM appointment_item_overrides WHERE appointment_id = ? AND block_id = ? AND block_item_id = ?')
-        .get(appointmentId, bid, target.id);
-      const effectiveExerciseId = ov ? ov.exercise_id : target.exercise_id;
-      db.prepare('INSERT OR IGNORE INTO execution_items (appointment_id, block_id, block_item_id, exercise_id, done_at) VALUES (?, ?, ?, ?, ?)')
-        .run(appointmentId, bid, target.id, effectiveExerciseId, now);
-      const doneIds = new Set(
-        db.prepare('SELECT block_item_id FROM execution_items WHERE appointment_id = ? AND block_id = ?')
-          .all(appointmentId, bid)
-          .map((r) => r.block_item_id),
-      );
-      if (items.length > 0 && items.every((it) => doneIds.has(it.id)) && !activeExec) {
-        const block = db.prepare('SELECT id, name FROM blocks WHERE id = ?').get(bid);
-        const effectiveItems = applyOverrides(items, loadOverridesByBlock(db, appointmentId, bid));
-        const snapshot = makeExecutionSnapshot({ ...block, items: effectiveItems });
-        db.prepare('INSERT INTO executions (appointment_id, student_id, block_id, done_at, snapshot) VALUES (?, ?, ?, ?, ?)')
-          .run(appointmentId, appt.student_id, bid, now, JSON.stringify(snapshot));
-      }
-    } else {
-      const { n: existingCount } = db.prepare('SELECT COUNT(*) AS n FROM execution_items WHERE appointment_id = ? AND block_id = ?')
-        .get(appointmentId, bid);
-      if (activeExec && existingCount === 0) {
-        const seedOther = db.prepare('INSERT OR IGNORE INTO execution_items (appointment_id, block_id, block_item_id, exercise_id, done_at) VALUES (?, ?, ?, ?, ?)');
-        for (const it of items) {
-          if (it.id !== target.id) seedOther.run(appointmentId, bid, it.id, it.exercise_id, activeExec.done_at);
-        }
-      }
-      db.prepare('DELETE FROM execution_items WHERE appointment_id = ? AND block_id = ? AND block_item_id = ?')
-        .run(appointmentId, bid, target.id);
-      if (activeExec) {
-        db.prepare('UPDATE executions SET reverted_at = ? WHERE id = ?').run(now, activeExec.id);
-      }
-    }
-  });
-  return getAppointmentView(db, appointmentId);
 }
 
 /** Ajusta séries, repetições, carga, descanso ou exercício substituto apenas para este atendimento (sem alterar o bloco compartilhado). */
@@ -592,8 +548,8 @@ export function studentLoadProgression(db, studentId) {
   if (!db.prepare('SELECT 1 FROM students WHERE id = ?').get(sid)) {
     throw notFound('Aluno');
   }
-  const rows = db.prepare(`
-    SELECT ei.exercise_id, e.name AS exercise_name, e.category, a.date,
+  const legacyRows = db.prepare(`
+    SELECT ei.exercise_id, e.name AS exercise_name, e.category, a.date, a.start_time, ei.done_at,
            COALESCE(o.sets, bi.sets) AS sets,
            COALESCE(o.reps, bi.reps, '') AS reps,
            COALESCE(o.load, bi.load, '') AS load
@@ -606,5 +562,10 @@ export function studentLoadProgression(db, studentId) {
     WHERE a.student_id = ?
     ORDER BY a.date ASC, a.start_time ASC, ei.done_at ASC, ei.id ASC
   `).all(sid);
+  // Marcações por exercício (ADR-0008) entram na mesma progressão, em ordem cronológica.
+  const rows = [...legacyRows, ...markedExerciseRows(db, sid)]
+    .sort((a, b) => a.date.localeCompare(b.date)
+      || a.start_time.localeCompare(b.start_time)
+      || String(a.done_at).localeCompare(String(b.done_at)));
   return summarizeLoadProgression(rows);
 }
