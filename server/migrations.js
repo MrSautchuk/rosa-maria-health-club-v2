@@ -189,6 +189,82 @@ CREATE TABLE IF NOT EXISTS error_log (
 CREATE INDEX IF NOT EXISTS ix_error_log_at ON error_log(at);
 `;
 
+// Ids que nunca voltam (decisão do Allan, 22/12/2026). Sem AUTOINCREMENT, o SQLite reaproveita o maior id livre:
+// ao excluir o último aluno, o próximo cadastro ganha o mesmo id, e uma operação offline antiga do celular cairia
+// no registro novo. Com AUTOINCREMENT, o SQLite guarda o maior id já usado (sqlite_sequence) e não o devolve.
+// Tabelas que a exclusão de aluno apaga (server/services/admin-students.js) e têm id próprio.
+const IDS_NUNCA_REAPROVEITADOS = [
+  'students', 'student_restrictions', 'anamnesis_invites', 'appointments', 'schedules', 'executions',
+  'execution_items', 'assessments', 'exercise_marks', 'sync_conflicts', 'notifications',
+];
+
+/**
+ * Recria uma tabela com a mesma estrutura, dados e índices (SQLite não altera a PK de tabela existente).
+ * `transformar` recebe o CREATE TABLE antigo e devolve o novo. A tabela nova é criada com outro nome, copiada,
+ * a antiga é apagada e a nova recebe o nome original. FK fica desligada fora da transação: apagar a tabela
+ * antiga não dispara ON DELETE CASCADE nas filhas. Se a contagem de linhas mudar, a transação é desfeita.
+ * `sequenciaMinima` ajusta o sqlite_sequence (só com AUTOINCREMENT) para ids já usados antes da migração.
+ */
+export function recriarTabela(db, tabela, transformar, sequenciaMinima = 0) {
+  const antiga = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(tabela)?.sql;
+  if (!antiga) throw new Error(`Migração: a tabela ${tabela} não existe.`);
+  const temp = `${tabela}_nova`;
+  const nova = transformar(antiga).replace(/^CREATE TABLE\s+"?\w+"?/i, `CREATE TABLE ${temp}`);
+  const indices = db.prepare(`SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL`)
+    .all(tabela).map((r) => r.sql);
+  const colunas = db.prepare(`PRAGMA table_info(${tabela})`).all().map((c) => c.name).join(', ');
+  const antes = db.prepare(`SELECT COUNT(*) AS n FROM ${tabela}`).get().n;
+  const fkAnterior = db.prepare('PRAGMA foreign_keys').get().foreign_keys;
+  db.exec('PRAGMA foreign_keys = OFF');
+  try {
+    db.exec('BEGIN');
+    db.exec(nova);
+    db.exec(`INSERT INTO ${temp} (${colunas}) SELECT ${colunas} FROM ${tabela}`);
+    if (/AUTOINCREMENT/i.test(nova)) {
+      // O maior id usado é o maior dos atuais ou o informado (ids já apagados antes da migração).
+      db.prepare('DELETE FROM sqlite_sequence WHERE name = ?').run(temp);
+      db.prepare(`INSERT INTO sqlite_sequence (name, seq)
+        VALUES (?, MAX(?, (SELECT COALESCE(MAX(id), 0) FROM ${temp})))`).run(temp, sequenciaMinima);
+    }
+    db.exec(`DROP TABLE ${tabela}`);
+    db.exec(`ALTER TABLE ${temp} RENAME TO ${tabela}`);
+    for (const sql of indices) db.exec(sql);
+    if (db.prepare(`SELECT COUNT(*) AS n FROM ${tabela}`).get().n !== antes) {
+      throw new Error(`Migração de ${tabela}: a quantidade de linhas mudou.`);
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  } finally {
+    db.exec(`PRAGMA foreign_keys = ${fkAnterior ? 'ON' : 'OFF'}`);
+  }
+}
+
+/** Acrescenta AUTOINCREMENT à PK id do CREATE TABLE. Erro se a tabela não tem essa PK (não deve acontecer). */
+function comAutoincrement(create) {
+  const pk = /\n(\s*)id(\s+)INTEGER PRIMARY KEY(?! AUTOINCREMENT)/;
+  if (!pk.test(create)) throw new Error('Migração de ids: PK id INTEGER PRIMARY KEY não encontrada.');
+  return create.replace(pk, '\n$1id$2INTEGER PRIMARY KEY AUTOINCREMENT');
+}
+
+/** Maior id de aluno já excluído, pela trilha de auditoria (a exclusão grava o id em target_id). */
+function maiorAlunoExcluido(db) {
+  const row = db.prepare(`SELECT MAX(CAST(target_id AS INTEGER)) AS m FROM audit_log
+    WHERE action = 'aluno_excluido' AND target_type = 'aluno'`).get();
+  return Number(row?.m ?? 0);
+}
+
+/** Recria as tabelas da lista que ainda não têm AUTOINCREMENT. Na segunda vez, não faz nada. */
+function garantirIdsNaoReaproveitados(db) {
+  for (const tabela of IDS_NUNCA_REAPROVEITADOS) {
+    const sql = db.prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?`).get(tabela)?.sql ?? '';
+    if (/AUTOINCREMENT/i.test(sql)) continue;
+    const semente = tabela === 'students' ? maiorAlunoExcluido(db) : 0;
+    recriarTabela(db, tabela, comAutoincrement, semente);
+  }
+}
+
 /** Aplica todas as migrações pendentes (papel de acesso RN-S4; troca de senha no primeiro acesso). */
 export function migrate(db) {
   // RN-S4: usuários antigos ganham 'personal' (a Rosa continua entrando).
@@ -218,6 +294,8 @@ export function migrate(db) {
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_assessments_uid ON assessments(uid) WHERE uid IS NOT NULL');
   // ADR-0014 / RF-14: histórico das execuções do backup e fotos de alunos já enviadas (incremental).
   db.exec(BACKUP_SQL);
+  // Decisão de 22/12/2026: ids de aluno excluído nunca voltam (ver garantirIdsNaoReaproveitados).
+  garantirIdsNaoReaproveitados(db);
 }
 
 // Backup em outra hospedagem (ADR-0014). Uma linha por execução; photos_sent conta as fotos novas da execução.
