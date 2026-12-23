@@ -335,3 +335,19 @@ Aparece quando uma tela quebra ao renderizar, em vez de deixar a tela preta. Nã
 - Detalhes: "Detalhes técnicos" (fechado por padrão). Mostra só o nome e a mensagem curta do erro, para o suporte; nunca dados de aluno.
 
 Pendente de aprovação: o botão "Sair" desta tela não apaga a cópia local do celular (o "Sair" normal do sistema apaga). Confirmar se é aceitável.
+
+## T-26 — Monitoramento (robô sentinela, só superuser) (a aprovar pelo Allan)
+
+Tela /admin/monitoramento (item "Monitoramento" no menu do administrador). Semáforo: verde é tudo certo, amarelo pede atenção, vermelho é urgente. Cada estado tem palavra e ícone, não só cor. Atualiza sozinho a cada 30 segundos, só com a página aberta.
+
+- Título: "Monitoramento". Texto: "Como está o sistema de relance. Verde é tudo certo; amarelo pede atenção; vermelho é urgente."
+- Estados: "Tudo certo", "Atenção", "Urgente".
+- Geral: "Tudo certo." / "Algo pede atenção." / "Algo urgente." Resumo: "Ver: {itens}." ou "Todos os itens estão bem."
+- Itens: "Servidor", "Disco", "Backup", "Erros (24 h)", "Celulares", "Sessões ativas", "Sincronização (24 h)".
+- Botão: "Atualizar agora". Texto de atualização: "Atualizado às {hora}. Atualiza sozinho a cada 30 segundos." / "Atualização pausada com a página fechada."
+- Aviso no celular: botão "Ativar avisos"; "Avisos ativados para esta tela."; "Avisos bloqueados no navegador. Libere nas configurações do navegador para receber."; "Este navegador não mostra avisos no celular."; "Avisa aqui quando algo piorar, enquanto esta tela estiver aberta."
+- "O que fazer:" seguido da orientação do item (ex.: "Libere espaço no computador ou avise o Allan.", "Avise o Allan agora.", "Veja em Configurações, aba Celulares.").
+
+Limites (a aprovar): disco amarelo abaixo de 1 GB ou 10% livre (o limite de 1 GB é o do alerta de disco do painel); vermelho abaixo de 256 MB. Backup amarelo sem sucesso há mais de 36 horas; vermelho se a última tentativa falhou. Erros: amarelo com erro comum nas últimas 24 horas; vermelho com erro do servidor (500). Celulares amarelo sem sincronizar há 3 dias ou mais. Sincronização: amarelo de 1 a 4 operações recusadas em 24 horas, vermelho a partir de 5.
+
+Pendente de aprovação: os limites acima e o texto "Avise o Allan agora." (quem recebe o aviso é o próprio Allan, no painel).

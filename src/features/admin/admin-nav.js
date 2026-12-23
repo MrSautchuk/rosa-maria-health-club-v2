@@ -1,9 +1,10 @@
 // Itens do painel no menu (barra lateral, só para o superuser). Nomes, ordem e destinos vêm de
 // shared/domain/menu-por-papel.js (uma lista só); aqui ficam apenas os ícones de cada item.
-import { HeartPulse, IdCard, ScrollText, ShieldCheck, TriangleAlert, UserCog } from 'lucide-react';
+import { Activity, HeartPulse, IdCard, ScrollText, ShieldCheck, TriangleAlert, UserCog } from 'lucide-react';
 import { menuDoPapel } from '../../../shared/domain/menu-por-papel.js';
 
 const ICONES = {
+  'admin-monitoramento': Activity,
   'admin-alunos': IdCard,
   'admin-saude': HeartPulse,
   'admin-usuarios': UserCog,

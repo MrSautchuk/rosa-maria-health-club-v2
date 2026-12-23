@@ -157,3 +157,32 @@
 .admin-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; }
 .admin-dl dt { color: var(--text-muted); }
 .admin-dl dd { margin: 0; overflow-wrap: anywhere; }
+
+/* ---------- Monitoramento (robô sentinela): semáforo com cor, ícone e texto ---------- */
+.monitor-controls { display: flex; flex-direction: column; gap: var(--s-2); margin-bottom: var(--s-4); }
+.monitor-controls .admin-updated { margin: 0; }
+.monitor-overall, .monitor-card {
+  display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4);
+  background: var(--surface-card); border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+}
+.monitor-overall { border-width: 2px; margin-bottom: var(--s-4); }
+.monitor-card { border-left-width: 6px; }
+.monitor-verde { border-color: var(--success-line); border-left-color: var(--success); }
+.monitor-amarelo { border-color: var(--warning-line); border-left-color: var(--warning); }
+.monitor-vermelho { border-color: var(--danger-line); border-left-color: var(--danger); }
+.monitor-overall.monitor-verde { background: var(--success-soft); }
+.monitor-overall.monitor-amarelo { background: var(--warning-soft); }
+.monitor-overall.monitor-vermelho { background: var(--danger-soft); }
+.monitor-status { margin: 0; display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-lg); font-weight: 700; color: var(--text); }
+.monitor-status svg { width: 22px; height: 22px; flex: none; }
+.monitor-verde .monitor-status svg { color: var(--success); }
+.monitor-amarelo .monitor-status svg { color: var(--warning); }
+.monitor-vermelho .monitor-status svg { color: var(--danger); }
+.monitor-title { margin: 0; font-size: var(--fs-md, 1.1rem); font-weight: 700; color: var(--text); }
+.monitor-card-title { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); }
+.monitor-action { margin: 0; font-size: var(--fs-sm); color: var(--text); overflow-wrap: anywhere; }
+.monitor-grid { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.monitor-controls .btn, .monitor-controls button { min-height: 44px; }
+@media (prefers-contrast: more) {
+  .monitor-overall, .monitor-card { border-width: 2px; }
+}
