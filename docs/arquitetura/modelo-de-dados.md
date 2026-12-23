@@ -1,7 +1,7 @@
 # Modelo de dados — Rosa Maria Health Club
 
 **Etapa 2 · 29/11/2026 · Autor:** database-architect (para o tech-lead) · **Base:** ADR-0002, 0003,
-0004, 0005, 0007, 0008, 0010, 0011. Tudo aqui está **planejado, não aplicado**: as migrations nascem nos cards.
+0004, 0005, 0007, 0008, 0010, 0011. Texto de 29/11/2026: foi um **plano**; o que vale é a revisão de 23/12/2026, logo abaixo.
 
 > **REVISÃO 20/12/2026 (sistema na nuvem, login e senha).** Este documento é um **plano**, e parte dele
 > ficou superada. O que vale hoje: o banco real tem `users` e `sessions` (login e senha, ADR-0012, em
@@ -16,6 +16,13 @@
 > Segue valendo: `devices`, `sync_ops`, `sync_conflicts`, `exercise_marks`, `notifications`, o banco do
 > celular e as consultas críticas. Cards antigos citados aqui devem ser ignorados (cards vigentes: Taiga, "Rosa v2").
 
+> **REVISÃO 23/12/2026 (banco real).** O que vale é o que está em `server/db.js` e `server/migrations.js`.
+> Não existe tabela `schema_migrations`, nem arquivos `0001..0007`, nem `down`: `migrate()` roda em todo início,
+> é idempotente e a versão do esquema é `PRAGMA user_version` (`SCHEMA_VERSION = 1`, aparece como `schema_version`
+> em `GET /system/status`). Refeitas nesta data: §1, §2, §3, §4.1, §4.4, §4.5, §4.6, §4.7, §4.10, §4.11, §4.12,
+> §4.13, §5 (agora histórico), §7, §8, §9. Novas: §4.14 (tabelas que faltavam) e §4.15 (política de ids).
+> Itens que dependem de decisão do Allan: `docs/arquitetura/pendencias-de-decisao.md`.
+
 > **Revisão 29/11/2026 (ajustes da aprovação 3, ADR-0011):** `devices.name` com 1 a 30 caracteres e
 > índice de nome único entre celulares ativos (§4.5); aviso `device_stale` em `notifications` (§4.11);
 > hora da última sincronização que deu certo no celular (§6). Como nenhuma migration foi aplicada, as
@@ -27,7 +34,7 @@
 2. Datas com hora são **texto ISO 8601 em UTC** (`2026-11-29T08:15:00.000Z`), como hoje; datas puras são `YYYY-MM-DD` e horários `HH:MM`.
 3. Registros criados no computador têm id **`INTEGER PRIMARY KEY`** (o SQLite numera sozinho).
 4. Onde o **celular cria** o registro offline (marcação de exercício, avaliação, aparelho, operação), há um **UUID em `TEXT`**, gerado lá, que vira a chave de idempotência.
-5. Toda mudança de esquema é uma migration numerada com `up` e `down` (ADR-0007); `PRAGMA foreign_keys = ON` sempre.
+5. Toda mudança de esquema entra em `migrate()` (`server/migrations.js`), que é idempotente: roda em todo início sem repetir efeito. Quem muda a estrutura soma 1 em `SCHEMA_VERSION` no mesmo commit. Não há `down`; a volta é por backup (ver LEIA-ME-DEPLOY). `PRAGMA foreign_keys = ON` sempre.
 
 ## 2. Diagrama
 
@@ -51,13 +58,12 @@ erDiagram
   exercises ||--o{ exercise_marks : "exercício"
   assessments ||--o{ assessment_values : "valores"
   measurement_types ||--o{ assessment_values : "medida"
+  users ||--o{ sessions : "entra com senha"
   devices ||--o{ sync_ops : "enviou"
   sync_ops ||--o| sync_conflicts : "gerou"
   settings { TEXT key PK }
-  schema_migrations { INTEGER version PK }
-  auth_state { INTEGER id PK "sempre 1" }
-  auth_lockout { TEXT scope PK }
-  sessions { TEXT token_hash PK }
+  users { INTEGER id PK }
+  sessions { INTEGER id PK }
   devices { TEXT id PK "UUID" }
   sync_ops { TEXT op_uid PK }
   sync_conflicts { INTEGER id PK }
@@ -75,8 +81,8 @@ para tabelas diferentes conforme o tipo e o alvo pode ter sido apagado (ADR-0002
 | --- | --- | --- |
 | `settings` | Só dados | Chaves novas (§4.13), sem mudar o esquema |
 | `students`, `exercises`, `blocks`, `block_items`, `schedules`, `schedule_blocks`, `measurement_types`, `assessment_values` | Não | — |
-| `appointments` | **Sim** (0003) | `version`, `attendance_changed_at`, `attendance_changed_by` (§4.6) |
-| `assessments` | **Sim** (0005) | `uid`, `origin`, `received_at` (§4.9) |
+| `appointments` | **Sim** | `version` e `attendance_changed_by` (§4.6). A hora da presença é `attendance_at`, que já existia |
+| `assessments` | **Sim** | só `uid` (§4.10). `origin` e `received_at` do plano não existem |
 | `executions` | Não (esquema) | Vira **histórico somente leitura** (ADR-0008): nada novo é gravado; continua no histórico do aluno (RF-10). Sem conversão de dado antigo |
 
 **Impactos no código atual (para o back, sem mudar regra):**
@@ -96,15 +102,14 @@ Padrão de hora (abreviado `AGORA` abaixo): `(strftime('%Y-%m-%dT%H:%M:%fZ','now
 Códigos de erro seguem RN-06: `CHECK (error_code IS NULL OR error_code GLOB '[A-Z]*-[0-9][0-9][0-9]')`
 (abreviado `CHK_ERRO`).
 
-### 4.1 `schema_migrations` — migration 0001/migrate.js · RNF-10, RNF-11, CA-15.2
+### 4.1 Versão do esquema (`PRAGMA user_version`) · RNF-10, RNF-11, CA-15.2
 
-| Coluna | Tipo | Nulo? | Padrão | CHECK | Descrição |
-| --- | --- | --- | --- | --- | --- |
-| `version` | INTEGER PK | não | — | `version > 0` | Número do arquivo (`0004` → 4) |
-| `name` | TEXT | não | — | — | Nome curto (`exercise_marks`) |
-| `applied_at` | TEXT | não | AGORA | — | Quando foi aplicada |
-
-Versão do banco = `SELECT MAX(version) FROM schema_migrations` (vai no backup e no pacote de atualização).
+Não existe tabela `schema_migrations` no código (busca em `server`, `shared` e `tests`: nenhuma ocorrência).
+O controle real é este:
+- `migrate(db)` roda em todo `openDb()`. Cada passo confere antes de agir: `addColumnIfMissing` (colunas), `CREATE ... IF NOT EXISTS` (tabelas e índices) e `recriarTabela`/`migrateConflicts` só quando a estrutura ainda é a antiga. Rodar de novo não muda nada.
+- `SCHEMA_VERSION = 1` (`server/migrations.js`) é gravado em `PRAGMA user_version`, e só sobe: um app mais antigo não rebaixa um banco já atualizado.
+- Regra: quando uma mudança de estrutura entrar em `migrate()`, some 1 em `SCHEMA_VERSION` no mesmo commit. "1" é o esquema completo das migrações atuais (23/12/2026).
+- A versão aparece em `GET /system/status` (`schema_version`) e no painel de Configurações (Sistema).
 
 ### 4.2 `auth_state` — [SUPERADO em 20/12/2026: ver aviso no topo] — 0002 (+ colunas de backup na 0007) · RF-13, RF-14, RNF-SEG-04/05
 
@@ -139,16 +144,22 @@ que pode já existir; o serviço de backup trata `NULL` como erro `BKP-` (não h
 
 A 0002 já insere as duas linhas (`failures = 0`). Fica no banco para recarregar a página não zerar.
 
-### 4.4 `sessions` — [vale a tabela real de `server/db.js`] — 0002 · RN-11, RNF-SEG-01
+### 4.4 `sessions` · RN-11, RNF-SEG-01, ADR-0012
+
+Tabela real (`server/db.js`). Login por usuário e senha; o cookie `rm_session` carrega o token puro, que nunca é gravado.
 
 | Coluna | Tipo | Nulo? | Padrão | CHECK | Descrição |
 | --- | --- | --- | --- | --- | --- |
-| `token_hash` | TEXT PK | não | — | `length(token_hash) = 64` | SHA-256 (hex) do cookie `rm_session`; o token puro nunca é gravado |
-| `created_at` | TEXT | não | AGORA | — | Abertura pelo código |
-| `last_seen_at` | TEXT | não | AGORA | — | Atualizado a cada pedido; vencida se `< agora − 15 min` (`-- RN-11`) |
-| `revoked_at` | TEXT | sim | — | — | Bloqueio manual/troca de código |
+| `id` | INTEGER PK | não | — | — | Id interno |
+| `user_id` | INTEGER FK `users(id)` | não | — | — | Dono da sessão; `ON DELETE CASCADE` |
+| `token_hash` | TEXT UNIQUE | não | — | — | SHA-256 (hex) do token do cookie; o token puro não é guardado |
+| `created_at` | TEXT | não | AGORA | — | Abertura (login) |
+| `last_seen_at` | TEXT | não | AGORA | — | Último pedido (informativo) |
+| `expires_at` | TEXT | não | — | — | Fim da sessão: login + 30 dias (`SESSION_DURATION_DAYS` em `shared/domain/session.js`) |
+| `revoked_at` | TEXT | sim | — | — | Encerrada à força (superuser ou troca de senha) |
 
-Sem índice extra: a busca é sempre pela PK. Sessões vencidas podem ser apagadas na abertura de outra.
+Regra vigente: a contagem começa no login e **não renova com o uso**; depois de 30 dias a senha volta a ser pedida (decisão de 21/12/2026). Não existe mais a regra de "vencida após 15 min sem uso" que este texto descrevia antes.
+Índice: `ix_sessions_user` (por `user_id`). A busca principal é pelo `token_hash` (UNIQUE).
 
 ### 4.5 `devices` — 0002 · RF-11, RF-13, RF-16, CA-13.8
 
@@ -160,7 +171,7 @@ Sem índice extra: a busca é sempre pela PK. Sessões vencidas podem ser apagad
 | `created_at` | TEXT | não | AGORA | — | Registro |
 | `last_seen_at` | TEXT | sim | — | — | Último pedido qualquer (RF-16, "visto há…") |
 | `last_sync_at` | TEXT | sim | — | — | Última sincronização completa: gravada quando `GET /api/sync/snapshot` responde 200 (último passo, depois do push). Base do aviso de 3 dias (CA-11.6, CA-17.4) |
-| ~~`access_code_version_seen`~~ | ~~INTEGER~~ | ~~sim~~ | ~~—~~ | ~~—~~ | ~~Versão de código que o celular já conhece (CA-13.8)~~ *NÃO SE APLICA (20/12/2026): sem código de acesso (ADR-0012)* |
+| `access_code_version_seen` | INTEGER | sim | — | — | **Coluna morta.** Continua no banco (`DEVICES_SQL` em `server/migrations.js`), sem uso desde a remoção do código de acesso (ADR-0012). Retirar exige migração de `DROP COLUMN`: [DECISÃO PENDENTE DO ALLAN: aprovar a remoção; ver pendencias-de-decisao.md] |
 | `revoked_at` | TEXT | sim | — | — | Revogado: token deixa de valer na hora (ameaça A2). Nunca se apaga a linha (`sync_ops` aponta para ela) |
 
 Índice (revisão ADR-0011): `CREATE UNIQUE INDEX ux_devices_name_active ON devices(name COLLATE NOCASE) WHERE revoked_at IS NULL;`
@@ -175,30 +186,27 @@ Sem índice extra: a busca é sempre pela PK. Sessões vencidas podem ser apagad
 
 | Coluna | Tipo | Nulo? | Padrão | CHECK | Descrição |
 | --- | --- | --- | --- | --- | --- |
-| `version` | INTEGER | não | 1 | `version >= 1` | Sobe a cada mudança de presença, de qualquer origem |
-| `attendance_changed_at` | TEXT | sim | — | — | Hora (relógio de quem alterou) da última mudança de presença |
-| `attendance_changed_by` | TEXT | sim | — | — | `'computer'` ou `devices.id` |
+| `version` | INTEGER | não | 0 | — | Sobe a cada mudança de presença, de qualquer origem. Quem já existia ficou com 0 |
+| `attendance_at` | TEXT | sim | — | — | Hora da última mudança de presença (coluna que já existia; não há `attendance_changed_at`) |
+| `attendance_changed_by` | TEXT | sim | — | — | `'computer'` ou `devices.id` (sem FK: `'computer'` não é aparelho) |
 
-Backfill na 0003: `attendance_changed_at = attendance_at`, `attendance_changed_by = 'computer'` onde
-`attendance <> 'pendente'`. `attendance_changed_by` não tem FK porque `'computer'` não é aparelho.
+O código não faz backfill: `version` começa em 0 e `attendance_changed_by` fica nulo para o que já existia.
 
-### 4.7 `sync_ops` — 0003 · RF-11, RNF-05, RNF-08, RNF-10
+### 4.7 `sync_ops` · RF-11, RNF-05, RNF-08, ADR-0002 §5
+
+Idempotência do envio do celular: uma linha por `op_uid`, com o resultado já dado. Repetir a operação devolve a resposta guardada. DDL real (`SYNC_OPS_SQL`):
 
 | Coluna | Tipo | Nulo? | Padrão | CHECK | Descrição |
 | --- | --- | --- | --- | --- | --- |
 | `op_uid` | TEXT PK | não | — | `length(op_uid) = 36` | UUID da operação: chave de idempotência |
 | `device_id` | TEXT FK `devices(id)` | não | — | — | Quem mandou |
-| `kind` | TEXT | não | — | `IN ('attendance.set','exercise_mark.set','exercise_mark.undo','assessment.create')` | RN-02 |
-| `format` | INTEGER | não | — | `format >= 1` | Formato da operação (ADR-0002 §2) |
-| `device_created_at` | TEXT | não | — | — | Hora do celular ao marcar |
-| `received_at` | TEXT | não | AGORA | — | Hora de chegada no servidor |
+| `kind` | TEXT | não | — | — | Tipo da operação (ex.: `attendance.set`, `exercise_mark.set`, `assessment.create`). Sem CHECK. Também aparece `migracao`, usado na migração de `sync_conflicts` |
 | `result` | TEXT | não | — | `IN ('applied','conflict','rejected')` | Resultado final |
-| `target_type` | TEXT | sim | — | `IN ('appointment','exercise_mark','assessment')` | Registro afetado |
-| `target_id` | TEXT | sim | — | — | id/uid afetado (texto, porque pode ser número ou UUID) |
-| `error_code` | TEXT | sim | — | CHK_ERRO | `SYNC-` quando `rejected` |
-| `detail` | TEXT | sim | — | `detail IS NULL OR json_valid(detail)` | **Resposta** devolvida ao celular (para repetir igual). **Nunca o payload**: avaliação é dado de saúde e não deve ser duplicada aqui |
+| `response` | TEXT | não | — | `json_valid(response)` | **Resposta** devolvida ao celular (para repetir igual). Nunca o payload: avaliação é dado de saúde |
+| `received_at` | TEXT | não | AGORA | — | Hora de chegada no servidor |
 
 Gravação em `sync_ops` e aplicação da operação na **mesma transação** (ADR-0002 §4). Sem índice extra.
+Campos que o plano antigo descrevia e que **não existem**: `format`, `device_created_at`, `target_type`, `target_id`, `error_code`, `detail`. Código de erro da rejeição fica na resposta e em `sync_conflicts`.
 
 ### 4.8 `sync_conflicts` — 0003 · RN-01, RF-12, CA-12.1..12.3, ADR-0002 §5–6
 
@@ -269,8 +277,8 @@ Sem FK de `ON DELETE CASCADE`: apagar treino, exercício ou atendimento com marc
 | Coluna | Tipo | Nulo? | Padrão | CHECK | Descrição |
 | --- | --- | --- | --- | --- | --- |
 | `uid` | TEXT | sim | — | `uid IS NULL OR length(uid) = 36` | UUID do celular (`assessment_uid`); `NULL` nas do computador e nas antigas |
-| `origin` | TEXT | não | `'computer'` | — | `'computer'` ou `devices.id` |
-| `received_at` | TEXT | sim | — | — | Chegada (só as do celular) |
+| `origin` | TEXT | — | — | — | **Não existe no banco** (o plano da 0005 previa). [DECISÃO PENDENTE DO ALLAN: acrescentar ou tirar do modelo; ver pendencias-de-decisao.md] |
+| `received_at` | TEXT | — | — | — | **Não existe no banco.** Mesma decisão acima |
 
 Índice: `CREATE UNIQUE INDEX ux_assessments_uid ON assessments(uid) WHERE uid IS NOT NULL;`
 (`ALTER TABLE ADD COLUMN` não aceita `UNIQUE`, por isso o índice separado.)
@@ -284,11 +292,11 @@ Uid de outro aluno responde 409.
 | Coluna | Tipo | Nulo? | Padrão | CHECK | Descrição |
 | --- | --- | --- | --- | --- | --- |
 | `id` | INTEGER PK | não | — | — | — |
-| `kind` | TEXT | não | — | `IN ('backup_failed','conflict','disk_low','update','absence','device_stale')` | Assunto (`device_stale` = celular 72 h sem sincronizar, CA-17.4) |
+| `kind` | TEXT | não | — | `IN ('backup_failed','conflict','disk_low','update','absence','device_stale')` | Assunto. **Produtores hoje:** `conflict` (`server/services/conflicts.js`) e `absence` (`notifyAbsence`). `backup_failed`, `disk_low`, `update` e `device_stale` estão no CHECK, mas **não têm produtor**: backup e disco ficam no painel do superuser; `device_stale` depende de job não implementado (ver aviso abaixo) |
 | `ref_type` | TEXT | não | `''` | — | `appointment`, `sync_conflict`, `backup`, `disk`, `app_version`, `device` |
 | `ref_id` | TEXT | não | `''` | — | id do alvo (texto: pode ser número ou versão `1.4.0`) |
 | `title` / `body` | TEXT | não | — | — | Texto em português (ex.: "<Aluno> faltou, remarcar?") |
-| `error_code` | TEXT | sim | — | CHK_ERRO | `BKP-`, `DISK-`, `UPD-`, `SYNC-` |
+| `error_code` | TEXT | sim | — | `GLOB` por área (BKP, SYNC, NET, DISK, UPD, AUTH) | Código de erro do aviso |
 | `requires_action` | INTEGER | não | 0 | `IN (0,1)` | 1 = só some ao resolver (CA-17.3) |
 | `created_at` | TEXT | não | AGORA | — | Data e hora do aviso (CA-17.2) |
 | `read_at` / `resolved_at` / `dismissed_at` | TEXT | sim | — | — | Lido / assunto resolvido / dispensado ("não vai remarcar", CA-18.3) |
@@ -296,7 +304,8 @@ Uid de outro aluno responde 409.
 CHECKs acrescentados: `CHECK (requires_action = 0 OR dismissed_at IS NULL)` (aviso que exige ação não se
 dispensa) e `CHECK (kind NOT IN ('backup_failed','conflict','device_stale') OR requires_action = 1)` (`-- RN-08`, CA-17.3, CA-17.4).
 
-**Aviso `device_stale` (ADR-0011):** `ref_type='device'`, `ref_id` = UUID do celular,
+**Aviso `device_stale` (ADR-0011). AINDA NÃO IMPLEMENTADO (23/12/2026):** o job `server/jobs/device-stale-check.js` não existe e nenhum código cria este aviso (`server/services/devices.js` só renomeia e resolve). O texto abaixo é o desenho:
+`ref_type='device'`, `ref_id` = UUID do celular,
 `requires_action=1`, `target_route='/configuracoes/celular?celular=<uuid>'`, título e corpo de T-07.11
 com o nome e a data (`dd/mm`, hora local) da última sincronização. Criado pelo job
 `server/jobs/device-stale-check.js` (ao ligar e a cada 1 h) com `INSERT ... ON CONFLICT DO NOTHING`
@@ -311,23 +320,23 @@ mesma transação.
 valor fixo, ex. `ref_type='backup', ref_id=''`) a duplicação é barrada. O serviço usa
 `INSERT ... ON CONFLICT DO NOTHING`.
 
-### 4.12 `backup_runs` — [A REDESENHAR: ADR-0014] — 0007 · RF-14, RN-07, RN-08, CA-14.3..14.5
+### 4.12 `backup_runs` · ADR-0014, RF-14
+
+Histórico das execuções do backup no servidor (`BACKUP_SQL` em `server/migrations.js`). DDL real:
 
 | Coluna | Tipo | Nulo? | Padrão | CHECK | Descrição |
 | --- | --- | --- | --- | --- | --- |
-| `id` | INTEGER PK | não | — | — | — |
-| `started_at` | TEXT | não | AGORA | — | Início |
-| `finished_at` | TEXT | sim | — | — | Fim |
-| `status` | TEXT | não | `'running'` | `IN ('running','ok','failed')` | Resultado |
-| `"trigger"` | TEXT | não | — | `IN ('schedule','catch_up','manual')` | Horário / atrasado (CA-14.3) / teste |
-| `error_code` | TEXT | sim | — | CHK_ERRO | `BKP-` |
-| `size_bytes` | INTEGER | sim | — | `size_bytes >= 0` | Tamanho do anexo (limite 20 MB) |
-| `app_version` | TEXT | não | — | — | Versão do sistema |
-| `schema_version` | INTEGER | não | — | — | `MAX(schema_migrations.version)` |
+| `id` | INTEGER PK AUTOINCREMENT | não | — | — | Id (não reaproveitado, §4.15) |
+| `started_at` | TEXT | não | — | — | Início |
+| `finished_at` | TEXT | sim | — | — | Fim (nulo enquanto `running`) |
+| `status` | TEXT | não | — | `IN ('running','ok','failed')` | Resultado |
+| `"trigger"` | TEXT | não | — | `IN ('schedule','catch_up','manual')` | Horário / atrasado (CA-14.3) / manual. Palavra do SQL: escrever entre aspas duplas |
+| `error_code` | TEXT | sim | — | — | Código `BKP-` quando falha |
+| `size_bytes` | INTEGER | sim | — | — | Tamanho do arquivo cifrado enviado |
+| `photos_sent` | INTEGER | não | 0 | — | Fotos de alunos novas enviadas nesta execução |
 
-CHECK acrescentado: `CHECK ((status = 'running' AND finished_at IS NULL) OR (status <> 'running' AND finished_at IS NOT NULL))`
-e `CHECK (status <> 'failed' OR error_code IS NOT NULL)`. `trigger` é palavra do SQL: escreva sempre
-entre aspas duplas. Índice: `CREATE INDEX ix_backup_runs_ok ON backup_runs(finished_at) WHERE status = 'ok';`
+Índice real: `ix_backup_runs_started` (`started_at`). Não existem as colunas `app_version` e `schema_version`, nem os CHECKs e o índice `ix_backup_runs_ok` que o plano antigo descrevia.
+Ao iniciar, `running` que sobrou de queda vira `failed` com `BKP-901` (decisão D4, §10).
 
 ### 4.13 Chaves novas em `settings` (sem migration de esquema)
 
@@ -337,60 +346,16 @@ entre aspas duplas. Índice: `CREATE INDEX ix_backup_runs_ok ON backup_runs(fini
 | ~~`backup_email`~~ | — | **REMOVIDA** (ADR-0005 e ADR-0010 descartados) | — |
 | ~~`lan_hostname`~~ | ~~`''`~~ | ~~`''`, `rosamaria.local` ou `rosamaria.home.arpa`~~ | ~~ADR-0003~~ *DESCARTADO em 20/12/2026 (nuvem)* |
 | ~~`backup_email`~~ | ~~`''`~~ | ~~e-mail válido~~ | ~~CA-14.1~~ *superado em 21/12/2026: backup no Cloudflare R2 (ADR-0014); sem e-mail* |
-| `backup_time` | `05:00` | `HH:MM` 00:00–23:59 | CA-14.1, RN-07 |
+| `backup_time` | `03:00` (código: `server/services/backup/backup.js`) | `HH:MM` 00:00–23:59 | CA-14.1, RN-07. [DECISÃO PENDENTE DO ALLAN: 03:00 (código e openapi) ou 05:00 (spec CA-14.1); ver pendencias-de-decisao.md] |
 
 Entram em `DEFAULT_SETTINGS` (`db.js`), como as chaves atuais (`INSERT OR IGNORE` ao abrir). A **senha
 do e-mail não vai para o banco**: fica em `dados/segredos/email.json` (RNF-SEG-05, ADR-0005 §3). *(Superado em 21/12/2026: sem e-mail; ADR-0014.)*
 
-## 5. Migrations 0001..0007 (planejadas, não aplicadas)
+## 5. Plano original de migrations 0001..0007 (HISTÓRICO, não implementado)
 
-Cada arquivo roda numa transação (`BEGIN` … `COMMIT`) e grava sua linha em `schema_migrations`.
-Cuidados de SQLite:
-- `ALTER TABLE ADD COLUMN` aceita `NOT NULL` só com `DEFAULT` constante; não aceita `UNIQUE`/`PRIMARY KEY` (use índice).
-- `ALTER TABLE DROP COLUMN` (SQLite ≥ 3.35, presente no Node 24) **falha** se a coluna está num índice,
-  em FK ou em CHECK de outra coluna: o `down` apaga o índice antes.
-- `PRAGMA foreign_keys` **não muda dentro de transação** (vira no-op). Nenhuma das 0001..0007 recria
-  tabela, então não precisam disso (ver D1).
-- `CREATE TABLE` sem `IF NOT EXISTS` nas novas: se existir, é erro de verdade e a transação volta.
+**Situação real (23/12/2026):** este plano (29/11/2026) não foi seguido. Não existem arquivos de migração, `schema_migrations`, `down` nem baseline. As mudanças estão em `migrate()` (`server/migrations.js`), idempotentes, com a versão em `PRAGMA user_version` (§4.1). Esta seção fica só como registro: não usar como referência de implementação. A decisão de estrutura (ADR-0007) está pendente de revisão: [DECISÃO PENDENTE DO ALLAN: status do ADR-0007; ver pendencias-de-decisao.md].
 
-**Regra do baseline (migrate.js):**
-1. Se `schema_migrations` não existe **e** `students` existe → banco do protótipo: cria `schema_migrations` e grava `(1, 'baseline', AGORA)` **sem rodar** a 0001.
-2. Se nenhuma das duas existe → banco novo: roda a 0001 normalmente.
-3. Depois, aplica em ordem toda versão maior que `MAX(version)`.
-
-| # | `up` | `down` |
-| --- | --- | --- |
-| 0001 `baseline` | O `SCHEMA` atual de `db.js` (sem a linha `PRAGMA`) + `INSERT OR IGNORE` das settings padrão | `DROP TABLE` na ordem inversa das FK: `assessment_values, assessments, measurement_types, executions, appointments, schedule_blocks, schedules, block_items, blocks, exercises, students, settings` (só em teste) |
-| 0002 `auth` | Cria `auth_state` (sem colunas de backup), `auth_lockout` (+ 2 linhas), `sessions`, `devices` + `ux_devices_name_active` | `DROP TABLE devices, sessions, auth_lockout, auth_state` (leva o índice) |
-| 0003 `sync` | `ALTER` em `appointments` (3 colunas) + backfill; cria `sync_ops`, `sync_conflicts`, `ix_conflicts_open` | `DROP TABLE sync_conflicts; DROP TABLE sync_ops;` e `DROP COLUMN` das 3 colunas |
-| 0004 `exercise_marks` | Cria a tabela e os 3 índices | `DROP TABLE exercise_marks` (leva os índices) |
-| 0005 `assessments_uid` | 3 `ADD COLUMN` + `ux_assessments_uid` | `DROP INDEX ux_assessments_uid` e depois 3 `DROP COLUMN` |
-| 0006 `notifications` | Cria a tabela e `ux_notifications_open` | `DROP TABLE notifications` |
-| 0007 `backup_runs` | Cria `backup_runs` + `ix_backup_runs_ok`; 4 `ADD COLUMN` em `auth_state` | `DROP TABLE backup_runs` e 4 `DROP COLUMN` em `auth_state` |
-
-Exemplo (0003, o mais delicado):
-
-```sql
--- up: versão por atendimento para detectar conflito de presença (RN-01, ADR-0002 §5)
-ALTER TABLE appointments ADD COLUMN version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1);
-ALTER TABLE appointments ADD COLUMN attendance_changed_at TEXT;
-ALTER TABLE appointments ADD COLUMN attendance_changed_by TEXT;
-UPDATE appointments SET attendance_changed_at = attendance_at, attendance_changed_by = 'computer'
- WHERE attendance <> 'pendente';
-CREATE TABLE sync_ops ( ... ver §4.7 ... );
-CREATE TABLE sync_conflicts ( ... ver §4.8 ... );
-CREATE INDEX ix_conflicts_open ON sync_conflicts(entity_type, entity_id) WHERE status = 'open';
-
--- down
-DROP TABLE sync_conflicts;   -- antes de sync_ops, por causa da FK
-DROP TABLE sync_ops;
-ALTER TABLE appointments DROP COLUMN attendance_changed_by;
-ALTER TABLE appointments DROP COLUMN attendance_changed_at;
-ALTER TABLE appointments DROP COLUMN version;
-```
-
-Teste de cada migration (QA trava): banco em memória → `up` até N → `down` de N → esquema igual ao de
-N−1 (comparar `sqlite_master`) → `up` de novo funciona.
+Para o que existe hoje, use as seções 4.x e o próprio `server/migrations.js`.
 
 ## 6. Banco do celular (IndexedDB via Dexie) — revisado em 20/12/2026: sem criptografia no app (ADR-0002 §10)
 
@@ -422,10 +387,10 @@ Regras:
 | --- | --- |
 | RF-11 | `devices`, `sync_ops`, `appointments.version`, `exercise_marks.uid`, `assessments.uid/origin/received_at`; celular: `snapshot`, `outbox` |
 | RF-12 | `sync_conflicts`, `appointments.version/attendance_changed_at/attendance_changed_by`, `notifications` (`conflict`) |
-| RF-13 | ~~`auth_state`, `auth_lockout`~~ (superados: `users`), `sessions`, `devices.access_code_version_seen/revoked_at/name`; celular: `meta` |
+| RF-13 | `users`, `sessions`, `devices.revoked_at/name` (`access_code_version_seen` é coluna morta); celular: `meta` |
 | RF-14 | `backup_runs` (a redesenhar, ADR-0014), `settings` (`backup_time`), `notifications` (`backup_failed`) |
-| RF-15 | `schema_migrations`, `notifications` (`update`), `backup_runs.schema_version` |
-| RF-16 | `notifications` (`disk_low`), `devices.last_seen_at` |
+| RF-15 | `PRAGMA user_version` (`SCHEMA_VERSION`), `notifications` (`update`, sem produtor hoje) |
+| RF-16 | `devices.last_seen_at`; aviso de disco em `GET /system/status` (`disk_low`, sem aviso na central) |
 | RF-17 | `notifications` (todos os tipos, `read_at`; `device_stale` com `devices.last_sync_at`); celular: contagem de `outbox`, `base.last_sync_ok_at` |
 | RF-18 | `notifications` (`absence`), `appointments.origin_appointment_id` (resolve o aviso quando a remarcação existe) |
 | RF-19 | `exercise_marks`; `executions` só leitura |
@@ -440,35 +405,58 @@ Regras:
 | Avisos abertos / não lidos (CA-17.2) | `SELECT COUNT(*) FROM notifications WHERE resolved_at IS NULL AND dismissed_at IS NULL AND read_at IS NULL` | `ux_notifications_open` (mesmo `WHERE`) |
 | Idempotência | `SELECT result, detail FROM sync_ops WHERE op_uid = ?` | PK |
 | Marcação ativa | `... WHERE appointment_id=? AND block_id=? AND position=? AND undone_at IS NULL` | `ux_marks_active` |
-| Celulares 72 h sem sincronizar (CA-17.4, job de 1 h) | `SELECT id, name, COALESCE(last_sync_at, created_at) AS ref FROM devices WHERE revoked_at IS NULL AND COALESCE(last_sync_at, created_at) <= ?` | nenhum (poucas linhas) |
-| Último backup bom (CA-14.5) | `SELECT MAX(finished_at) FROM backup_runs WHERE status='ok'` | `ix_backup_runs_ok` |
+| Celulares 72 h sem sincronizar (CA-17.4; job **não implementado**) | `SELECT id, name, COALESCE(last_sync_at, created_at) AS ref FROM devices WHERE revoked_at IS NULL AND COALESCE(last_sync_at, created_at) <= ?` | nenhum (poucas linhas) |
+| Último backup bom (CA-14.5) | `SELECT MAX(finished_at) FROM backup_runs WHERE status='ok'` | nenhum (poucas linhas) |
 | Última tentativa (espera 30 min após falha) | `SELECT ... FROM backup_runs ORDER BY id DESC LIMIT 1` | PK |
 | Falta já remarcada (RN-01 exceção) | `SELECT 1 FROM appointments WHERE origin_appointment_id = ?` | `ux_appt_origin` (existe) |
 
 Validar com `EXPLAIN QUERY PLAN` no banco de demonstração quando as migrations existirem. Nada além
 disso: o servidor é modesto e as tabelas são pequenas.
 
-## 9. O que entra e o que sai do backup
+## 9. O que entra e o que sai do backup (como o código faz hoje)
 
-- **Entra:** o arquivo SQLite inteiro via `VACUUM INTO` (todas as tabelas, inclusive `schema_migrations`,
-  `auth_state` com as chaves trancadas, `devices`, `sync_ops` — para a idempotência continuar valendo
-  depois de restaurar — e `notifications`).
-- **Entra também:** fotos dos alunos (subpasta `data/uploads/alunos/`, a implementar) e laudos da
-  nutricionista, quando existirem; enviados de forma incremental para o Cloudflare R2 (ADR-0014).
-- **Sai:** as **linhas** de `sessions` (`DELETE FROM sessions` na cópia temporária; a tabela fica, para o
-  esquema bater com `schema_migrations`). **Fotos** (arquivos em `data/uploads`; `exercises.photo` fica
-  apontando para arquivo inexistente → "sem foto"). Segredos e chaves não estão no banco e não vão.
-  esquema bater com `schema_migrations`). **Fotos de exercícios e aparelhos** (`data/uploads`, fora da
-  subpasta de alunos; `exercises.photo` fica apontando para arquivo inexistente → "sem foto"; a Rosa tira
-  de novo). As credenciais do Cloudflare R2 (ADR-0014) e os
-  certificados não estão no banco e não vão.
+Implementação: `server/services/backup/backup.js`. Destino: Cloudflare R2 (ADR-0014); a cópia é cifrada antes de sair do servidor (RSA-OAEP + AES-256-GCM; a chave privada nunca fica no servidor). Retenção: 30 dias.
+
+- **Entra:** o banco inteiro, por `VACUUM INTO` (cópia consistente, conferida com `integrity_check`). Inclui `users`, `sessions`, `devices` (só o hash do token), `sync_ops` (idempotência depois de restaurar) e `notifications`.
+- **Entra também:** as fotos dos alunos (subpasta `uploads/alunos`), enviadas de forma incremental (`backup_photos` guarda o que já foi enviado). Laudos da nutricionista: não há tabela nem pasta para eles hoje.
+- **Não entra:** fotos de exercícios e aparelhos (ficam fora do backup), credenciais do R2, chaves e certificados (não estão no banco).
+- **Não é feito hoje:** a cópia **não apaga as linhas de `sessions`** (o plano antigo previa isso). Como a cópia é cifrada e restrita ao superuser, fica registrado como ponto a revisar: [DECISÃO PENDENTE DO ALLAN: apagar sessões da cópia ou manter; ver pendencias-de-decisao.md].
+- Nada é comprimido: o texto antigo do ADR-0014 dizia "comprimida" e está corrigido.
+
+## 4.14 Tabelas que o plano não previa (existem no banco)
+
+Conferidas no DDL real (`server/db.js` e `server/migrations.js`):
+
+| Tabela | Para que serve | Colunas principais |
+| --- | --- | --- |
+| `users` | Contas de acesso (personal, nutritionist, superuser) | `id`, `username` (UNIQUE, NOCASE), `name`, `role`, `role_code` (CHECK), `password_hash`, `active`, `contact`, `last_login_at`, `must_change_password`, `created_at`, `updated_at` |
+| `sessions` | Sessões de login | ver §4.4 |
+| `audit_log` | Trilha de auditoria (sem FK para `users`, para sobreviver à exclusão) | `id`, `at`, `actor_user_id`, `actor_username`, `actor_role`, `action`, `target_type`, `target_id`, `detail`, `ip` |
+| `error_log` | Erros registrados para o painel | `id`, `at`, `code`, `request_id`, `user_id`, `username`, `role_code`, `route`, `status`, `detail` |
+| `student_restrictions` | Restrições de saúde do aluno (`contraindicated_exercise_ids` em JSON) | `id` (AUTOINCREMENT), `student_id` (FK, CASCADE), `title`, `region`, `severity` (`atencao`/`alta`), `notes`, `contraindicated_exercise_ids`, `active`, `created_at`, `updated_at` |
+| `anamnesis_invites` | Convite de anamnese para o aluno preencher | `id` (AUTOINCREMENT), `student_id` (FK, CASCADE), `token_hash` (UNIQUE), `created_at`, `expires_at`, `used_at`, `revoked_at` |
+| `execution_items` | Execuções por item do treino (histórico) | `id` (AUTOINCREMENT), `appointment_id` (FK, CASCADE), `block_id`, `block_item_id`, `exercise_id`, `done_at`; `UNIQUE (appointment_id, block_id, block_item_id)` |
+| `appointment_item_overrides` | Ajuste de séries/repetições/carga de um item num atendimento | PK (`appointment_id`, `block_id`, `block_item_id`); `exercise_id`, `sets`, `reps`, `load`, `rest`, `updated_at` |
+| `session_feedback` | Percepção da aula (RPE e dor) por atendimento | PK `appointment_id` (FK, CASCADE); `student_id`, `rpe` (1–10), `pain_level` (`nenhuma`/`leve`/`moderada`/`forte`), `pain_region`, `notes`, `updated_at` |
+| `backup_photos` | Fotos de alunos já enviadas ao R2 | PK `rel_path`; `sent_at`, `size_bytes` |
+| `backup_runs` | Ver §4.12 | — |
+
+Dados de saúde nestas tabelas (restrições, anamnese, percepção de dor) seguem a regra de retenção da tabela de dados do aluno (ver D3).
+
+## 4.15 Política de ids: nunca reaproveitados
+
+Decisão de 22/12/2026 (Allan): id de registro apagado não volta, para que uma operação antiga do celular não caia num registro novo. Implementação: `IDS_NUNCA_REAPROVEITADOS` em `server/migrations.js` aplica `AUTOINCREMENT` a estas tabelas (e `backup_runs` já nasce com ele):
+
+- Com `AUTOINCREMENT` (12): `students`, `student_restrictions`, `anamnesis_invites`, `appointments`, `schedules`, `executions`, `execution_items`, `assessments`, `exercise_marks`, `sync_conflicts`, `notifications`, `backup_runs`.
+- Sem `AUTOINCREMENT`, o SQLite reaproveita o maior id livre: `users`, `exercises`, `blocks`, `block_items`, `schedule_blocks`, `measurement_types`, `assessment_values`, `audit_log`, `error_log`, `sessions`. Não se aplica a: `devices` (UUID), `settings` (chave), `backup_photos` (caminho), `session_feedback` e `appointment_item_overrides` (chave composta).
+- A decisão pede que o id não volte. Se vale também para `users`, `exercises`, `blocks`, `measurement_types`, `audit_log` e `error_log`: [DECISÃO PENDENTE DO ALLAN: estender a regra a estas tabelas; ver pendencias-de-decisao.md].
 
 ## 10. Dúvidas para o Arquiteto
 
 - **D1.** ADR-0007 diz que migrations que recriam tabela "desligam e religam" `foreign_keys` dentro do
   arquivo, mas o pragma não muda dentro de transação. Sugestão: `migrate.js` aceitar uma marca no arquivo
   (ex.: `export const needsForeignKeysOff = true`) e desligar antes do `BEGIN`, rodando
-  `PRAGMA foreign_key_check` antes do `COMMIT`. Não afeta 0001..0007.
+  `PRAGMA foreign_key_check` antes do `COMMIT`. Não afeta 0001..0007. (Hoje o código faz isso dentro de `recriarTabela` e `rebuildConflicts`, em `server/migrations.js`, sem marca no arquivo.)
 - **D2.** `dropPristineFuture`: além de `exercise_marks` (obrigatório pela FK), um atendimento que teve
   presença marcada e voltou a `pendente` (`version > 1`) ou que tem conflito aberto ainda é "intocado"?
   Opção conservadora adotada aqui: considerar **tocado** se `version > 1` ou houver conflito aberto
