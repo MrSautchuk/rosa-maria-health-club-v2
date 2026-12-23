@@ -216,3 +216,13 @@ testes desses requisitos dependem dela.
 - Backup das fotos de exercícios e aparelhos (só as fotos dos alunos entram, RF-14; laudos da nutricionista são importados para o banco, sem arquivo).
 - Novas funcionalidades de negócio além das listadas.
 - Contas de aluno (login do aluno). Os papéis de acesso (personal, nutricionista e superuser) estão **dentro** do escopo (RF-13, ADR-0012).
+
+## Balança InBody: motor de leitura da planilha (nutricionista)
+
+- **Como acha os dados:** pelo nome do cabeçalho da linha 1 da aba "InBody" (ou da primeira aba, se não houver), nunca pela posição. Trocar a ordem das colunas ou incluir colunas novas não quebra a leitura.
+- **Catálogo:** `shared/domain/inbody-columns.js` lista cada campo do exame com os nomes (aliases) que a exportação pode usar, tipo (número, nível, data, texto) e unidade. Colunas de contato, endereço, observações e dados médicos são reconhecidas e nunca importadas. Coluna que não está no catálogo aparece como "não reconhecida" e não impede a importação.
+- **Conversão:** vírgula decimal, unidade no fim do valor, "-" como vazio, "Level 7" como 7, datas `AAAA.MM.DD.` (com hora opcional) e número de série do Excel. Data que não existe no calendário e texto em campo numérico viram erro ou aviso, sem mostrar o valor.
+- **Mapeamento configurado:** a nutricionista pode informar, em Configurações > Balança InBody, o nome da coluna de cada campo. Coluna vazia usa o nome padrão do catálogo; coluna configurada que não existe na planilha usa o padrão e gera aviso; duas colunas com o mesmo nome não são aceitas.
+- **Chave anti-duplicidade:** aluno + data e hora do exame. O "ID" da planilha é só rótulo do exame e não entra na chave. Reimportar a mesma planilha não cria exame repetido, dentro do arquivo nem em relação ao que já existe.
+- **Bloqueios:** sem aluno escolhido, sem coluna de data, sem nenhuma coluna da balança (aba errada) ou com mais de um aluno na planilha, a importação não acontece e a resposta diz o motivo.
+- **Ainda não existe:** rota de envio e gravação dos exames (o portal da nutricionista ainda não foi iniciado).

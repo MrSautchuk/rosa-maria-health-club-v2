@@ -9,6 +9,7 @@ import { ensureDefaultUser } from './services/auth.js';
 import { wireSyncConflicts } from './services/sync-conflicts-wiring.js';
 import { backupDepsFromConfig, recoverInterruptedRuns, startBackupScheduler } from './services/backup/index.js';
 import { purgeExpiredLogs } from './services/admin-settings.js';
+import { startDeviceStaleJob } from './jobs/device-stale-check.js';
 
 const db = openDb(config.dbFile);
 // Conta inicial: a senha gerada aparece uma vez aqui (nunca é gravada em arquivo).
@@ -53,6 +54,9 @@ const app = createApp(db, {
   backup: backupDeps,
 });
 startBackupScheduler(db, backupDeps);
+
+// Aviso de 3 dias sem sincronizar (ADR-0011, CA-17.4): confere ao ligar e a cada hora.
+startDeviceStaleJob(db);
 
 // Retenção da trilha e dos erros (Administração > Configurações): limpa ao ligar e uma vez por dia.
 const purgeLogs = () => { try { purgeExpiredLogs(db); } catch (err) { console.error('Limpeza dos registros falhou:', err.message); } };

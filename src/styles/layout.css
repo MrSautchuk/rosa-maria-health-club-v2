@@ -34,7 +34,7 @@
   position: relative; display: flex; align-items: center; gap: 10px; min-height: 34px;
   padding: 0 10px; border-radius: var(--r-sm); border: 1px solid transparent;
   color: var(--text-muted); text-decoration: none;
-  font-family: var(--font-body); font-weight: 500; font-size: 13.5px;
+  font-family: var(--font-body); font-weight: 500; font-size: 0.8438rem;
   transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
 }
 .nav a svg { width: 17px; height: 17px; flex: none; }
@@ -52,7 +52,7 @@
   width: 100%; min-height: 34px; padding: 0 10px;
   border-radius: var(--r-sm); border: 1px solid transparent; background: transparent;
   color: var(--text-muted); display: flex; align-items: center; gap: 10px;
-  font-family: var(--font-body); font-size: 13.5px; font-weight: 500; text-align: left;
+  font-family: var(--font-body); font-size: 0.8438rem; font-weight: 500; text-align: left;
   transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
 .nav-trigger svg { width: 17px; height: 17px; flex: none; }
@@ -80,7 +80,7 @@
   border-left: 1px solid var(--line);
 }
 .nav-children[data-open='true'] .nav-children-inner { padding: 3px 0 4px 10px; }
-.nav-children-inner a { min-height: 31px; font-size: 13px; }
+.nav-children-inner a { min-height: 31px; font-size: 0.8125rem; }
 .nav-sep { height: 1px; background: var(--line); margin: 6px 4px; flex: none; }
 
 /* Rodapé da sidebar: instalar app + perfil da profissional */
@@ -98,8 +98,8 @@
   padding: 6px 6px 2px; min-width: 0;
 }
 .sidebar-profile-meta { min-width: 0; flex: 1; }
-.sidebar-profile-name { font-size: 13px; font-weight: 600; color: var(--on-dark-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sidebar-profile-role { font-size: 11px; color: var(--text-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar-profile-name { font-size: 0.8125rem; font-weight: 600; color: var(--on-dark-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar-profile-role { font-size: 0.6875rem; color: var(--text-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Estado recolhido */
 .shell.is-collapsed .sidebar { padding: 12px 10px 10px; align-items: center; }
@@ -136,7 +136,7 @@
   .sidebar { padding: 8px 12px 6px; }
   .sidebar-brand { padding: 0 2px 6px; }
   .brand-pill { --pill-size: 40px; }
-  .brand-pill-mono { font-size: 22px; }
+  .brand-pill-mono { font-size: 1.375rem; }
   .sidebar-cta { padding: 0 2px 6px; margin-bottom: 2px; }
   .sidebar-cta-main, .sidebar-cta-sub { min-height: 32px; }
   .nav a, .nav-trigger { min-height: 30px; }
@@ -190,7 +190,7 @@
   display: inline-flex; align-items: center; gap: 6px;
   padding: 2px 10px; border-radius: var(--r-pill);
   background: var(--gold-soft); border: 1px solid var(--gold-dim);
-  color: var(--gold-on-dark); font-size: 11px; font-weight: 700;
+  color: var(--gold-on-dark); font-size: 0.6875rem; font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -284,7 +284,7 @@
   overflow: hidden; min-width: 940px;
 }
 .week-head {
-  padding: var(--s-3); font-family: var(--font-body); font-size: 12px; font-weight: 600;
+  padding: var(--s-3); font-family: var(--font-body); font-size: 0.75rem; font-weight: 600;
   color: var(--text-muted); border-bottom: 1px solid var(--line); background: var(--surface-sunken);
 }
 .week-head.today { color: var(--gold-on-dark); box-shadow: inset 0 2px 0 var(--gold); background: var(--gold-faint); }
@@ -294,7 +294,7 @@
 }
 .week-time .now-tag {
   display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;
-  font-size: 11px; font-weight: 600; color: var(--gold-on-dark);
+  font-size: 0.6875rem; font-weight: 600; color: var(--gold-on-dark);
 }
 .week-time .now-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
 .week-time.now { color: var(--gold-on-dark); }
@@ -313,12 +313,12 @@
 
 .slot-chip {
   display: block; width: 100%; text-align: left; border: 1px solid var(--line-strong); background: var(--surface-sunken);
-  border-radius: var(--r-xs); padding: 5px 8px; font-size: 12px; font-weight: 600; line-height: 1.3;
+  border-radius: var(--r-xs); padding: 5px 8px; font-size: 0.75rem; font-weight: 600; line-height: 1.3;
   text-decoration: none; color: var(--text);
   transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
 }
 .slot-chip:hover { border-color: var(--gold); background: var(--graphite); color: var(--on-dark-strong); }
-.slot-chip span { display: block; color: var(--text-muted); font-weight: 400; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slot-chip span { display: block; color: var(--text-muted); font-weight: 400; font-size: 0.6875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- Agenda do dia ---------- */
 .day-slot { display: grid; grid-template-columns: 120px 1fr; gap: var(--s-4); padding: var(--s-4) var(--s-5); }

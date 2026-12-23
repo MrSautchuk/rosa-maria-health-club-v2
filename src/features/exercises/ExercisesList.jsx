@@ -39,7 +39,7 @@ export function ExercisesList() {
             ) : (
               <div className="table-wrap">
                 <table className="table">
-                  <thead><tr><th style={{ width: 72 }}><span className="sr-only">Foto</span></th><th>Exercício</th><th>Grupo muscular</th><th className="right">Em treinos</th></tr></thead>
+                  <thead><tr><th scope="col" style={{ width: 72 }}><span className="sr-only">Foto</span></th><th scope="col">Exercício</th><th scope="col">Grupo muscular</th><th scope="col" className="right">Em treinos</th></tr></thead>
                   <tbody>
                     {list.map((e) => (
                       <tr key={e.id} className="clickable" onClick={() => navigate(`/exercicios/${e.id}`)}>

@@ -8,6 +8,7 @@ import {
   initialLockState, lockEnabled, measureAway, shouldLockAfterAway, shouldShowInstallHint,
 } from '../../../shared/domain/app-lock.js';
 import { LockScreen } from './LockScreen.jsx';
+import { armazenamentoLocal } from '../../lib/armazenamento-local.js';
 
 export const INSTALL_HINT_KEY = 'rm_install_hint_dismissed_v1';
 
@@ -39,7 +40,7 @@ export function AppLockGate({ children }) {
   const [byIdle, setByIdle] = useState(false);
   const [noLock, setNoLock] = useState(false);
   const [hint, setHint] = useState(() => shouldShowInstallHint({ userAgent, standalone: isStandalone() })
-    && globalThis.localStorage?.getItem(INSTALL_HINT_KEY) !== '1');
+    && armazenamentoLocal()?.getItem(INSTALL_HINT_KEY) !== '1');
 
   // Abrir do zero: se o aparelho não tem digital nem código de tela, o app abre sem trava com aviso fixo.
   useEffect(() => {
@@ -87,7 +88,7 @@ export function AppLockGate({ children }) {
   }
 
   function dismissHint() {
-    globalThis.localStorage?.setItem(INSTALL_HINT_KEY, '1');
+    armazenamentoLocal()?.setItem(INSTALL_HINT_KEY, '1');
     setHint(false);
   }
 

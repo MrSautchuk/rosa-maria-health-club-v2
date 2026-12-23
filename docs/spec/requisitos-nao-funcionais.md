@@ -47,3 +47,20 @@ Cada combinação de RNF-01 a RNF-06 vira teste escrito antes do código (Allan,
 | RNF-15 | **Backup em outra hospedagem:** cópia criptografada enviada ao Cloudflare R2 (ADR-0014). O backup não usa mais e-mail. *Substituiu a integração de e-mail de 29/11/2026 (descartada em 20/12/2026).* Alerta de falha: o painel admin é a regra vigente (RF-14, CA-14.4). **[DECISÃO PENDENTE DO ALLAN: manter também um e-mail de aviso de falha do backup, ou só o painel.]** Texto novo a aprovar pelo Allan. | I |
 
 Segurança: ver `ameacas-e-dados-sensiveis.md` (RNF-SEG-01…).
+
+
+### Matriz de ambientes na nuvem (card #129, revisada em 23/12/2026)
+
+Coluna "Código": o que os testes e a leitura do código já cobrem. Coluna "Aparelho": o que só se confirma em aparelho ou navegador real (roteiro de aceite, D). "Fica para o QA" = não há como provar por código.
+
+| Ambiente | Verificado por código | Só se confirma em aparelho real |
+| --- | --- | --- |
+| Android 10+, Chrome, celular (320 px até tablet) | Alvos de toque de 44 px e campos de 16 px com ponteiro grosso (`acessibilidade.css`, teste `acessibilidade-nuvem`); texto em rem; zoom por pinça liberado (`touch-action`, `viewport` sem `maximum-scale`); teclado virtual redimensiona o conteúdo (`interactive-widget`) | Teclado do Chrome cobrindo campo; zoom de 200% sem corte; PWA instalado com ícone e abertura em tela cheia |
+| iPhone, iOS 16.4+, Safari (instalado ou no navegador) | Insets de notch nas quatro bordas (paisagem); campos sem zoom automático; sem Background Sync: `bg-sync-core.js` não faz nada e não dá erro (`bg-sync.test.js`) | Trava pelo Face ID ou código do aparelho (ADR-0015, WebAuthn); teclado do Safari sobre campo; envio só com app aberto (ADR-0016) |
+| Computador, Windows 10/11, Chrome ou Edge (1366 a 2560 px) | Layout com `dvh` e faixas 760/1023/1279 px; foco visível; alto contraste (`forced-colors`) com contorno em aba, menu e marcado; animações desligadas (`prefers-reduced-motion`) | Alto contraste real do Windows; ultrawide sem rolagem horizontal; leitor de tela (NVDA/Narrator) |
+| Tablet (Android e iPad) | Mesma regra de ponteiro grosso do celular. Girar o celular deitado não troca de tela (modo celular até 500 px de altura com toque, `modo-de-tela.js`) | Qual layout aparece na rotação em tablet; alvo de toque no iPad com teclado |
+| Tema | Só escuro: `color-scheme: dark` e cores de tela de tokens (`contrast-tokens.test.js`). Não há tema claro nem resposta ao modo do sistema (decisão de produto: confirmar com o Allan) | Nada a verificar além do contraste na tela |
+| Navegador sem WebAuthn (ou sem autenticador de plataforma) | `isLockAvailable()` devolve falso e a trava não bloqueia ninguém (`app-lock.js`, `AppLockGate`) | Abrir no navegador sem digital: confirmar o aviso e o acesso pela senha |
+| Cookies ou armazenamento bloqueados | `armazenamentoLocal()` cai para cópia em memória sem lançar erro (`armazenamento-local.test.js`) | Chrome com cookies de terceiros bloqueados: login sem tela de erro |
+| Sem internet ou sessão vencida | Fila e aviso de sessão já cobertos (`sync-*`, `session-expiry`, `codigos-sync-*`) | Desligar o Wi-Fi no meio de uma marcação (roteiro RNF-05) |
+| Leitor de tela (TalkBack, VoiceOver, NVDA) | Regiões `aria-live` e rótulos existentes (ver `revisao-acessibilidade.md`) | Fica para o QA na tela implementada (etapa 4) |

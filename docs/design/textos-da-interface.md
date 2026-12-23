@@ -342,4 +342,27 @@ Aparece quando uma tela quebra ao renderizar, em vez de deixar a tela preta. Nã
 - Botão: "Sair" (encerra a sessão e leva para a entrada do sistema). Durante o envio: "Saindo…"
 - Detalhes: "Detalhes técnicos" (fechado por padrão). Mostra só o nome e a mensagem curta do erro, para o suporte; nunca dados de aluno.
 
-Pendente de aprovação: o botão "Sair" desta tela não apaga a cópia local do celular (o "Sair" normal do sistema apaga). Confirmar se é aceitável.
+Pendente de aprovação: o botão "Sair" desta tela não apaga a cópia local do celular (o "Sair" normal do sistema apaga). Decidido pelo Allan em 23/12/2026: mantém. Para apagar, há a saída do T-26.
+
+## T-26 — Tela de erro: sair e apagar os dados deste aparelho (a aprovar pelo Allan)
+
+Segundo botão da tela de erro (T-25), para quem quer tirar os dados do celular. O "Sair" comum continua mantendo a cópia e a fila.
+
+- Botão: "Sair e apagar os dados deste aparelho"
+- Confirmação, título: "Apagar os dados deste aparelho?"
+- Confirmação, texto: "A cópia, as marcações guardadas e as fotos deste aparelho serão apagadas. Os dados já enviados continuam no computador."
+- Confirmação, com marcações não enviadas (1): "Há 1 marcação não enviada: ela será perdida."
+- Confirmação, com marcações não enviadas (mais de 1): "Há {n} marcações não enviadas: elas serão perdidas."
+- Botões da confirmação: "Apagar e sair" / "Cancelar"
+- Durante a saída: "Saindo…"
+
+Pendente de aprovação: "Apagar e sair" apaga também as marcações ainda não enviadas. O texto avisa, mas confirmar se a Rosa quer essa opção na tela de erro.
+
+## T-27 — Faixa de nova versão do app (a aprovar pelo Allan)
+
+Aparece no pé da tela quando uma versão nova do app já está pronta. Sem marcações não enviadas, o app se atualiza sozinho e esta faixa não aparece. Com marcações não enviadas, a faixa fica até a pessoa tocar.
+
+- Texto: "Nova versão disponível"
+- Botão: "Atualizar" (recarrega o app; as marcações não enviadas continuam guardadas)
+
+Pendente de aprovação: confirmar se o recarregamento automático sem marcações pode ser feito sem aviso.
