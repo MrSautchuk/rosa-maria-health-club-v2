@@ -63,9 +63,8 @@ Instalar deixa o sistema com um ícone na tela inicial do celular, como um aplic
 - **Opção 1 (pelo navegador):** abra o endereço no Chrome, toque nos três pontinhos (⋮) e escolha
   **Instalar app** ou **Adicionar à tela inicial**. Nomes podem variar conforme o celular.
   [PRINT: menu do Chrome no Android]
-- **Opção 2 (arquivo APK):** entre no sistema no computador, vá em **Configurações** e toque em
-  **Baixar app Android (APK)**. Abra o arquivo baixado no celular e siga as perguntas. O celular
-  pode pedir para permitir a instalação de um app de fora da loja. Isso é normal; aceite.
+- Há também um arquivo de instalação para Android (APK), no link **Baixar app Android (APK)** das
+  Configurações. **Use só se o Allan orientar**: ele ainda pode estar apontando para outro endereço.
 
 Para usar o atendimento no celular, abra o ícone e entre com seu usuário e senha.
 
@@ -101,7 +100,7 @@ Para destravar, toque em **Desbloquear** e use a **digital** ou o **código do c
 
 **No celular (Atendimento):**
 
-1. Abra o ícone do sistema e toque em **Atendimento**.
+1. Abra o ícone do sistema. Ao abrir, a tela já é o **Atendimento**.
 2. Escolha o horário do dia. A lista mostra os alunos daquele horário.
 3. Toque no aluno. A tela mostra o **treino do dia** e a **presença**.
 4. Toque em **Presente** ou **Falta**. Para desfazer, toque de novo na mesma opção.
@@ -137,9 +136,9 @@ No computador:
 
 [PRINT: formulário Novo aluno]
 
-- Para o aluno preencher a ficha de saúde (anamnese) sozinho, use o botão de convite da anamnese
-  na ficha do aluno. O aluno abre o link e responde no celular dele.
-- Para tirar um aluno da agenda sem apagar o cadastro, use **inativar** na ficha. Não use excluir:
+- Para o aluno preencher a ficha de saúde (anamnese) sozinho, use o botão **Anamnese do aluno** na
+  ficha do aluno. A tela de envio tem um link para copiar. O aluno abre o link e responde no celular dele.
+- Para tirar um aluno da agenda sem apagar o cadastro, use **Inativar aluno** na ficha. Não use excluir:
   excluir apaga tudo o que é dele e não tem como desfazer. Quem exclui é o Allan.
 
 ## 7. Avaliação física pelo celular
@@ -157,6 +156,10 @@ No computador:
 
 O celular guarda o que você marca, mesmo sem internet (ex.: academia com sinal ruim).
 
+- **O que funciona sem internet:** presença (Presente e Falta), marcar e desfazer exercício, e a avaliação
+  física. Essas ficam na fila.
+- **O que precisa de internet:** ajustar séries, repetições, carga e descanso; o feedback da sessão; e
+  remarcar. Sem internet, esses passos não são salvos agora.
 - **Marcação salva no celular:** a presença, o exercício e a avaliação aparecem na hora. Elas ficam
   guardadas no celular até chegarem ao sistema.
 - **Fila de envio:** é a lista das marcações que ainda não chegaram ao sistema. O sistema mostra o
@@ -180,12 +183,15 @@ O celular guarda o que você marca, mesmo sem internet (ex.: academia com sinal 
 Às vezes a mesma presença foi mudada no celular e no computador ao mesmo tempo. O sistema
 mantém a versão **mais recente** e cria um aviso **"Marcação para conferir"**.
 
-1. Abra o aviso pela central de avisos.
+Conferir a marcação é feito **no computador**. No celular, o aviso leva a uma tela que só diz
+"Esta área é usada no computador".
+
+1. No computador, abra o aviso pela central de avisos.
 2. Veja as duas versões: **Valendo agora** e **Outra versão** (feita no celular ou no computador).
 3. Escolha:
    - **Manter como está**: a versão que está valendo continua.
    - **Trocar pela outra versão**: a outra versão passa a valer.
-4. Toque em **Conferido** para encerrar.
+4. Quando terminar, a tela mostra **"Conferido."**.
 
 [PRINT: tela Marcação para conferir, com as duas versões lado a lado]
 
@@ -196,7 +202,7 @@ mantém a versão **mais recente** e cria um aviso **"Marcação para conferir"*
 ## 10. Faltas e remarcação
 
 1. Marque a **Falta** do aluno no atendimento.
-2. A falta aparece na central de avisos com o botão **Remarcar**.
+2. No computador, a falta aparece na central de avisos com o botão **Remarcar**.
 3. Toque em **Remarcar**. O sistema mostra horários livres dos próximos 7 dias.
 4. Escolha o horário. A remarcação é criada e o aviso some.
 
@@ -204,8 +210,8 @@ mantém a versão **mais recente** e cria um aviso **"Marcação para conferir"*
 
 - Se o aluno **não vai remarcar**, toque em **Não vai remarcar** e confirme. A falta continua no
   histórico.
-- Também dá para remarcar pelo botão **Remarcar este atendimento** no celular, ou pela agenda do
-  computador.
+- No celular, dá para remarcar pelo botão **Remarcar este atendimento**, dentro do atendimento.
+  Pelo aviso da central, a remarcação é feita no computador.
 - Uma falta que já tem remarcação não pode ter a presença trocada. Ela fica no histórico.
 
 ## 11. Central de avisos
@@ -233,7 +239,7 @@ Toque em **Configurações** no menu do computador. As seções são:
   (o nome aparece nos avisos) e **desconectar** um celular que você não usa mais.
 - **Medidas das avaliações:** ative ou desative medidas. Medida desativada não
   aparece em novas avaliações, mas o histórico fica.
-- **Instalar o aplicativo:** explica como instalar no computador e no celular, e tem o APK do Android.
+- **Instalar o aplicativo:** explica como instalar no computador e no celular (e traz o link do APK Android, ver seção 2).
 - **Dados:** **Restaurar demonstração** e **Apagar tudo e começar do zero**. Esses dois apagam
   dados e não têm como desfazer. **Não use sem falar com o Allan.**
 
@@ -261,7 +267,6 @@ Outros avisos que podem aparecer:
 | "Usuário ou senha inválidos." | Confira as letras e tente de novo. |
 | "Troque sua senha para continuar." | Defina sua senha nova na tela que apareceu. |
 | "Seu acesso não permite esta ação." | Peça ao Allan se precisar dessa função. |
-| "Pouco espaço no computador." | Avise o Allan para liberar espaço. |
 
 ## A quem recorrer
 

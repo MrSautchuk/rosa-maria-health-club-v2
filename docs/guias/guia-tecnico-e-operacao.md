@@ -137,6 +137,11 @@ sequenceDiagram
 - Sessão vencida (401) **não apaga a fila**: o app pede login e depois envia.
 - Recusas `SYNC-202` a `SYNC-206` são resultados finais: a operação sai da fila e a Rosa vê o motivo.
 - Tudo que o celular cria (marcações, avaliação) leva UUID próprio (`mark_uid`, `assessment_uid`).
+- **Só quatro tipos de operação entram na fila** (`shared/domain/` e `src/lib/sync-queue.js`):
+  `attendance.set` (presença), `exercise_mark.set` e `exercise_mark.undo` (marcar e desfazer exercício) e
+  `assessment.create` (avaliação nova). Ajuste de séries, repetições, carga e descanso
+  (`/appointments/:id/executions/items/adjust`), feedback da sessão e remarcação **não** passam pela fila:
+  exigem internet.
 - O servidor aceita todas as versões do formato de operação a partir da 1 (uma fila antiga não pode quebrar).
 - **Divergência:** o ADR-0002 diz que a fila usa IndexedDB, mas o código guarda a fila no localStorage e
   só espelha no IndexedDB (ADR-0016). Ver `docs/guias/DIVERGENCIAS.md`.
@@ -228,6 +233,8 @@ flowchart TD
   cabeçalho entra como dado autenticado (AAD).
 - **Tabelas:** `backup_runs` (cada execução) e `backup_photos` (fotos já enviadas).
 - **Testes:** usam um R2 falso em memória. Nenhum teste usa credencial real.
+- **Sem R2 configurado:** o agendador continua rodando todo dia e registra uma execução com falha
+  **BKP-101** ("hospedagem não configurada"). O painel mostra o alerta. Isso é esperado até configurar.
 - **Chave privada:** gerada no computador do Allan com
   `node scripts/restaurar-backup.mjs --gerar-par-de-chaves <arquivo-publico.pem>`. A privada é impressa
   **uma vez**. Não vai para o repositório nem para o servidor.
@@ -422,6 +429,9 @@ ou um backup do R2 já baixado e aberto no seu computador (ver 9.5).
 
 ```sh
 sudo systemctl stop rosa
+cd /tmp
+# guarda o banco atual antes de sobrescrever (pode ser que você precise dele)
+sudo -u rosa cp /home/rosa/app/data/rosamaria.db /home/rosa/app/data/rosamaria-antes-da-restauracao.db
 sudo -u rosa cp /home/rosa/app/data/backups-pre-deploy/rosamaria-AAAAMMDD-HHMMSS.db /home/rosa/app/data/rosamaria.db
 sudo -u rosa rm -f /home/rosa/app/data/rosamaria.db-wal /home/rosa/app/data/rosamaria.db-shm
 sudo systemctl start rosa
@@ -431,7 +441,8 @@ curl -fsS http://127.0.0.1:3100/api/health
 - Para um backup do **R2**: no computador, rode
   `node scripts/restaurar-backup.mjs <arquivo.enc> <chave-privada.pem> <saida.db>`. Depois envie o `.db`
   para `/tmp` do servidor (com `scp`) e copie como acima, no lugar do arquivo de `backups-pre-deploy`.
-- Antes de parar o serviço, anote o horário: o que foi marcado depois do backup **se perde**.
+- Anote o horário antes de começar: o que foi marcado depois da cópia usada **se perde**.
+- Nunca copie o banco com o serviço rodando: o arquivo pode sair pela metade. Pare o serviço primeiro.
 - Teste o procedimento numa máquina limpa antes da homologação e uma vez por mês (ADR-0014).
 
 ### 9.5 Rotacionar as chaves
@@ -454,7 +465,7 @@ curl -fsS http://127.0.0.1:3100/api/health
 3. `sudo systemctl restart rosa` e **Fazer backup agora**. Confira o resultado.
 4. Só então revogue a chave antiga na Cloudflare.
 
-**Senha de usuário:** `sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js passwd <usuario> <novaSenha>`.
+**Senha de usuário:** `cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js passwd <usuario> <novaSenha>`.
 
 ### 9.6 Conferir o que está rodando
 
@@ -474,7 +485,7 @@ df -h /home/rosa                 # espaço do disco
 | Ver o último erro | `journalctl -u rosa -n 80 --no-pager`. |
 | Liberar espaço | Conferir `df -h`. Releases antigas e backups pré-deploy são podados sozinhos; o que sobrar é lixo de cópia. Não apague `data/` sem backup. |
 | Conferir backup | Painel > Saúde do sistema > Backup. Ou `GET /api/backup` (só administrador). |
-| Criar usuário | `npm run users -- create` no computador, ou o comando de 9.1 C2 na Oracle. |
+| Criar usuário | Pelo painel (Administração > Usuários). Só se o painel não servir: o comando de 9.1 C2 na Oracle. `npm run users` no seu computador mexe no banco **local**, não no da Oracle. |
 | Desconectar um celular | Painel > Configurações > Celulares e sessões. |
 
 ## 11. Se o sistema cair
@@ -493,15 +504,18 @@ Siga a ordem. Não pule etapas e **não apague nada** antes de olhar o log.
    - Erro de `.env` ou de banco: confira o `.env` e o arquivo `rosamaria.db`.
 3. **Foi uma versão nova que quebrou?** `publicar.ps1 -Voltar` (9.3). Depois, se os dados estiverem
    ruins, restaure o banco (9.4).
-4. **O banco parece corrompido?** Não mexa em nada. Copie o arquivo atual para outro nome e pare o
-   serviço. Restaure a cópia mais recente boa (9.4).
+4. **O banco parece corrompido?** Não mexa em nada no banco. Pare o serviço (`sudo systemctl stop rosa`),
+   copie o arquivo atual para outro nome (com `sudo -u rosa cp`) e só então restaure a cópia mais recente
+   boa (9.4).
 5. **Não conseguiu resolver?** Anote o horário, o que aparecia na tela e o último erro do `journalctl`.
    Os códigos de erro estão em `docs/suporte/codigos-de-erro.md`.
 
 ## 12. Regras do projeto
 
-- **Documentação anda com o código.** Mudou funcionalidade, atualize o manual, o guia e o `CHANGELOG.md`
-  no mesmo PR. O CI reprova sem isso (etiqueta `sem-mudanca-de-doc` só para mudança interna).
+- **Documentação anda com o código.** Mudou funcionalidade, atualize o manual e os guias no mesmo PR.
+  Pela regra da software house, o CI deveria reprovar um PR sem isso (etiqueta `sem-mudanca-de-doc` só para
+  mudança interna). **Hoje o `.github/workflows/ci.yml` não tem esse gate** (roda lint, testes e a trava dos
+  testes). Não há `CHANGELOG.md` na raiz ainda. Ver `DIVERGENCIAS.md`.
 - **Testes travados.** `.github/test-lock.json` guarda a impressão digital dos testes travados. Teste
   novo pode ser criado e travado. **Apagar ou alterar um teste travado exige autorização do Allan.**
 - **Contrato da API à mão.** `docs/arquitetura/openapi.yaml` é editado à mão, no mesmo PR da mudança de

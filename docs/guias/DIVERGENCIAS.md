@@ -23,8 +23,9 @@ Cada item diz: **o que o código faz** (com arquivo), **o que a decisão diz** e
   continuam no celular.
 - **Sair normal:** `src/lib/auth.jsx` (`finishLogout`) chama `wipePlan('logout')` (`src/lib/local-copy.js`):
   apaga a cópia e o cache `api`; a fila (`rm_outbox_v1`) fica.
-- **Pergunta ao Allan:** o Sair da tela de erro deve limpar a cópia ou não? Hoje o código não limpa.
-  O guia da Rosa diz só que as marcações não são apagadas (verdade nos dois casos).
+- **Situação:** o Allan autorizou implementar o botão Sair da tela de erro. A escolha (limpar a cópia local ou
+  não) ainda não foi registrada, e este branch não limpa. O guia da Rosa diz só que as marcações não são
+  apagadas (verdade nos dois casos).
 
 ### 3. Aviso de celular sem sincronizar há 3 dias não é criado
 
@@ -108,17 +109,7 @@ Cada item diz: **o que o código faz** (com arquivo), **o que a decisão diz** e
 - **Ponto:** o botão da tela se chama **Excluir**. Confirmar que a mensagem da tela avisa que a conta vira
   desativada nesse caso. O guia do administrador já explica isso.
 
-### 12. Este branch é diferente de `main` e não tem as abas do card #27
-
-- **Achado:** o `main` é de 01/12/2026 e não tem o backup em R2 nem os avisos novos (sem `server/services/backup/`).
-  Este branch (`docs/guias-nuvem`, de 22/12/2026) tem o backup e as novidades de dezembro, mas não contém o
-  commit `ce2c7cd` (abas Acesso, Celular e Sistema, do card #27): ele não é ancestral deste HEAD.
-- **Efeito:** os guias descrevem este branch. Em Configurações da Rosa há seções (sem abas); o painel do
-  administrador já tem as cinco abas.
-- **Sugestão:** definir qual é a linha de release antes de publicar o manual. Se o card #27 entrar, atualizar
-  as seções de Configurações do manual e do guia do administrador.
-
-### 13. `BKP-901` serve para duas situações diferentes
+### 12. `BKP-901` serve para duas situações diferentes
 
 - **Código:** `server/services/backup/backup.js` (`alertOf`) usa `BKP-901` para "faz mais de 26 horas sem backup
   que deu certo" e também `recoverInterruptedRuns` usa `BKP-901` para "backup interrompido". A lista oficial
@@ -127,6 +118,21 @@ Cada item diz: **o que o código faz** (com arquivo), **o que a decisão diz** e
 - **Sugestão:** dar um código próprio à falta de backup (ex.: BKP-902) e atualizar os dois espelhos
   (`error-codes.js` e `docs/suporte/codigos-de-erro.md`).
 
+### 13. Textos da interface e do suporte ainda falam de computador local
+
+- **Código:** `shared/domain/error-codes.js`: DISK-301 (ação "lixeira, downloads, arquivos temporários"),
+  BKP-101 ("Confira a internet do computador"). `src/features/settings/` e o painel: o horário do backup diz
+  "Se o computador estiver desligado, roda ao ligar" (`AdminSettingsPage.jsx`, aba Backup).
+- **Decisão:** sistema na nuvem, sem rede local (ADR-0003 descartado, ADR-0014 em nuvem).
+- **Sugestão:** trocar "computador" por "servidor" nos textos de suporte e de backup (com a regra dos espelhos
+  de códigos de erro: `error-codes.js` e `docs/suporte/codigos-de-erro.md` juntos).
+
+### 14. CI sem gate de documentação
+
+- **Código:** `.github/workflows/ci.yml` roda lint, testes e a trava dos testes. Não há etapa "Documentação".
+- **Regra:** a regra da software house diz que documentação sem atualização reprova no gate "Documentação".
+- **Sugestão:** criar o gate ou registrar a regra como pendente.
+
 ## Perguntas curtas para o Allan
 
 1. Sair da tela de erro: limpa a cópia local ou não? (item 2)
@@ -134,4 +140,3 @@ Cada item diz: **o que o código faz** (com arquivo), **o que a decisão diz** e
 3. Trava de 15 min no computador: implementar ou tirar da spec? (item 4)
 4. Apagar dados nas Configurações da Rosa: só o administrador? (item 8)
 5. Aposentar o gerador do OpenAPI ou atualizá-lo? (item 5)
-6. Qual branch é a linha de release (este `docs/guias-nuvem` ou o do card #27)? (item 12)

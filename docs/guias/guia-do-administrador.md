@@ -37,7 +37,7 @@ aparecem para facilitar a busca.
 ## 2. Saúde do sistema
 
 Mostra como o servidor está **agora**. A página **não atualiza sozinha** (para não gastar dados do
-celular): use o botão de atualizar do navegador ou entre de novo na aba.
+celular): use o botão **Atualizar** da própria página.
 
 | Cartão | O que mostra |
 | --- | --- |
@@ -164,6 +164,13 @@ Cada usuário tem **um** papel. O papel decide o que a pessoa vê.
 Para a nutricionista e o administrador, rotas da Rosa respondem "Seu acesso não permite esta ação"
 (AUTH-306). Isso é esperado.
 
+Como cada papel vê a área `/admin`:
+
+- **Rosa, computador:** "Página não encontrada" (sem nenhuma pista da área).
+- **Rosa, celular:** "Esta área é usada no computador".
+- **Nutricionista:** a tela inicial é "portal em preparação".
+- **Administrador:** o painel completo.
+
 ## 9. O que significa cada alerta
 
 Os alertas aparecem na **Saúde do sistema**.
@@ -171,7 +178,7 @@ Os alertas aparecem na **Saúde do sistema**.
 | Código | Mensagem que aparece | O que significa | O que fazer |
 | --- | --- | --- | --- |
 | **DISK-301** | "Pouco espaço no computador." ("Restam N MB.") | O disco da pasta de dados tem menos que o limite (padrão **1 GB**; ajustável em Alertas e logs). | Liberar espaço no servidor. Conferir o tamanho do banco e das fotos. Se for preciso, aumentar o disco. |
-| **BKP-901** | "Faz mais de 26 horas que o último backup deu certo." | Nenhum backup deu certo nas últimas 26 horas (ou ainda não houve nenhum). | Ver a seção 10. Rodar **Fazer backup agora** e conferir o resultado. |
+| **BKP-901** | "Faz mais de 26 horas que o último backup deu certo." | Nenhum backup deu certo nas últimas 26 horas. Só aparece depois da primeira execução; antes disso o cartão mostra "ainda não rodou". | Ver a seção 10. Rodar **Fazer backup agora** e conferir o resultado. |
 | **BKP-901** | "O último backup foi interrompido antes de terminar." | O servidor reiniciou no meio de um backup. | Rodar **Fazer backup agora**. Se acontecer de novo, ver o registro do backup no servidor. |
 | **BKP-101** | "Não deu para enviar o backup agora: a conexão com a hospedagem não funcionou." | Falha de rede ou de credencial ao enviar para o Cloudflare R2. | Testar a internet do servidor. Se as chaves do R2 mudaram, atualizar o `.env` (seção 10) e rodar um backup de teste. |
 | **BKP-202** | "O backup ainda não está pronto para sair." | Falta a chave **pública** do backup (`BACKUP_CHAVE_PUBLICA_ARQUIVO`). | Configurar a chave pública. A chave privada continua só com você. |
@@ -227,14 +234,14 @@ No servidor, como o usuário `rosa` (o app roda com ele). Substitua `<usuario>` 
 valores. **Nunca escreva a senha em arquivo.**
 
 ```
-sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js list
-sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js passwd <usuario> <novaSenha>
-sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js deactivate <usuario>
-sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js activate <usuario>
+cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js list
+cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js passwd <usuario> <novaSenha>
+cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js deactivate <usuario>
+cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js activate <usuario>
 ```
 
 - `list` mostra usuários, papéis e se estão ativos.
 - `passwd` troca a senha, encerra as sessões e obriga a troca no próximo acesso (a menos que se use `--keep`).
 - `create` aceita `--role-code personal|nutritionist|superuser` (padrão: personal).
 
-Use `set +o history` antes de digitar comandos com senha, para que ela não fique no histórico do shell.
+Use `set +o history` antes de digitar comandos com senha, para que ela não fique no histórico do shell, e `set -o history` depois. Comece sempre com `cd /tmp`: a pasta pessoal do `ubuntu` não é legível pelo `rosa`.
