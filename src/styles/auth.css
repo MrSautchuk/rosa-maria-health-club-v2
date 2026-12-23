@@ -142,6 +142,13 @@
   margin-top: 2px;
 }
 
+/* Motivo de volta ao login (T-30): texto normal, sem cor de alarme. */
+.auth-motivo {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+
 .auth-form {
   display: flex;
   flex-direction: column;

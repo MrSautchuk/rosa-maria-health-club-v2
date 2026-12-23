@@ -209,8 +209,8 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 
 | ID | Onde | Texto |
 | --- | --- | --- |
-| T-15.1 | Celular não acha (2 min) | *Proposta de 20/12/2026 (nuvem; o texto antigo falava em computador e Wi-Fi do estúdio, ver nota acima):* Não estou conseguindo falar com o sistema · 1. Confira se o celular tem internet (Wi-Fi ou dados). 2. Toque em Procurar de novo. Se continuar, avise o Allan. · Procurar de novo · Cód. de erro NET-102 · Você pode continuar marcando normalmente. || T-16.1 | Aviso de bloqueio, computador (só por falta de uso: 60 s antes dos 15 min) | Vai travar por segurança · O sistema trava em {m:ss} por falta de uso. O que você digitou fica guardado. · Continuar usando |
-| T-16.1 | Aviso de bloqueio, computador (só por falta de uso: 60 s antes dos 15 min) | Vai travar por segurança · O sistema trava em {m:ss} por falta de uso. O que você digitou fica guardado. · Continuar usando |
+| T-15.1 | Celular não acha (2 min) | *Proposta de 20/12/2026 (nuvem; o texto antigo falava em computador e Wi-Fi do estúdio, ver nota acima):* Não estou conseguindo falar com o sistema · 1. Confira se o celular tem internet (Wi-Fi ou dados). 2. Toque em Procurar de novo. Se continuar, avise o Allan. · Procurar de novo · Cód. de erro NET-102 · Você pode continuar marcando normalmente. || T-16.1 | Aviso de bloqueio, computador (só por falta de uso: 60 s antes dos 15 min) | Vai travar por segurança · O sistema trava em {m:ss} por falta de uso. Salve o que estiver digitando. · Continuar usando |
+| T-16.1 | Aviso de bloqueio, computador (só por falta de uso: 60 s antes dos 15 min) | Vai travar por segurança · O sistema trava em {m:ss} por falta de uso. Salve o que estiver digitando. · Continuar usando |
 | T-16.2 | Aviso de bloqueio, celular: **REMOVIDO em 21/12/2026 por decisão do Allan** (não há mais aviso antes de travar no celular) | Sem texto. Após 5 min sem uso, a trava só tranca a cópia local: não apaga nada, e o que foi marcado segue guardado. · (app em segundo plano ou tela do aparelho bloqueada: trava na hora, sem aviso) |
 | T-17.1 | Atualização ok | Atualização concluída · Versão {v} instalada. Seus dados foram preservados. · Abrir o sistema |
 | T-17.2 | Atualização falhou | A atualização não deu certo · Voltamos para a versão {v anterior}. Seus dados estão como antes. Avise o Allan. · Cód. de erro UPD-201 |
@@ -402,15 +402,10 @@ Decisão do Allan (23/12/2026): em produção estas duas ações não existem (a
 
 Pendente de aprovação: a frase digitada e os dois botões em vermelho.
 
-## T-30 — Trava do computador: desbloqueio pela senha (a aprovar pelo Allan)
+## T-30 — Trava do computador: volta ao login (a aprovar pelo Allan)
 
-Decisão do Allan (23/12/2026): no computador, a trava por falta de uso (T-03.1 e T-16.1, 15 minutos) desbloqueia com a senha do usuário que já está logado. T-03.1 e T-16.1 não mudam. Os textos abaixo são novos.
+Decisão do Allan (23/12/2026): no computador, a trava por falta de uso (T-03.1 e T-16.1, 15 minutos parado) não mostra mais tela de senha. O sistema encerra a sessão e leva o usuário para a tela de login, que mostra a mensagem abaixo. T-03.1 e T-16.1 não mudam; o título "Sistema travado" (T-03.1) deixa de aparecer no computador.
 
-- Apoio da tela travada: "Digite sua senha para continuar. O que você digitou fica guardado."
-- Campo vazio: "Digite sua senha para continuar."
-- Botão: "Desbloquear" (mesmo texto da trava do celular) · ocupado: "Conferindo…" (T-03.3)
-- Senha errada: "A senha não confere. Confira e tente de novo."
-- Espera do servidor (muitas tentativas): "Muitas tentativas. Espere um pouco e tente de novo."
-- Falha geral: "Não deu para desbloquear agora. Tente de novo."
+- Tela de login, depois do redirecionamento automático por ociosidade (texto comum, sem cor de alarme; some depois de mostrado uma vez): "Usuário bloqueado por ociosidade."
 
-Pendente de aprovação: os textos acima. Também a forma técnica: o desbloqueio reusa o login por usuário e senha (POST /auth/login), sem rota nova.
+Pendente de aprovação: o texto acima. Também a forma técnica: a saída é o Sair normal, sem pergunta de confirmação (apaga só a cópia local; as marcações não enviadas continuam guardadas no aparelho), e o motivo fica na sessão do navegador até a tela de login mostrar.

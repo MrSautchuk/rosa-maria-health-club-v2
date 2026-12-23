@@ -140,6 +140,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 - Componentes: ~~`AccessCodeField`~~ campo de senha (a aprovar), botão "Abrir" ("Conferindo…" ≤ 1 s), link-botão "Esqueci o código" → W06 (sempre ativo, inclusive na espera).
 - Estados: erro 1º–4º T-03.4; 5º T-03.4b; incompleto T-03.5 (não conta como erro); espera T-03.6; falha inesperada T-03.7 `AUTH-901`; sucesso = some a sobreposição, mesma tela e rascunho.
 - Textos: T-03.1 a T-03.8.
+- *Superado no computador em 23/12/2026 (T-30): a trava de 15 min não mostra mais esta tela; encerra a sessão e leva ao login com "Usuário bloqueado por ociosidade."*
 
 ### W04 — ~~Código de acesso~~ Entrada no celular (senha ou digital) · CA-13.3 *(revisado em 20/12/2026, ADR-0012; a aprovar)* · **ajuste da aprovação 3**
 - Sobreposição `LockScreen` (variante escura). Card **#27** (conferência local, offline) + **#28** ~~(dados cifrados).~~ *(revisado em 20/12/2026: sem criptografia no app)*
@@ -413,7 +414,7 @@ ficam no rodapé fixo com `scroll-padding` (§8.6).
 - Não há trava imediata ao ir para segundo plano nem ao bloquear a tela, e não há contagem de falta de uso no celular. Nada vai para o servidor.
 - Ao travar, a casca esconde a `WebView` e pede a digital ou o PIN/padrão do aparelho (ADR-0009 §2). Depois mostra a tela em que a Rosa estava.
 - Celular sem bloqueio de tela: abre sem trava e mostra o aviso fixo.
-- **Computador:** 15 min sem uso, contados por carimbo de hora (`Date.now()` na última interação: `pointerdown`, `keydown`, `wheel`), não por soma de `setInterval` (o navegador congela timers). Ao voltar de um computador suspenso há mais de 15 min, travar antes de mostrar.
+- **Computador:** 15 min sem uso, contados por carimbo de hora (`Date.now()` na última interação: `pointerdown`, `keydown`, `wheel`), não por soma de `setInterval` (o navegador congela timers). Ao voltar de um computador suspenso há mais de 15 min, travar antes de mostrar. Decisão do Allan (23/12/2026): travar é encerrar a sessão e ir para o login com "Usuário bloqueado por ociosidade." (T-30), sem tela de senha.
 - Computador com mais de uma aba: travar e destravar em todas (`BroadcastChannel`); a sessão do servidor manda de qualquer jeito.
 
 #### Versão anterior (substituída pelo ADR-0009; não usar)

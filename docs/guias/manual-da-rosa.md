@@ -83,7 +83,7 @@ Para destravar, toque em **Desbloquear** e use a **digital** ou o **código do c
 - **Usar a senha:** volta para a tela de entrar. Nada é apagado.
 - Se o celular **não tiver digital nem código de tela**, o app abre sem trava e mostra um aviso.
   Para ter a trava, ative um código de tela nas configurações do celular.
-- A trava só aparece no celular. No computador o sistema não trava sozinho.
+- No computador, depois de **15 minutos parado** (sem clicar, digitar nem rolar a tela), o sistema encerra sua sessão e leva você para a tela de entrar, com a mensagem "Usuário bloqueado por ociosidade." Um aviso aparece 1 minuto antes. Para continuar, entre de novo com usuário e senha. O que você estava digitando e ainda não salvou não fica guardado.
 
 ## 4. Agenda e atendimento
 

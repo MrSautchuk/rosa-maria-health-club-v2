@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Dumbbell, Eye, EyeOff, Lock } from 'lucide-react';
 import { useAuth } from '../../lib/auth.jsx';
 import { Field, Monogram } from '../../components/ui.jsx';
+import { apagarMotivoLogin, armazenamentoDaSessao, lerMotivoLogin, textoDoMotivo } from '../../lib/motivo-do-login.js';
 
 export function LoginPage() {
   const { login, notice } = useAuth();
@@ -13,6 +14,10 @@ export function LoginPage() {
   const [error, setError] = useState('');
   // Só a falha inesperada (AUTH-901) mostra o código na tela; as outras seguem sem código.
   const [errorCode, setErrorCode] = useState('');
+  // Motivo de ter voltado ao login (trava por ociosidade): lido ao abrir e apagado logo depois,
+  // então aparece uma vez. Lê sem apagar no inicializador, porque o StrictMode o chama duas vezes.
+  const [motivo] = useState(() => lerMotivoLogin(armazenamentoDaSessao()));
+  useEffect(() => { apagarMotivoLogin(armazenamentoDaSessao()); }, []);
 
   function handleMove(e) {
     if (e.pointerType !== 'mouse' || !stageRef.current) return;
@@ -76,6 +81,9 @@ export function LoginPage() {
         </header>
 
         <form className="auth-form" onSubmit={submit} noValidate>
+          {motivo && !error && (
+            <p className="auth-motivo" role="status">{textoDoMotivo(motivo)}</p>
+          )}
           {notice && !error && (
             <div className="notice notice-warning" role="status">
               <AlertCircle aria-hidden="true" />

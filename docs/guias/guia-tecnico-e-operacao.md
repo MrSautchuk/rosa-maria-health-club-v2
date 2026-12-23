@@ -208,7 +208,7 @@ stateDiagram-v2
 - Enquanto trancado, nenhuma tela do sistema monta e a sincronização para.
 - Não se ativa dentro da casca Android (`RosaMariaMobileApp`), que tem trava própria.
 - **Resolvido em 23/12/2026:** a trava de 15 minutos sem uso no computador (RN-11, citada no ADR-0015) foi
-  implementada. Ver `docs/guias/DIVERGENCIAS.md`, item 1.
+  implementada. Ao travar, o computador encerra a sessão e leva ao login com a mensagem "Usuário bloqueado por ociosidade." (sem tela de senha). Ver `docs/guias/DIVERGENCIAS.md`, item 1.
 
 ## 6. Backup no Cloudflare R2
 

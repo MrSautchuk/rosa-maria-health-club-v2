@@ -7,6 +7,7 @@ import { sessionExpiredNotice } from './session.js';
 import { flushOutbox } from './sync-loop.js';
 import { forgetLockCredentialAfterPasswordLogin, markUnlockedThisSession } from './app-lock.js';
 import { armazenamentoLocal } from './armazenamento-local.js';
+import { armazenamentoDaSessao, gravarMotivoLogin, MOTIVO_OCIOSIDADE } from './motivo-do-login.js';
 import { ConfirmDialog } from '../components/ui.jsx';
 
 const AuthContext = createContext(null);
@@ -53,7 +54,8 @@ export function AuthProvider({ children }) {
    * Sai: apaga só a cópia local. A fila e o aparelho (identidade) ficam guardados.
    * revoked = o servidor recusou o aparelho: esquece o token e descarta a fila, avisando no login.
    */
-  const finishLogout = useCallback(async ({ revoked = false, discarded = 0, code = null } = {}) => {
+  /** Encerra a sessão no servidor e apaga a cópia local. Não mexe na tela (quem chama decide). */
+  const limparSessao = useCallback(async ({ revoked = false } = {}) => {
     const storage = armazenamentoLocal();
     if (revoked) {
       clearDevice(storage);
@@ -65,24 +67,25 @@ export function AuthProvider({ children }) {
       // mesmo se a rede falhar, limpa a sessão local na tela
     }
     await applyWipe(wipePlan(revoked ? 'revoked' : 'logout'), storage);
+  }, []);
+
+  const finishLogout = useCallback(async ({ revoked = false, discarded = 0, code = null } = {}) => {
+    await limparSessao({ revoked });
     setState({
       user: null,
       loading: false,
       notice: revoked ? revokedMessage({ discarded, code }) : null,
       logoutAsk: null,
     });
-  }, []);
+  }, [limparSessao]);
 
   /** "Usar a senha" da trava: mostra o login sem chamar o servidor e sem apagar a cópia nem a fila (ADR-0015 §7). */
   const leaveToPassword = useCallback(() => {
     setState((s) => ({ user: null, loading: false, notice: s.notice, logoutAsk: null }));
   }, []);
 
-  /**
-   * Sair. Se há internet, envia a fila antes (tempo curto; o badge mostra "Enviando…"). Se ainda sobrar
-   * marcação, abre o diálogo do app e não sai até a Rosa confirmar. Retorna true se saiu agora.
-   */
-  const logout = useCallback(async () => {
+  /** Tenta enviar a fila antes de sair (se há internet e aparelho). Devolve o que sobrou e se foi revogado. */
+  const enviarFilaAntesDeSair = useCallback(async () => {
     const storage = armazenamentoLocal();
     const device = loadDevice(storage);
     let outcome = { remaining: readQueue(storage).length, revoked: false };
@@ -93,13 +96,39 @@ export function AuthProvider({ children }) {
         outcome = { remaining: readQueue(storage).length, revoked: false };
       }
     }
+    return outcome;
+  }, []);
+
+  /**
+   * Sair. Se há internet, envia a fila antes (tempo curto; o badge mostra "Enviando…"). Se ainda sobrar
+   * marcação, abre o diálogo do app e não sai até a Rosa confirmar. Retorna true se saiu agora.
+   */
+  const logout = useCallback(async () => {
+    const outcome = await enviarFilaAntesDeSair();
     if (logoutAction(outcome) === 'ask') {
       setState((s) => ({ ...s, logoutAsk: { remaining: outcome.remaining } }));
       return false;
     }
     await finishLogout({ revoked: outcome.revoked, discarded: outcome.remaining, code: outcome.code });
     return true;
-  }, [finishLogout]);
+  }, [enviarFilaAntesDeSair, finishLogout]);
+
+  /**
+   * Trava por falta de uso no computador (decisão do Allan, 23/12/2026): sai como o Sair e grava o motivo
+   * para o login mostrar uma vez. Sem diálogo de confirmação: ninguém está lá para responder.
+   * A tela de login aparece já, sem os dados; o envio da fila e a limpeza seguem depois, para uma rede lenta
+   * não prender a tela. As marcações não enviadas continuam guardadas no aparelho.
+   */
+  const sairPorOciosidade = useCallback(async () => {
+    gravarMotivoLogin(armazenamentoDaSessao(), MOTIVO_OCIOSIDADE);
+    setState({ user: null, loading: false, notice: null, logoutAsk: null });
+    const outcome = await enviarFilaAntesDeSair();
+    // Se a conta foi revogada, o aviso entra só se a pessoa ainda não entrou de novo.
+    if (outcome.revoked) {
+      setState((s) => (s.user ? s : { ...s, notice: revokedMessage({ discarded: outcome.remaining, code: outcome.code }) }));
+    }
+    await limparSessao({ revoked: outcome.revoked });
+  }, [enviarFilaAntesDeSair, limparSessao]);
 
   const confirmLogout = useCallback(() => finishLogout(), [finishLogout]);
   const cancelLogout = useCallback(() => setState((s) => ({ ...s, logoutAsk: null })), []);
@@ -110,9 +139,10 @@ export function AuthProvider({ children }) {
     notice: state.notice,
     login,
     logout,
+    sairPorOciosidade,
     leaveToPassword,
     refresh,
-  }), [state.user, state.loading, state.notice, login, logout, leaveToPassword, refresh]);
+  }), [state.user, state.loading, state.notice, login, logout, sairPorOciosidade, leaveToPassword, refresh]);
 
   const asked = state.logoutAsk;
   return (

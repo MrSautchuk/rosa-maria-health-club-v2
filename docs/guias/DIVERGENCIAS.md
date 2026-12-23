@@ -14,7 +14,7 @@ Cada item diz: **o que o código faz** (arquivo), **o que a decisão diz** e **s
 
 - **Decisão do Allan (23/12/2026):** implementar a trava. `docs/spec/regras-de-negocio.md`, RN-11 ("computador
   bloqueia após 15 min sem uso") e ADR-0015 §10 valem.
-- **Resolução:** implementada em 23/12/2026. Antes, só o celular travava (`src/features/lock/AppLockGate.jsx`).
+- **Resolução:** implementada em 23/12/2026. Antes, só o celular travava (`src/features/lock/AppLockGate.jsx`). No computador, ao travar, a sessão é encerrada e o login mostra "Usuário bloqueado por ociosidade." (T-30, sem tela de senha).
 
 ### 2. Configurações da Rosa: apagar dados fica acessível à Rosa (RESOLVIDO em 23/12/2026)
 
