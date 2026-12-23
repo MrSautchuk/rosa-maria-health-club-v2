@@ -3,126 +3,121 @@
 Etapa 2 · 29/11/2026 · Base: ADR-0001 a ADR-0008. Mostra **onde cada coisa mora** depois desta rodada.
 Marcado com `(novo)` o que ainda não existe; `(muda)` o que existe e vai mudar.
 
-## 1. Camadas (regra única)
+> **Revisão 23/12/2026: estrutura real.** Esta seção descreve o que está no repositório (`git ls-files`).
+> O plano de 29/11/2026 (pastas `server/routes/`, `server/repositories/`, `server/migrate.js`, `server/jobs/`,
+> `server/lib/`, `server/middleware/local-only.js`, `src/offline/`, `updater/`, `scripts/release/`) não foi
+> criado como descrito; quando algo daquele plano for feito, entra aqui com a data.
+
+## 1. Camadas (como está hoje)
 
 ```
-telas (src/)  ──HTTP──►  rotas (server/routes/)  ──►  serviços (server/services/)  ──►  repositórios (server/repositories/)  ──►  SQLite
+telas (src/)  ──HTTP──►  rotas em server/app.js  ──►  serviços (server/services/)  ──►  SQLite (server/db.js)
                                      │                         │
-                                     └──── regras puras compartilhadas (shared/domain/) ◄── celular offline (src/offline/)
+                                     └──── regras puras compartilhadas (shared/domain/) ◄── telas e celular
 ```
 
-| Camada | Pode | Não pode |
+| Camada | Onde | O que faz hoje |
 | --- | --- | --- |
-| **Rota** | Ler parâmetros, chamar **um** serviço, devolver JSON | Regra de negócio, SQL |
-| **Serviço** | Regras do servidor, transação (`tx`), chamar repositórios e `shared/domain` | SQL direto (em código novo), `req`/`res` do Express |
-| **Repositório** | SQL com parâmetros (`?`), converter linha ↔ objeto | Regra de negócio, decidir mensagem para a Rosa |
-| **shared/domain** | Funções puras (entrada → saída), usadas no servidor, nas telas e no celular | Banco, rede, `Date.now()` escondido (recebe a hora por parâmetro) |
+| **Rotas** | `server/app.js` | Todas as rotas `/api` (`api.get`, `api.post`...), com `ROUTE_ROLES` em `shared/domain/permissions.js` como tabela de papéis. Não há pasta `server/routes/` |
+| **Middlewares** | `server/middleware/` | Sessão (`require-auth.js`), token do celular (`require-device.js`), papel (`require-role.js`), troca de senha provisória, cabeçalhos de segurança e registro de erros |
+| **Serviços** | `server/services/` | Regras e SQL juntos na maioria dos arquivos. Alguns têm consultas separadas (`*-queries.js`, `marks-queries.js`, `conflict-queries.js`). Não há camada de repositórios |
+| **Banco** | `server/db.js` (esquema) e `server/migrations.js` (`migrate()`) | Único lugar que abre o `node:sqlite`; `openDb()` cria o esquema e aplica `migrate()` |
+| **Regras puras** | `shared/domain/` | Funções sem banco nem rede (ex.: `permissions.js`, `error-codes.js`, `session.js`, `device-staleness.js`), usadas no servidor, nas telas e no celular |
 
-**Código que já existe:** os serviços atuais (`server/services/*.js`) têm SQL dentro. Não é preciso
-reescrever tudo de uma vez: **quando um card mexer num serviço, o SQL que ele tocar sai para o
-repositório do mesmo assunto.** Código novo já nasce nas três camadas.
+**Regra para código novo:** SQL com parâmetros (`?`); regra pura vai para `shared/domain/`; quando um serviço
+existente for mexido, o SQL que ele toca pode ir para um arquivo `*-queries.js` do mesmo assunto (é o padrão
+já usado em `notification-queries.js` e `conflict-queries.js`). Não criar repositórios sem decisão nova.
 
-## 2. Árvore
+## 2. Árvore (como está hoje)
 
 ```
 /
-├── server/                         servidor (Node + Express), roda no computador
-│   ├── index.js            (muda)  liga HTTP na porta configurada (HTTPS só no Caddy), roda migrations, liga jobs
-│   ├── app.js              (muda)  monta o Express: middlewares, routes/, tratador de erros (fica < 120 linhas)
-│   ├── config.js           (muda)  variáveis de ambiente (DATA_DIR, portas, versão)
-│   ├── db.js               (muda)  abre o banco, tx(), settings; único lugar que importa node:sqlite
-│   ├── migrate.js          (novo)  aplica migrations em ordem, uma transação cada (ADR-0007)
-│   ├── migrations/         (novo)  0001-baseline.js … 0007-backup-runs.js, cada um com up/down
-│   ├── certs.js            (removido em 20/12/2026: sem rede local; HTTPS é do Caddy na VPS, ADR-0003 substituído)
-│   ├── mdns.js             (removido em 20/12/2026: sem rede local, nome fixo não é usado)
-│   ├── lib/                (novo)  utilidades sem regra: log.js (padrão de logs), secrets-file.js (lê/grava segredos com icacls)
-│   ├── middleware/         (novo)  require-auth.js (sessão ou device token), local-only.js (só loopback), error-handler.js
-│   ├── routes/             (novo)  um arquivo por assunto, fino: auth.js, devices.js, sync.js, conflicts.js,
-│   │                               notifications.js, backup.js, system.js, appointments.js, students.js,
-│   │                               exercises.js, blocks.js, schedules.js, assessments.js, settings.js
-│   ├── services/           (muda)  regras do servidor
-│   │   ├── errors.js               AppError (já existe; ganha o campo code)
-│   │   ├── auth.js         (novo)  códigos, tentativas, sessões (ADR-0004)
-│   │   ├── devices.js      (novo)  registro (nome automático), renomear e revogação de celulares (ADR-0011)
-│   │   ├── sync/           (novo)  push.js (lote + idempotência), apply-op.js (um tipo por função), snapshot.js
-│   │   ├── conflicts.js    (novo)  grava e resolve conflitos (RF-12)
-│   │   ├── exercise-marks.js (novo) marcar/desmarcar exercício (RF-19)
-│   │   ├── notifications.js (novo) cria, lê, resolve, dispensa avisos (RF-17)
-│   │   ├── reschedule.js   (novo)  sugestões de remarcação (RF-18), usa shared/domain
-│   │   ├── backup/         (novo)  create-file.js, ~~send-email.js~~ upload-r2.js (ADR-0014), restore.js, scheduler.js, schedule-rule.js,
-│   │   │                           ~~mail-password.js (troca da senha com o código de recuperação, ADR-0010)~~ (superado, ADR-0014)
-│   │   ├── system.js       (novo)  disco, versão, resultado da atualização
-│   │   └── appointments.js, students.js, … (existentes)
-│   ├── repositories/       (novo)  SQL por assunto: auth.js, devices.js, sync-ops.js, conflicts.js,
-│   │                               exercise-marks.js, notifications.js, backup-runs.js, appointments.js …
-│   └── jobs/               (novo)  tarefas periódicas: backup-check.js (5 min), disk-check.js (30 min),
-│                                   device-stale-check.js (1 h, aviso de 3 dias, ADR-0011)
+├── server/                           servidor Node 22 + Express (roda no computador de dev e na Oracle)
+│   ├── index.js                      sobe HTTP na porta (PORT; no servidor, 3100 atrás do Caddy), abre o banco, liga backup e configurações iniciais
+│   ├── app.js                        todas as rotas /api e tratador de erros; /uploads e o APK
+│   ├── config.js                     variáveis de ambiente (DATA_DIR, PORT, HOST, dbFile, backup)
+│   ├── db.js                         esquema base (CREATE TABLE IF NOT EXISTS), openDb(), tx(), settings padrão
+│   ├── migrations.js                 migrate(): mudanças de estrutura, idempotentes; SCHEMA_VERSION (PRAGMA user_version)
+│   ├── seed.js, seed-cli.js          dados de demonstração (seedDemo, clearAll) e linha de comando
+│   ├── demo-assets/                  imagens de exercícios da demonstração
+│   ├── middleware/                   require-auth, require-device, require-role, require-password-change, security-headers, error-log
+│   └── services/
+│       ├── backup/                   backup.js (VACUUM INTO, envio, retenção, agendador), crypto.js (RSA-OAEP + AES-256-GCM),
+│       │                             r2-client.js (R2 por SigV4, sem SDK), errors.js, index.js
+│       ├── admin-*.js, admin.js      painel do superuser: usuários, alunos, sessões, aparelhos, configurações, saúde, logs
+│       ├── auth.js, login-audit.js, password-policy.js, temporary-password.js   login, senhas e auditoria de acesso
+│       ├── appointments.js, schedules.js, students.js, exercises.js, blocks.js, assessments.js, exercise-marks.js, marks-queries.js
+│       ├── conflicts.js, conflict-queries.js, sync-push.js, sync-snapshot.js, sync-conflicts-hook.js, sync-conflicts-wiring.js
+│       ├── devices.js                nome, renomear e revogar celulares
+│       ├── notifications.js, notification-queries.js   central de avisos
+│       ├── dashboard.js, health.js, system.js, disk.js  painel da Rosa, saúde, versão e disco
+│       ├── reschedule-suggestions.js remarcação (RF-18)
+│       ├── nutritionist-settings.js  configurações do papel nutricionista
+│       ├── inbody-xlsx.js            leitura da planilha InBody (.xlsx)
+│       └── errors.js                 AppError (código de erro quando aplicável)
 │
-├── shared/domain/                  regras puras usadas no servidor, nas telas e no celular offline
-│   ├── attendance.js, blocks.js, evolution.js, schedule.js, time.js, validation.js   (existentes)
-│   ├── access-code.js      (novo)  formatos RN-05 e espera RN-04
-│   ├── device-name.js      (novo)  nome automático Android/iPhone (+ " 2") e regra 1–30 caracteres (CA-17.5)
-│   ├── device-staleness.js (novo)  72 h sem sincronizar (CA-17.4), servidor e celular
-│   ├── kdf-calibration.js  (novo)  iterações do PBKDF2 pelo tempo medido no celular (ADR-0009)
-│   ├── conflict-rule.js    (novo)  quem vence (RN-01 + exceção da falta remarcada)
-│   ├── training-progress.js (novo) andamento "X/Y exercícios" e treino realizado (RN-12)
-│   ├── reschedule-suggestions.js (novo) até 3 horários (RN-09)
-│   ├── sync-ops.js         (novo)  formato das operações, validação, formatos aceitos
-│   └── offline-capabilities.js (novo) o que o celular faz sem o computador (RN-02, CA-11.5)
+├── shared/domain/                    regras puras (servidor, telas e celular)
+│   ├── permissions.js                ROUTE_ROLES: quem pode usar cada rota (fonte dos x-roles do contrato)
+│   ├── error-codes.js                catálogo dos códigos de erro (ERROR_CODES)
+│   ├── session.js                    duração do acesso por senha (30 dias)
+│   ├── device-name.js, device-staleness.js   nome do celular e regra de 72 h
+│   ├── notifications.js, conflict-rule.js, conflict-texts.js, reschedule-suggestions.js
+│   ├── inbody-columns.js, inbody-import.js   colunas e importação da planilha InBody
+│   ├── menu-por-papel.js, tela-inicial-por-papel.js   menu e tela inicial por papel
+│   ├── app-lock.js, confirm-name.js, color-contrast.js, brand-fonts.js, mobile-assessment.js
+│   └── attendance.js, blocks.js, evolution.js, health.js, schedule.js, time.js, training-progress.js, validation.js
 │
-├── src/                            telas (React + Vite + PWA), computador e celular
-│   ├── App.jsx, main.jsx   (muda)  rotas das telas novas; bloqueio por inatividade
-│   ├── lib/api.js          (muda)  cliente HTTP; lê o campo code dos erros
-│   ├── offline/            (novo)  só no celular, sem React dentro:
-│   │   ├── local-db.js             Dexie: stores meta, snapshot, outbox
-│   │   ├── crypto.js               Web Crypto: chave de dados, PBKDF2 calibrado, cifrar/decifrar registro
-│   │   ├── unlock.js               digital e PIN ficam na casca Android (revisado em 20/12/2026, ADR-0009; antes: código e digital com WebAuthn e PRF)
-│   │   ├── outbox.js               enfileirar operação antes de mostrar o ✓
-│   │   ├── sync-client.js          push → snapshot, a cada 30 s/ao abrir/ao reconectar; grava last_sync_ok_at
-│   │   └── connection.js           conectado / sem computador, NET- após 2 min
-│   ├── features/
-│   │   ├── auth/           (novo)  ~~configuração inicial, código, recuperação, troca de código~~ login e senha (ADR-0012)
-│   │   ├── conflicts/      (novo)  lista e conferência de conflitos
-│   │   ├── notifications/  (novo)  central de avisos (computador e celular)
-│   │   ├── reschedule/     (novo)  "remarcar?" com sugestões e agenda verde/vermelha
-│   │   ├── settings/       (muda)  + backup, endereço do celular, aparelhos, restauração
-│   │   ├── mobile/         (muda)  checklist por exercício (sai "Marcar treino como realizado")
-│   │   └── …               (existentes)
-│   ├── components/                 componentes visuais reutilizáveis
-│   └── styles/                     CSS (tokens do DESIGN.md)
+├── src/                              telas (React + Vite + PWA): computador, nutricionista e celular
+│   ├── App.jsx, main.jsx             rotas das telas e entrada
+│   ├── features/                     uma pasta por tela: admin, agenda, attendance, auth, blocks, conflicts, dashboard,
+│   │                                 evolution, exercises, lock, mobile, notifications, nutricionista, public, reschedule, settings, shell, students
+│   ├── components/                   componentes reutilizáveis (Toast, TabBar, ui.jsx, ErrorBoundary...)
+│   ├── lib/                          cliente da API (api.js), sessão, celular: sync-queue, sync-outbox, sync-loop, offline-ops,
+│   │                                 local-copy, device-token, app-lock; atualização e saída da tela de erro
+│   └── styles/                       CSS por tela e tokens (tokens.css, base.css)
 │
-├── updater/                (novo)  atualizador por pendrive, Node puro (ADR-0006):
-│                                   main.js, verify-package.js, install.js, rollback.js, messages.js
+├── android/                          casca Android (APK): ServerConfig e tela; gerado por scripts/build-apk.mjs
+├── deploy/
+│   ├── oracle/                       USADO: Caddyfile.oracle, rosa.service, atualizar.sh, publicar.ps1, backup-banco.mjs,
+│   │                                 env.exemplo, journald-rosa.conf, LEIA-ME-DEPLOY.md
+│   ├── Caddyfile, docker-compose.yml LEGADO DO DOCKER: não usado na Oracle (pendente de remoção, ver pendencias-de-decisao.md)
+├── Dockerfile, .dockerignore         LEGADO DO DOCKER: não usado (pendente de remoção)
+│
 ├── scripts/
-│   ├── windows/            (muda)  iniciar.ps1 lê versao-atual.txt; liberar-firewall.ps1 removido em 20/12/2026 (sem rede local)
-│   └── release/            (novo)  montar-pacote.js (monta e assina; chave privada fora do repositório)
+│   ├── manage-users.js               usuários pela linha de comando (create, list, activate, deactivate, passwd)
+│   ├── restaurar-backup.mjs          gera o par de chaves do backup e restaura um arquivo .enc (roda no computador do Allan)
+│   ├── gen-openapi.mjs               NÃO RODAR: regrava o openapi.yaml; o contrato é editado à mão
+│   ├── test-lock-check.mjs, dev.js, build-apk.mjs, make-icons.js, novo-keystore.ps1
+│   └── windows/                      iniciar.ps1, parar.ps1, criar-atalho.ps1 (modo local de desenvolvimento)
 │
-├── tests/                          TRAVADA pelo QA (test-lock). Dev não altera, não apaga, não pula
-│   ├── domain.test.js, services.test.js  (existentes)
-│   └── …                           unit/, integration/, migrations/, sync/, e2e/ conforme o QA definir
-│
-├── public/                         ícones e favicon
+├── tests/                            testes (Vitest); a trava dos testes fica em .github/test-lock.json
 ├── docs/
-│   ├── spec/                       spec aprovada (aprovação 1)
-│   ├── arquitetura/                este pacote: ADRs, estrutura, padrões, openapi.yaml, modelo de dados
-│   ├── suporte/codigos-de-erro.md  (novo, card #26) lista RN-06
-│   ├── design/                     UI/UX
-│   └── handoff/                    passagens entre etapas
-│
-├── data/                           (dev) banco e fotos (sem certificados locais desde 20/12/2026). Fora do Git. Na Rosa: C:\RosaMaria\dados
-└── deploy/                         Docker/Caddy da demonstração em VPS. Fora do escopo do estúdio (sem Docker); não usar
+│   ├── arquitetura/                  ADRs, estrutura, padrões, openapi.yaml, modelo de dados, mapa de cards, pendências de decisão
+│   ├── suporte/codigos-de-erro.md    tabela dos códigos para a Rosa e para o Allan
+│   ├── spec/                         spec aprovada (aprovação 1; histórico)
+│   ├── design/, designs/             UI/UX e o rascunho do portal da nutricionista
+│   └── handoff/                      passagens entre etapas (histórico)
+├── .github/                          workflows (ci.yml) e test-lock.json
+├── .githooks/pre-push                gancho de push
+├── data/                             (dev) banco e uploads; fora do Git. No servidor: /home/rosa/app/data
+├── LEIA-ME.md                        leitura principal do projeto (desenvolvimento local e uso na nuvem)
+└── package.json, vite.config.js, vitest.config.js, eslint.config.js
 ```
 
-## 3. Instalação no computador da Rosa (ADR-0006)
+## 3. Onde fica cada coisa em produção (Oracle, decisão de 20/12/2026)
 
 ```
-C:\RosaMaria\
-  versoes\<versão>\app\ + runtime\   código e Node portátil
-  versao-atual.txt                    versão que o atalho abre
-  atualizador\  chaves\               atualizador instalado e chave pública
-  dados\                              DATA_DIR: rosamaria.db, uploads\, segredos\ (icacls); certs\ removido em 20/12/2026
-  copias\                             cópias antes de cada atualização e restauração
+/opt/node22/                          Node 22 (usado pelo serviço)
+/home/rosa/app/
+  current/                            release ativa (server/, shared/, dist/, scripts/manage-users.js)
+  releases/<versão>/                  até 3 releases (retenção de atualizar.sh)
+  data/                               DATA_DIR: rosamaria.db (e -wal/-shm), uploads/alunos/, backups-pre-deploy/ (até 10)
+  .env                                segredos e configuração (600, dono rosa); só o serviço e o superuser da máquina leem
+/etc/systemd/system/rosa.service      serviço (usuário rosa, PORT 3100)
+/etc/caddy/Caddyfile                  HTTPS e proxy do endereço sslip.io (o Caddy também serve outro site, do MercadoFácil)
 ```
+
+Detalhes e comandos: `deploy/oracle/LEIA-ME-DEPLOY.md`.
 
 ## 4. Limites de tamanho (revisão de PR)
 
