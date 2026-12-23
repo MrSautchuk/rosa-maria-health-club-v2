@@ -32,6 +32,7 @@ import { LoginPage } from './features/auth/LoginPage.jsx';
 import { FirstLoginPage } from './features/auth/FirstLoginPage.jsx';
 import { PublicAnamnesisPage } from './features/public/PublicAnamnesisPage.jsx';
 import { AppLockGate } from './features/lock/AppLockGate.jsx';
+import { IdleLockGate } from './features/lock/IdleLockGate.jsx';
 import { AdminRoutes } from './features/admin/AdminRoutes.jsx';
 import { NutricionistaSettingsPage } from './features/nutricionista/NutricionistaSettingsPage.jsx';
 import { PortalEmPreparacao } from './features/nutricionista/PortalEmPreparacao.jsx';
@@ -180,7 +181,7 @@ function AuthGate() {
   return (
     <>
       {sincroniza && <MobileSync />}
-      <AppLockGate><AuthenticatedApp /></AppLockGate>
+      <AppLockGate><IdleLockGate><AuthenticatedApp /></IdleLockGate></AppLockGate>
     </>
   );
 }

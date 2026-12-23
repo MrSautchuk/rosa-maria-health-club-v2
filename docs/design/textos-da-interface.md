@@ -400,3 +400,16 @@ Decisão do Allan (23/12/2026): apagar tudo e restaurar a demonstração saem da
 - Falha genérica: "Não deu para fazer agora. Tente de novo."
 
 Pendente de aprovação: a frase digitada e os dois botões em vermelho.
+
+## T-30 — Trava do computador: desbloqueio pela senha (a aprovar pelo Allan)
+
+Decisão do Allan (23/12/2026): no computador, a trava por falta de uso (T-03.1 e T-16.1, 15 minutos) desbloqueia com a senha do usuário que já está logado. T-03.1 e T-16.1 não mudam. Os textos abaixo são novos.
+
+- Apoio da tela travada: "Digite sua senha para continuar. O que você digitou fica guardado."
+- Campo vazio: "Digite sua senha para continuar."
+- Botão: "Desbloquear" (mesmo texto da trava do celular) · ocupado: "Conferindo…" (T-03.3)
+- Senha errada: "A senha não confere. Confira e tente de novo."
+- Espera do servidor (muitas tentativas): "Muitas tentativas. Espere um pouco e tente de novo."
+- Falha geral: "Não deu para desbloquear agora. Tente de novo."
+
+Pendente de aprovação: os textos acima. Também a forma técnica: o desbloqueio reusa o login por usuário e senha (POST /auth/login), sem rota nova.

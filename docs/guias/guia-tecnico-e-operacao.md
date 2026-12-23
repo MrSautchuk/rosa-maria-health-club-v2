@@ -207,8 +207,8 @@ stateDiagram-v2
   pelo relógio e pelo `performance.now()`.
 - Enquanto trancado, nenhuma tela do sistema monta e a sincronização para.
 - Não se ativa dentro da casca Android (`RosaMariaMobileApp`), que tem trava própria.
-- **Divergência:** o ADR-0015 cita uma trava de 15 minutos no computador (RN-11). O código deste
-  branch não tem essa trava. Ver `docs/guias/DIVERGENCIAS.md`.
+- **Resolvido em 23/12/2026:** a trava de 15 minutos sem uso no computador (RN-11, citada no ADR-0015) foi
+  implementada. Ver `docs/guias/DIVERGENCIAS.md`, item 1.
 
 ## 6. Backup no Cloudflare R2
 

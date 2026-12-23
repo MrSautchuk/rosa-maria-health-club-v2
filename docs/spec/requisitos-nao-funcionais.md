@@ -31,7 +31,7 @@ Cada combinação de RNF-01 a RNF-06 vira teste escrito antes do código (Allan,
 | --- | --- | --- |
 | RNF-10 | Nenhuma operação deixa o banco pela metade: queda de energia ou de rede no meio de uma gravação mantém o estado anterior ou o novo, nunca um misto | T |
 | RNF-11 | Atualização com cópia prévia e volta automática (RF-15), testada com o banco de demonstração. *Em 20/12/2026 o pendrive saiu (ADR-0006 descartado). **[DECISÃO PENDENTE DO ALLAN: o caminho de atualização na nuvem.]*** | T |
-| RNF-12 | O sistema roda em máquina simples (4 GB de RAM). *Revisado em 20/12/2026: a máquina é a da Oracle (ADR-0013 item 11, Node + systemd + Caddy). O repositório tem `Dockerfile` na raiz: **[DECISÃO PENDENTE DO ALLAN: manter ou remover o Dockerfile; o requisito antigo dizia "sem Docker".]** "Sem custo recorrente" também está em aberto: o backup no R2 (ADR-0014) é barato, mas não é zero.* | I |
+| RNF-12 | O sistema roda em máquina simples (4 GB de RAM). *Revisado em 20/12/2026: a máquina é a da Oracle (ADR-0013 item 11, Node + systemd + Caddy). Os arquivos Docker do repositório foram removidos em 23/12/2026 (decisão do Allan), de acordo com o "sem Docker" deste requisito. "Sem custo recorrente" segue em aberto: o backup no R2 (ADR-0014) é barato, mas não é zero.* | I |
 
 ## Acessibilidade e idioma
 

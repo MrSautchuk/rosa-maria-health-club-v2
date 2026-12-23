@@ -1,0 +1,78 @@
+/* Trava por falta de uso no computador (RN-11, W16 e T-03.1). Alvos de 44 px; aviso com texto, não só cor. */
+
+.trava-computador {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(9, 9, 11, 0.92);
+}
+
+.trava-computador-cartao {
+  width: min(420px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+}
+
+.trava-computador-topo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.trava-computador-marca {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.trava-computador-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text);
+  font-size: 1.25rem;
+}
+
+.trava-computador-apoio {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.trava-computador .input,
+.trava-computador .btn,
+.trava-aviso .btn {
+  min-height: 44px;
+}
+
+.trava-aviso {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 900;
+  width: min(480px, calc(100% - 32px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--warning-line);
+  border-radius: 10px;
+  color: var(--text);
+}
+
+.trava-aviso p {
+  margin: 0;
+  flex: 1 1 240px;
+}

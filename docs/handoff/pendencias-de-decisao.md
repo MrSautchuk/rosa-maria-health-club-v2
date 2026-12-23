@@ -6,7 +6,7 @@ Lista única das decisões que ainda não foram tomadas, extraídas da auditoria
 
 1. **Atualização do sistema na nuvem.** Pendrive descartado; qual caminho usar? (RF-15, RNF-11, RNF-SEG-07, `fluxos.md` F12, `pacote-front.md` #36)
 2. **Custo recorrente do Cloudflare R2.** Aceitar a cobrança mensal? (RNF-12)
-3. **Dockerfile:** manter ou remover? (RNF-12)
+3. ~~**Dockerfile:** manter ou remover? (RNF-12)~~ **Resolvido em 23/12/2026 (Allan): removido.**
 4. **Hospedagem do backup e status do ADR-0014.** Confirmar que o R2 é a hospedagem definitiva. (RN-07, RNF-15)
 5. **ADR-0013** é temporário? Confirmar antes de tratar como definitivo.
 

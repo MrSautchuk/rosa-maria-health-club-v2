@@ -17,7 +17,7 @@ Data da lista: 23/12/2026.
 | 5 | `devices.access_code_version_seen` é coluna morta (sem código de acesso desde a ADR-0012) | `modelo-de-dados.md` §4.5 | Aprovar a remoção por `DROP COLUMN` numa migração? |
 | 6 | As cópias `backups-pre-deploy/*.db` (em `/home/rosa/app/data`, no servidor) são bancos inteiros em texto puro, com dados de saúde, e fora do R2 | `LEIA-ME-DEPLOY.md` §9 | Criptografar com a chave pública, ou apagar depois de N dias? Quantos dias? |
 | 7 | Política de ids que nunca voltam: hoje valem para 12 tabelas (AUTOINCREMENT). Faltam `users`, `exercises`, `blocks`, `measurement_types`, `audit_log` e `error_log` | `modelo-de-dados.md` §4.15 | Estender a regra a essas tabelas? |
-| 8 | Arquivos de Docker que não são usados na Oracle: `Dockerfile`, `.dockerignore`, `deploy/Caddyfile`, `deploy/docker-compose.yml` | `adr/0001`, `estrutura.md` §2 | Apagar agora? (Não foi apagado: fora do escopo deste card.) |
+| 8 | ~~Arquivos de Docker que não são usados na Oracle: `Dockerfile`, `.dockerignore`, `deploy/Caddyfile`, `deploy/docker-compose.yml`~~ **Resolvido em 23/12/2026 (Allan): removidos.** | `adr/0001`, `estrutura.md` §2 | Nada. |
 | 9 | `adr/0013-pre-homologacao-oracle.md` é temporário ("apagar depois da homologação") | `adr/0013` | A homologação já foi registrada? Se sim, apagar o arquivo? |
 | 10 | A cópia do backup leva as linhas de `sessions` (tokens em hash). O plano previa apagá-las | `modelo-de-dados.md` §9 | Manter ou apagar as sessões da cópia? |
 | 11 | Disco: o alerta DISK-301 hoje aparece só no painel do superuser, e o texto do catálogo diz "computador" | `docs/suporte/codigos-de-erro.md` | Mostrar o alerta à Rosa? Qual texto? |

@@ -81,9 +81,8 @@ já usado em `notification-queries.js` e `conflict-queries.js`). Não criar repo
 ├── deploy/
 │   ├── oracle/                       USADO: Caddyfile.oracle, rosa.service, atualizar.sh, publicar.ps1, backup-banco.mjs,
 │   │                                 env.exemplo, journald-rosa.conf, LEIA-ME-DEPLOY.md
-│   ├── Caddyfile, docker-compose.yml LEGADO DO DOCKER: não usado na Oracle (pendente de remoção, ver pendencias-de-decisao.md)
-├── Dockerfile, .dockerignore         LEGADO DO DOCKER: não usado (pendente de remoção)
 │
+
 ├── scripts/
 │   ├── manage-users.js               usuários pela linha de comando (create, list, activate, deactivate, passwd)
 │   ├── restaurar-backup.mjs          gera o par de chaves do backup e restaura um arquivo .enc (roda no computador do Allan)

@@ -10,12 +10,11 @@ Cada item diz: **o que o código faz** (arquivo), **o que a decisão diz** e **s
 
 ## Alta prioridade
 
-### 1. Trava de 15 minutos no computador não existe
+### 1. Trava de 15 minutos no computador não existia (RESOLVIDO em 23/12/2026)
 
-- **Código:** nenhuma verificação de inatividade no computador. Só o celular trava (`src/features/lock/AppLockGate.jsx`).
-- **Decisão:** `docs/spec/regras-de-negocio.md`, RN-11 ("computador bloqueia após 15 min sem uso") e
-  ADR-0015 §10 ("segue como está").
-- **Pergunta ao Allan:** implementar ou tirar da spec?
+- **Decisão do Allan (23/12/2026):** implementar a trava. `docs/spec/regras-de-negocio.md`, RN-11 ("computador
+  bloqueia após 15 min sem uso") e ADR-0015 §10 valem.
+- **Resolução:** implementada em 23/12/2026. Antes, só o celular travava (`src/features/lock/AppLockGate.jsx`).
 
 ### 2. Configurações da Rosa: apagar dados fica acessível à Rosa (RESOLVIDO em 23/12/2026)
 
@@ -58,12 +57,13 @@ Cada item diz: **o que o código faz** (arquivo), **o que a decisão diz** e **s
   **Ver celulares** da central cai numa tela de "não encontrada".
 - **Sugestão:** apontar para `/configuracoes` (a seção de celulares existe ali) ou criar as subrotas.
 
-### 7. Docker e Node 24 restaram no repositório
+### 7. Docker e Node 24 restaram no repositório (RESOLVIDO em 23/12/2026)
 
-- **Código:** `Dockerfile` (`FROM node:24-alpine`), `.dockerignore`, `deploy/Caddyfile` e
+- **Código (antes):** `Dockerfile` (`FROM node:24-alpine`), `.dockerignore`, `deploy/Caddyfile` e
   `deploy/docker-compose.yml`.
 - **Decisão:** ADR-0013 item 11: deploy **sem Docker**, Node **22** em `/opt/node22`.
-- **Sugestão:** apagar esses arquivos (`pendencias-de-decisao.md`, item 8).
+- **Resolução:** os quatro arquivos foram removidos em 23/12/2026, por decisão do Allan
+  (`pendencias-de-decisao.md`, item 8).
 
 ### 8. ADR-0014 fala em cron na máquina; o código usa agendador interno
 
@@ -108,7 +108,7 @@ Cada item diz: **o que o código faz** (arquivo), **o que a decisão diz** e **s
 
 ## Perguntas curtas para o Allan
 
-1. Trava de 15 min no computador: implementar ou tirar da spec? (item 1)
+1. ~~Trava de 15 min no computador: implementar ou tirar da spec?~~ Implementada em 23/12/2026 (item 1).
 2. ~~Apagar dados nas Configurações da Rosa: só o administrador?~~ (resolvido em 23/12/2026: só o administrador; textos T-28 a aprovar)
 3. Gerador do OpenAPI: aposentar ou atualizar? (item 3)
-4. Arquivos de Docker: apagar agora? (item 7)
+4. ~~Arquivos de Docker: apagar agora?~~ Removidos em 23/12/2026 (item 7).

@@ -71,7 +71,7 @@ máquina da Oracle, não mais num computador da academia. Decisões do Allan:
   `npm run build`; em produção o Express entrega os arquivos prontos e a API.
 - Em produção: Node como serviço (systemd) + Caddy para HTTPS (certificado do Let's Encrypt) + SQLite
   em arquivo. Detalhes na lista do ADR-0013.
-- Os arquivos Docker de `deploy/` (`Caddyfile`, `docker-compose.yml`) e o `Dockerfile` da raiz **não são usados** e aguardam remoção: [DECISÃO PENDENTE DO ALLAN: apagar o legado Docker; ver pendencias-de-decisao.md]. A pasta usada é `deploy/oracle/`.
+- Os arquivos Docker (`Dockerfile`, `.dockerignore`, `deploy/Caddyfile` e `deploy/docker-compose.yml`) não eram usados e **foram removidos em 23/12/2026** (decisão do Allan). A pasta usada é `deploy/oracle/`.
 - "Só rede local" e "R$ 0 por mês" (Contexto) deixam de valer: o sistema fica na internet e o backup
   vai para outra hospedagem (ADR-0014).
 
