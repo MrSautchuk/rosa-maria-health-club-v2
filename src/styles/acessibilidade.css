@@ -8,6 +8,8 @@
   .m-student-detail-link, .m-toggle-sm, .m-ex-params-btn, .nav a, .nav-trigger {
     min-height: 44px;
   }
+  .m-icon-btn { width: 44px; height: 44px; }
+  .m-dot { min-width: 44px; min-height: 44px; }
   .input, .select, .textarea, .input-sm {
     min-height: 44px;
     font-size: 1rem;

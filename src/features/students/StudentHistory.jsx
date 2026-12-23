@@ -19,7 +19,7 @@ export function StudentAttendance({ rows }) {
       </div>
       <div className="card table-wrap">
         <table className="table">
-          <thead><tr><th>Data</th><th>Horário</th><th>Presença</th><th>Remarcação</th></tr></thead>
+          <thead><tr><th scope="col">Data</th><th scope="col">Horário</th><th scope="col">Presença</th><th scope="col">Remarcação</th></tr></thead>
           <tbody>
             {rows.map((a) => (
               <tr key={a.id}>
@@ -53,7 +53,7 @@ function ExecutionRow({ e }) {
         <div style={{ padding: '0 20px 16px' }}>
           <p className="xs muted" style={{ marginBottom: 8 }}>Prescrição registrada no momento da execução:</p>
           <table className="table">
-            <thead><tr><th>Exercício</th><th>Séries</th><th>Repetições</th><th>Carga</th><th>Descanso</th></tr></thead>
+            <thead><tr><th scope="col">Exercício</th><th scope="col">Séries</th><th scope="col">Repetições</th><th scope="col">Carga</th><th scope="col">Descanso</th></tr></thead>
             <tbody>
               {e.snapshot.items.map((it, i) => (
                 <tr key={i}><td>{it.exercise_name}</td><td className="num">{it.sets}</td><td className="num">{it.reps}</td><td className="num">{it.load || '—'}</td><td className="num">{it.rest || '—'}</td></tr>

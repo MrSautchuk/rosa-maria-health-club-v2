@@ -1,11 +1,13 @@
-import { Navigate, Route, Routes, Link } from 'react-router-dom';
+import { Navigate, Route, Routes, Link, useLocation } from 'react-router-dom';
 import { MonitorSmartphone } from 'lucide-react';
 import { ToastProvider, useToast } from './components/Toast.jsx';
 import { revokedMessage } from './lib/local-copy.js';
 import { AuthProvider, useAuth } from './lib/auth.jsx';
 import { SettingsProvider } from './lib/settings.jsx';
 import { useMediaQuery } from './lib/hooks.js';
-import { useEffect } from 'react';
+import { CONSULTA_MODO_CELULAR } from './lib/modo-de-tela.js';
+import { deveMoverFocoNaTroca } from './lib/foco-na-troca.js';
+import { useEffect, useRef } from 'react';
 import { createSyncLoop } from './lib/sync-loop.js';
 import { detectPlatform, ensureDevice, isRevokedMarked } from './lib/device-token.js';
 import { api } from './lib/api.js';
@@ -81,8 +83,20 @@ function MobileSync() {
   return null;
 }
 
+/** Ao trocar de tela, leva o foco para o conteúdo principal (card #129). */
+function FocoNaTroca() {
+  const { pathname } = useLocation();
+  const anterior = useRef(pathname);
+  useEffect(() => {
+    if (!deveMoverFocoNaTroca(anterior.current, pathname)) return;
+    anterior.current = pathname;
+    document.getElementById('conteudo')?.focus({ preventScroll: true });
+  }, [pathname]);
+  return null;
+}
+
 function AuthenticatedApp() {
-  const isMobile = useMediaQuery('(max-width: 760px)');
+  const isMobile = useMediaQuery(CONSULTA_MODO_CELULAR);
   const { user } = useAuth();
   // Só o superuser tem as rotas do painel; para os outros, a rota cai no "não encontrada" de sempre.
   // O superuser não usa os itens da Rosa (menu por papel): a página inicial dele é o painel.
@@ -101,6 +115,7 @@ function AuthenticatedApp() {
   }
   return (
     <SettingsProvider>
+      <FocoNaTroca />
       <Routes>
         <Route path="/atendimento" element={<Atendimento framed={!isMobile} />} />
         <Route path="/atendimento/:id" element={<Atendimento framed={!isMobile} />} />

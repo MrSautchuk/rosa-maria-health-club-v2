@@ -1,6 +1,7 @@
 {
   "tests_dir": "tests",
   "files": {
+    "acessibilidade-funcoes.test.js": "088b56f61692213311fb19f56ce66b720bf38bcb794cfc148c1d532af014c993",
     "acessibilidade-nuvem.test.js": "733dc2390f16f53bd919157e8d1ace1b9302ea9db8e80434f3b570005fb33d31",
     "admin-format.test.js": "95bb9eed47a5463416538db34c53cb6bb3b9642268c0b2a72fea2b793796e913",
     "admin-rules.test.js": "430060bc09373f7dcdc4d0abeaec410ea2d5f71ca28d5b50707170509767a781",
