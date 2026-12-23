@@ -11,6 +11,7 @@ import './styles/layout.css';
 import './styles/mobile.css';
 import './styles/auth.css';
 import './styles/admin.css';
+import './styles/acessibilidade.css';
 import App from './App.jsx';
 import { ErrorBoundary, registrarErrosGlobais } from './components/ErrorBoundary.jsx';
 import { AvisoAtualizacao } from './components/AvisoAtualizacao.jsx';

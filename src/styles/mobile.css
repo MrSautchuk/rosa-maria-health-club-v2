@@ -67,7 +67,7 @@
   display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
   padding: 3px 10px; border-radius: var(--r-pill);
   background: var(--gold-soft); border: 1px solid var(--gold-dim);
-  font-family: var(--font-body); font-size: 11px; font-weight: 700; color: var(--gold-on-dark);
+  font-family: var(--font-body); font-size: 0.6875rem; font-weight: 700; color: var(--gold-on-dark);
 }
 .m-slot-state::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .m-slot-state.muted { background: var(--surface-sunken); border-color: var(--line); color: var(--text-muted); }
@@ -84,7 +84,7 @@
 }
 .m-dot[aria-current='true']::before { width: 18px; height: 6px; background: var(--gold); }
 
-.m-body { flex: 1; padding: var(--s-4) var(--s-4) calc(env(safe-area-inset-bottom) + var(--s-18)); touch-action: pan-y; }
+.m-body { flex: 1; padding: var(--s-4) var(--s-4) calc(env(safe-area-inset-bottom) + var(--s-18)); touch-action: pan-y pinch-zoom; }
 
 .m-page[data-dir='next'] { animation: m-in-next var(--t-med) var(--ease); }
 .m-page[data-dir='prev'] { animation: m-in-prev var(--t-med) var(--ease); }
@@ -144,7 +144,7 @@
 }
 .m-student-body .m-block { background: var(--surface-sunken); }
 .m-student-section-label {
-  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-label);
+  font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-label);
   color: var(--text-subtle); margin-bottom: var(--s-2);
 }
 .m-student-attendance { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
@@ -317,4 +317,4 @@
 .m-desktop-link { display: block; text-align: center; padding: var(--s-4); }
 
 /* Pendências de envio do celular (card #77, ADR-0002): visível, mas sem alarme. */
-.m-sync-pending { margin: 0; padding: 8px 12px; font-size: 14px; background: var(--paper-2, #fff7e6); border-bottom: 1px solid var(--line); }
+.m-sync-pending { margin: 0; padding: 8px 12px; font-size: 0.875rem; background: var(--paper-2, #fff7e6); border-bottom: 1px solid var(--line); }

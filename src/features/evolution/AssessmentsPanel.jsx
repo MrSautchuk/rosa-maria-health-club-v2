@@ -194,7 +194,7 @@ export function AssessmentsPanel({ studentId, assessmentReminder = null, assessm
                   <div className="card-head"><h3 id="h-hist">Histórico de avaliações</h3></div>
                   <div className="table-wrap">
                     <table className="table">
-                      <thead><tr><th>Data</th>{usedTypes.map((t) => <th key={t.id} className="right">{t.name} ({t.unit})</th>)}<th>Observação</th><th><span className="sr-only">Ações</span></th></tr></thead>
+                      <thead><tr><th scope="col">Data</th>{usedTypes.map((t) => <th scope="col" key={t.id} className="right">{t.name} ({t.unit})</th>)}<th scope="col">Observação</th><th scope="col"><span className="sr-only">Ações</span></th></tr></thead>
                       <tbody>
                         {[...assessments].reverse().map((a) => (
                           <tr key={a.id}>
@@ -225,7 +225,7 @@ export function AssessmentsPanel({ studentId, assessmentReminder = null, assessm
                     </div>
                     <div className="table-wrap">
                       <table className="table">
-                        <thead><tr><th>Medida</th><th className="right">{A ? formatDateBR(A.date) : '—'}</th><th className="right">{B ? formatDateBR(B.date) : '—'}</th><th className="right">Variação</th></tr></thead>
+                        <thead><tr><th scope="col">Medida</th><th scope="col" className="right">{A ? formatDateBR(A.date) : '—'}</th><th scope="col" className="right">{B ? formatDateBR(B.date) : '—'}</th><th scope="col" className="right">Variação</th></tr></thead>
                         <tbody>
                           {compareAssessments(A, B, usedTypes).map((r) => (
                             <tr key={r.type.id}>

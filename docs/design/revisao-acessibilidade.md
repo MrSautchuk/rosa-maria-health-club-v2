@@ -172,3 +172,32 @@ Nenhum token foi alterado (`tokens.css` é travado por `tests/contrast-tokens.te
 5. **Teste com leitor de tela e axe**: segue para o QA na tela implementada (TalkBack, VoiceOver, NVDA).
 6. **Alvos de toque**: os controles de 36 px (`.m-dot`, bolinhas do dia) e 40 px (`.m-icon-btn`) passam do mínimo de 24 px do RNF-13, mas ficam abaixo dos 44 px pedidos para o celular na própria revisão. Os `.btn` de desktop ficam em 38 px. Decidir se sobe para 44 px.
 7. **Textos de erro e de ambiente** (NET-, "Cód. de erro"): o texto de T-15.1 ainda fala em "Wi-Fi do estúdio" e "computador ligado". Ver `textos-da-interface.md`.
+
+## Rodada 4 — segunda passada do card #129 (23/12/2026)
+
+Verificação por código (leitura de componentes e testes). Nada disto foi visto em navegador nem em leitor de tela.
+
+### O que foi corrigido
+
+| Onde | Problema | Correção |
+| --- | --- | --- |
+| `src/components/ui.jsx` (`Field`) | Campo com erro ou dica sem `aria-describedby` nem `aria-invalid` quando o filho não era função | Filho único recebe id, descrição e `aria-invalid` (`src/lib/campo-acessivel.js`, teste em `tests/acessibilidade-funcoes.test.js`). A dica só entra na descrição quando está visível |
+| `src/components/ui.jsx` (`ConfirmDialog`) | Em ação perigosa o foco inicial ia para o botão de confirmar (Enter apagava) | Em ação perigosa o foco inicial vai para "Cancelar" |
+| Tabelas (10 arquivos de `src/features`) | `th` sem `scope` | `scope="col"` em todos os cabeçalhos |
+| `src/App.jsx` | Ao trocar de tela, o foco ficava no item do menu | Foco vai para `#conteudo` (`src/lib/foco-na-troca.js`) |
+| `src/App.jsx` | Celular deitado (largura acima de 760 px) trocava para o modo computador e podia perder o que estava digitado | Modo celular também com toque e altura até 500 px (`src/lib/modo-de-tela.js`). Girar o celular não troca de tela |
+| `src/styles/acessibilidade.css` | Ícone de ação (40 px) e bolinhas do dia (36 px) abaixo de 44 px no celular | 44 px com ponteiro grosso |
+
+### Já estava correto (conferido)
+
+- `AdminDialog`: nome pelo título, foco inicial, Esc fecha, foco volta a quem abriu.
+- `Dialog` (ui.jsx): usa `<dialog>` nativo (foco preso, Esc, retorno do foco).
+- `TabBar`: `role="tablist"`, `aria-controls` ligado ao painel, setas e Home/Fim.
+- Gráficos (`LineChart`, área): `role="img"` com texto com todas as datas e valores.
+
+### Pendências que continuam
+
+1. Formulários fora do `Field` (cerca de 100 campos `input`/`select` em `src/features`): ainda sem `aria-describedby` quando há erro. Cada tela precisa de `Field` ou de `propsDoCampo`.
+2. Dois textos de erro ainda citam "Wi-Fi do estúdio" e "computador ligado" (T-15.1). Não alterei: texto de interface depende de aprovação do Allan.
+3. Tema: o app é só escuro. Decisão do Allan (não há tema claro).
+4. Zoom 200%, alto contraste real, teclado virtual e leitor de tela: só em aparelho ou QA.

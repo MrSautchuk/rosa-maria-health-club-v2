@@ -6,6 +6,7 @@ import { applyWipe, logoutAction, pendingLogoutText, revokedMessage, wipePlan } 
 import { sessionExpiredNotice } from './session.js';
 import { flushOutbox } from './sync-loop.js';
 import { forgetLockCredentialAfterPasswordLogin, markUnlockedThisSession } from './app-lock.js';
+import { armazenamentoLocal } from './armazenamento-local.js';
 import { ConfirmDialog } from '../components/ui.jsx';
 
 const AuthContext = createContext(null);
@@ -29,7 +30,7 @@ export function AuthProvider({ children }) {
     setUnauthorizedHandler(() => setState((s) => ({
       user: null,
       loading: false,
-      notice: s.user ? sessionExpiredNotice(readQueue(globalThis.localStorage).length) : null,
+      notice: s.user ? sessionExpiredNotice(readQueue(armazenamentoLocal()).length) : null,
       logoutAsk: null,
     })));
     return () => setUnauthorizedHandler(null);
@@ -40,11 +41,11 @@ export function AuthProvider({ children }) {
     setState({ user: data.user, loading: false, notice: null, logoutAsk: null });
     // Entrou com a senha: o celular não pede a trava de novo nesta página (ADR-0015 §5).
     markUnlockedThisSession();
-    forgetLockCredentialAfterPasswordLogin(globalThis.localStorage);
+    forgetLockCredentialAfterPasswordLogin(armazenamentoLocal());
     // Celular (card #77): entrou de novo, então o aparelho se registra (uma vez) e guarda o token.
     const platform = detectPlatform(globalThis.navigator?.userAgent);
-    clearRevokedMarker(globalThis.localStorage);
-    if (platform) ensureDevice({ storage: globalThis.localStorage, post: api.post, platform }).catch(() => {});
+    clearRevokedMarker(armazenamentoLocal());
+    if (platform) ensureDevice({ storage: armazenamentoLocal(), post: api.post, platform }).catch(() => {});
     return data.user;
   }, []);
 
@@ -53,7 +54,7 @@ export function AuthProvider({ children }) {
    * revoked = o servidor recusou o aparelho: esquece o token e descarta a fila, avisando no login.
    */
   const finishLogout = useCallback(async ({ revoked = false, discarded = 0, code = null } = {}) => {
-    const storage = globalThis.localStorage;
+    const storage = armazenamentoLocal();
     if (revoked) {
       clearDevice(storage);
       markRevoked(storage);
@@ -82,7 +83,7 @@ export function AuthProvider({ children }) {
    * marcação, abre o diálogo do app e não sai até a Rosa confirmar. Retorna true se saiu agora.
    */
   const logout = useCallback(async () => {
-    const storage = globalThis.localStorage;
+    const storage = armazenamentoLocal();
     const device = loadDevice(storage);
     let outcome = { remaining: readQueue(storage).length, revoked: false };
     if (outcome.remaining > 0 && device && globalThis.navigator?.onLine !== false) {
