@@ -35,6 +35,7 @@ import { UPLOAD_ROLES } from '../shared/domain/permissions.js';
 import { getBackupStatus, runBackupNow } from './services/backup/index.js';
 import { readAdminSettings, saveAdminSettings } from './services/admin-settings.js';
 import { listSessions, revokeSession } from './services/admin-sessions.js';
+import { getAdminMonitor } from './services/admin-monitor.js';
 import { readNutritionistSettings, saveNutritionistSection } from './services/nutritionist-settings.js';
 import { seedDemo, clearAll } from './seed.js';
 import { validateCapacity } from '../shared/domain/validation.js';
@@ -293,6 +294,8 @@ export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}
   api.delete('/admin/students/:id', r((req) => adminStudents.deleteStudentForAdmin(
     db, { actor: actorOf(req), uploadsDir }, id(req), req.body?.confirmacao)));
   api.get('/admin/health', r(() => admin.health(db, { backup })));
+  // Monitoramento (robô sentinela): semáforo por item e geral, atualizado pela tela a cada 30 s (só com a página visível).
+  api.get('/admin/monitor', r(() => getAdminMonitor(db, { backup })));
 
   api.use((req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
   app.use('/api', api);
