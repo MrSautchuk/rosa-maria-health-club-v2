@@ -265,6 +265,18 @@ function garantirIdsNaoReaproveitados(db) {
   }
 }
 
+// Versão do esquema, gravada em PRAGMA user_version (painel: "Versão do banco", via GET /system/status).
+// É um contador próprio, não um número de migração: as migrações de migrate() não são numeradas.
+// Passos: 1 = esquema completo das migrações deste arquivo (23/12/2026).
+// Regra: quando uma mudança de estrutura entrar em migrate(), some 1 aqui no mesmo commit.
+export const SCHEMA_VERSION = 1;
+
+/** Grava a versão só se o banco estiver atrás: um app mais antigo não rebaixa um banco já atualizado. */
+function gravarVersaoDoEsquema(db) {
+  const atual = db.prepare('PRAGMA user_version').get().user_version;
+  if (atual < SCHEMA_VERSION) db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+}
+
 /** Aplica todas as migrações pendentes (papel de acesso RN-S4; troca de senha no primeiro acesso). */
 export function migrate(db) {
   // RN-S4: usuários antigos ganham 'personal' (a Rosa continua entrando).
@@ -296,6 +308,7 @@ export function migrate(db) {
   db.exec(BACKUP_SQL);
   // Decisão de 22/12/2026: ids de aluno excluído nunca voltam (ver garantirIdsNaoReaproveitados).
   garantirIdsNaoReaproveitados(db);
+  gravarVersaoDoEsquema(db);
 }
 
 // Backup em outra hospedagem (ADR-0014). Uma linha por execução; photos_sent conta as fotos novas da execução.

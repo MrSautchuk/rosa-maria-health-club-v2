@@ -32,7 +32,10 @@ export default defineConfig({
     react(),
     bgSyncCore(),
     VitePWA({
+      // autoUpdate: a versão nova assume sozinha (skipWaiting/clientsClaim, abaixo). Quem decide o reload é
+      // src/lib/atualizacao-app.js. injectRegister false: o registro é feito lá, sem o reload incondicional do plugin.
       registerType: 'autoUpdate',
+      injectRegister: false,
       includeAssets: ['favicon.ico', 'icons/*.png'],
       manifest: {
         id: '/',
@@ -65,6 +68,9 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /\.apk$/],
         // Envio em segundo plano (ADR-0016): núcleo empacotado e casca com o listener de 'sync'.
         importScripts: ['bg-sync-core.js', 'bg-sync-sw.js'],
+        // Atualização (ver registerType acima): a versão nova toma a página sem esperar a aba fechar.
+        skipWaiting: true,
+        clientsClaim: true,
         runtimeCaching: [
           {
             // Leitura da API: rede primeiro; sem conexão, usa a última resposta salva (exceto /api/auth).

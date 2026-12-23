@@ -12,6 +12,7 @@
     "app-lock.test.js": "4608dcebb64a34bd9ba7a1f09ab999106b8036f098d1f6b96dd4b4f3d07939db",
     "armazenamento-local.test.js": "1e9b8f960349ea1f06d827215df94af2e252d24210934a38094a12ad7f042fd1",
     "assessment-uid-idempotencia.test.js": "02cc84f563a6d45bc7ba2d5d17f6103312195ad3857224140d467ccb2b773d42",
+    "atualizacao-app.test.js": "b5ac9123d8908d5fffd5df55179f13cfab0ec94a69eef6e66e22c7c33ce8e0b0",
     "auth.test.js": "a55c92638e4b6a7e472e234924bbcf701e85d41e754da9d8ddbef2be8e8fd5e1",
     "backup-crypto.test.js": "fb92b12715659289890f4e3b28352200ed277ba6b779205b4b04cddd5a816ed0",
     "backup-r2.test.js": "6e8bc753b872957e865bd2a32d16245f08ecd6d96ab1feba3402bd397910d8c3",
@@ -40,6 +41,9 @@
     "exercise-marks.test.js": "0b9fb60221cd3e758637e02a6fa649b41ffc4dc5c8f1503ccf01692695277745",
     "first-login.test.js": "46024d1e4083f8dbac5faebec3c1be2ae50372ba4612fea3986e56e4a36019c3",
     "ids-nunca-reaproveitados.test.js": "011062459ffc90f77e737a4c2112942b343f261bcfc8fc1120048f45edf40e1f",
+    "inbody-fixture.js": "fc89a6d068330cd9f00f1481c6faab13d390959ebecc11141be0165677fcc3f3",
+    "inbody-import.test.js": "75f736d5b39495c732c57be2225c9234aa4dc1b4f7d77553309e09ccedb062d8",
+    "inbody-xlsx.test.js": "779489c8a29f07df3a02ace519ad404e5b72bf5ff2f27c704e76341966a77427",
     "local-copy.test.js": "641c3591b279513c83a5f8aff3b1f46f6d971cbbc27d1a6fdbbe77a51878d4da",
     "menu-por-papel.test.js": "7c0448c2712d1c875da7d9dffc54e814aeeaefdaf87300609ab58995b2e7ca4d",
     "migracao-painel-admin.test.js": "ae4e90aa0795e7c1f00191abf06cd621df1d661ac68fe7c24885cca16562dd8d",
@@ -55,6 +59,7 @@
     "reschedule-suggestions.test.js": "634dd283cecc9adc7fb6f4e46e57e71301a61853f0a291f95bd52a37e6f3d0e5",
     "reschedule-texts.test.js": "d68b2a250f8b9d68b1df277258250046cb74c8fb21028499acc01a6069969e5e",
     "roles.test.js": "843b03f28c7baceea1c53fabec5635e57c604ca82bad721a662b48a77a6b0fad",
+    "saida-tela-erro.test.js": "aec20b7feb5561e16b9baad85f18b640d4c4dea0b7321a8ff977d86628b3283b",
     "security-headers.test.js": "c3f0e97205bd44d16530b5779d2b87c81dca1733dd26ee39986dbe03f31a2a3f",
     "services.test.js": "29773417d22666b13492e99a4e6f2ee8fde56ac35e1892eb8440043f20a8d19c",
     "sessao-30-dias.test.js": "8f02e1b412fd51c1bd783b0b7969d1b9dc7c3b10a00ff1aace34a0b788e73887",
@@ -67,6 +72,7 @@
     "sync-snapshot-abertura.test.js": "4d22e5b6735a4cf0757a6dd1ac1d4addd12d963261ad694e0b80b7b134a29f63",
     "tela-inicial-por-papel.test.js": "4a96ebb1dc44254c08b075615287cd1a51de5a1baf38b332e9dc1e6330c005dd",
     "training-progress.test.js": "335bae6b8099e27e392cfeca2b97a5f7b0a1705e1927a4d4fffc7c5be8db560a",
-    "uploads-access.test.js": "fdcd2c0613bdd0da39e9468fdf7c8800801dee53b57ff34354eb19bcd67caf1c"
+    "uploads-access.test.js": "fdcd2c0613bdd0da39e9468fdf7c8800801dee53b57ff34354eb19bcd67caf1c",
+    "versao-do-banco.test.js": "8d5abd8e0c5cbdf1638ac5ab6ebbbe51477fedc33ef30bfeb719353f4ccdbb9b"
   }
 }
