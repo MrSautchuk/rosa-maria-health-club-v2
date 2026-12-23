@@ -23,7 +23,7 @@ Cada item diz: **o que o código faz** (arquivo), **o que a decisão diz** e **s
   superuser. Saíram da tela da Rosa e foram para Administração > Configurações > Sistema, com digitação de frase.
 - **Código:** `shared/domain/permissions.js` (`POST /demo/reset` e `/demo/clear` = `superuser`);
   `src/features/admin/AdminSettingsPage.jsx` (`DataActions`).
-- **Pendência:** textos em `docs/design/textos-da-interface.md` (T-28), a aprovar pelo Allan.
+- **Pendência:** textos em `docs/design/textos-da-interface.md` (T-29), a aprovar pelo Allan.
 
 ## Média prioridade
 

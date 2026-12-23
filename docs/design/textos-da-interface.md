@@ -385,7 +385,7 @@ Aparece no pé da tela quando uma versão nova do app já está pronta. Sem marc
 
 Pendente de aprovação: confirmar se o recarregamento automático sem marcações pode ser feito sem aviso.
 
-## T-28 — Administração > Configurações > Sistema: Dados (a aprovar pelo Allan)
+## T-29 — Administração > Configurações > Sistema: Dados (a aprovar pelo Allan)
 
 Decisão do Allan (23/12/2026): apagar tudo e restaurar a demonstração saem da tela da Rosa e ficam só com o superuser, na aba Sistema. Os dois apagam dados reais; a digitação da frase libera o botão.
 
