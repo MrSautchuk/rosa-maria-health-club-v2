@@ -1565,9 +1565,9 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/demo/reset":
     post:
-      x-roles: [personal]
+      x-roles: [superuser]
       tags:
-        - Configurações
+        - Painel
       summary: Recarrega a demonstração
       operationId: resetDemo
       x-requirement: RF-01
@@ -1584,9 +1584,9 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/demo/clear":
     post:
-      x-roles: [personal]
+      x-roles: [superuser]
       tags:
-        - Configurações
+        - Painel
       summary: Começa do zero
       operationId: clearAll
       x-requirement: RF-01

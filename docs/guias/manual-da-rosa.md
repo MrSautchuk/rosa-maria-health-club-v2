@@ -242,8 +242,8 @@ Toque em **Configurações** no menu do computador. As seções são:
 - **Medidas das avaliações:** ative ou desative medidas. Medida desativada não
   aparece em novas avaliações, mas o histórico fica.
 - **Instalar o aplicativo:** explica como instalar no computador e no celular (e traz o link do APK Android, ver seção 2).
-- **Dados:** **Restaurar demonstração** e **Apagar tudo e começar do zero**. Esses dois apagam
-  dados e não têm como desfazer. **Não use sem falar com o Allan.**
+- **Dados:** não há mais opções para apagar dados nesta tela. Restaurar a demonstração e apagar tudo são
+  feitos só pelo administrador (Allan), que confirma digitando uma frase. Se precisar, fale com ele.
 
 [PRINT: tela Configurações com as seções]
 

@@ -10,7 +10,7 @@ Data da lista: 23/12/2026.
 
 | # | Assunto | Onde está no documento | O que decidir |
 | --- | --- | --- | --- |
-| 1 | `POST /demo/clear` e `POST /demo/reset` apagam **todos** os alunos, exercícios, treinos e fotos, e a personal pode usar (`shared/domain/permissions.js`). Isso contradiz "só o superuser exclui aluno ou usuário" | `openapi.yaml`, `LEIA-ME.md` (seção 8), `modelo-de-dados.md` | Restringir ao superuser, ou tirar a opção do painel da personal? |
+| 1 | ~~`POST /demo/clear` e `POST /demo/reset` apagavam todos os dados e a personal podia usar.~~ **Resolvido em 23/12/2026 (Allan): só o superuser**, na aba Sistema, com digitação de frase. Textos a aprovar: T-28 em `docs/design/textos-da-interface.md`. | `openapi.yaml`, `LEIA-ME.md` (seção 8) | Nada; falta só aprovar os textos (T-28). |
 | 2 | ADR-0007 (migrations) diz "Aceito" com `up`/`down`, mas o código usa `migrate()` idempotente e `PRAGMA user_version` | `adr/0007-migrations-sqlite.md`, `adr/README.md` | Marcar como "não implementado" ou aceitar o mecanismo atual num ADR novo? |
 | 3 | Horário do backup diário: código e contrato usam 03:00; a spec (CA-14.1) diz 05:00 | `modelo-de-dados.md` §4.13, `adr/0014` | 03:00 ou 05:00? |
 | 4 | `assessments.origin` e `assessments.received_at` estavam no plano, mas não existem no banco | `modelo-de-dados.md` §4.10 | Acrescentar as colunas (migração) ou tirar do modelo? |
@@ -37,7 +37,6 @@ Data da lista: 23/12/2026.
 - `server/services/system.js` e `shared/domain/error-codes.js`: o texto do BKP-101 (`userAction`) manda "confira a internet
   do computador", mas o backup roda no servidor. Texto do DISK-301 diz "computador".
 - `server/app.js`: o erro `entity.too.large` responde "máximo 5 MB"; o limite de JSON é 200 KB.
-- `server/app.js` e `shared/domain/permissions.js`: remover `POST /demo/clear` e `POST /demo/reset` da personal (item 1).
 - `server/migrations.js`: migração para remover `access_code_version_seen` (item 5) e ids (item 7), se aprovados.
 - `scripts/gen-openapi.mjs`: apaga as edições manuais do `openapi.yaml`. Apagar ou pôr aviso "NÃO RODAR".
 - `deploy/oracle/rosa.service` (linha `Documentation=`): aponta para um arquivo que o `publicar.ps1` não envia.

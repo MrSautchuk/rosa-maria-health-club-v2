@@ -17,13 +17,13 @@ Cada item diz: **o que o código faz** (arquivo), **o que a decisão diz** e **s
   ADR-0015 §10 ("segue como está").
 - **Pergunta ao Allan:** implementar ou tirar da spec?
 
-### 2. Configurações da Rosa: apagar dados fica acessível à Rosa
+### 2. Configurações da Rosa: apagar dados fica acessível à Rosa (RESOLVIDO em 23/12/2026)
 
-- **Código:** `src/features/settings/SettingsPage.jsx` (`DemoReset`) mostra à Rosa **Restaurar demonstração**
-  e **Apagar tudo e começar do zero**. `POST /api/demo/reset` e `/api/demo/clear` são do papel `personal`
-  (`shared/domain/permissions.js`). Apagam alunos, exercícios, treinos e fotos.
-- **Decisão:** a spec diz que só o superuser exclui aluno ou usuário (`pendencias-de-decisao.md`, item 1).
-- **Pergunta ao Allan:** deixar só para o administrador, ou esconder atrás de confirmação extra?
+- **Decisão do Allan (23/12/2026):** "Apagar tudo e começar do zero" e "Restaurar demonstração" são só do
+  superuser. Saíram da tela da Rosa e foram para Administração > Configurações > Sistema, com digitação de frase.
+- **Código:** `shared/domain/permissions.js` (`POST /demo/reset` e `/demo/clear` = `superuser`);
+  `src/features/admin/AdminSettingsPage.jsx` (`DataActions`).
+- **Pendência:** textos em `docs/design/textos-da-interface.md` (T-28), a aprovar pelo Allan.
 
 ## Média prioridade
 
@@ -109,6 +109,6 @@ Cada item diz: **o que o código faz** (arquivo), **o que a decisão diz** e **s
 ## Perguntas curtas para o Allan
 
 1. Trava de 15 min no computador: implementar ou tirar da spec? (item 1)
-2. Apagar dados nas Configurações da Rosa: só o administrador? (item 2)
+2. ~~Apagar dados nas Configurações da Rosa: só o administrador?~~ (resolvido em 23/12/2026: só o administrador; textos T-28 a aprovar)
 3. Gerador do OpenAPI: aposentar ou atualizar? (item 3)
 4. Arquivos de Docker: apagar agora? (item 7)

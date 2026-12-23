@@ -366,3 +366,19 @@ Aparece no pé da tela quando uma versão nova do app já está pronta. Sem marc
 - Botão: "Atualizar" (recarrega o app; as marcações não enviadas continuam guardadas)
 
 Pendente de aprovação: confirmar se o recarregamento automático sem marcações pode ser feito sem aviso.
+
+## T-28 — Administração > Configurações > Sistema: Dados (a aprovar pelo Allan)
+
+Decisão do Allan (23/12/2026): apagar tudo e restaurar a demonstração saem da tela da Rosa e ficam só com o superuser, na aba Sistema. Os dois apagam dados reais; a digitação da frase libera o botão.
+
+- Título da seção: "Dados"
+- Aviso: "Cuidado: estas ações apagam dados reais e não têm como ser desfeitas."
+- Restaurar: "Restaurar a demonstração apaga os dados atuais e carrega alunos, treinos e avaliações fictícios." · Botão: "Restaurar demonstração"
+- Apagar: "Apagar tudo e começar do zero remove todos os alunos, treinos, avaliações e fotos, para cadastrar os alunos reais." · Botão: "Apagar tudo e começar do zero"
+- Diálogo Apagar tudo: título "Apagar tudo e começar do zero?" · texto "Somem todos os alunos, exercícios, treinos, agenda, frequência, avaliações e fotos da Rosa. Esta ação não tem como ser desfeita. As cópias de segurança já feitas não mudam." · frase para digitar: "apagar tudo" · botão: "Apagar tudo" · ocupado: "Apagando…"
+- Diálogo Restaurar: título "Restaurar a demonstração?" · texto "Os dados atuais são substituídos pelos dados fictícios de demonstração. Os dados reais somem. Esta ação não tem como ser desfeita." · frase para digitar: "restaurar demonstração" · botão: "Restaurar demonstração" · ocupado: "Restaurando…"
+- Campo do diálogo: "Para confirmar, digite a frase abaixo" (dica padrão do diálogo: "Para liberar o botão, escreva ...")
+- Aviso de sucesso: "Dados apagados. Sistema pronto para uso real." · "Demonstração restaurada."
+- Falha genérica: "Não deu para fazer agora. Tente de novo."
+
+Pendente de aprovação: a frase digitada e os dois botões em vermelho.

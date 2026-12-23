@@ -21,8 +21,8 @@ const routes = Object.keys(ROUTE_ROLES)
     return [method, routePath.replace(/\{[^}]+\}/g, '1')];
   });
 
-// Rotas /admin/* são do superuser. Os testes do superuser usam só as demais (a Rosa e a sessão).
-const isAdminRoute = ([, routePath]) => routePath.startsWith('/admin/');
+// Rotas /admin/* e /demo/* (apagar tudo, restaurar demonstração) são do superuser. Os testes do superuser usam só as demais (a Rosa e a sessão).
+const isAdminRoute = ([, routePath]) => routePath.startsWith('/admin/') || routePath.startsWith('/demo/');
 const adminRoutes = routes.filter(isAdminRoute);
 // GET /system/status é só do superuser (autorizado em 22/12/2026): sai desta lista de não-admin.
 const nonAdminRoutes = routes.filter((route) => !isAdminRoute(route) && route[1] !== '/system/status' && !route[1].startsWith('/backup'));

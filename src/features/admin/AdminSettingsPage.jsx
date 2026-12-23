@@ -9,6 +9,9 @@ import { useToast } from '../../components/Toast.jsx';
 import { ConfirmDialog, Field } from '../../components/ui.jsx';
 import { TabBar, TabPanel } from '../../components/TabBar.jsx';
 import { getErrorCode } from '../../../shared/domain/error-codes.js';
+import { TypeToConfirmDialog } from '../../components/TypeToConfirmDialog.jsx';
+import { ErrorNotice } from './AdminStatus.jsx';
+import { serverFailure } from './admin-rules.js';
 import { PasswordSettings } from '../settings/PasswordForm.jsx';
 import { AdminPageHeader } from './AdminLayout.jsx';
 import { runAdminBackup } from './admin-api.js';
@@ -300,15 +303,102 @@ function SystemTab() {
   if (system.error) return <LoadFailed what="os dados do sistema" onRetry={() => system.reload()} />;
   if (!system.data) return <Loading />;
   return (
-    <section className="card" aria-labelledby="admin-sistema-titulo">
-      <div className="card-head"><h2 id="admin-sistema-titulo">Sistema</h2></div>
-      <div className="card-body">
-        <dl className="admin-dl">
-          <dt>Versão</dt><dd>{system.data.version}</dd>
-          <dt>Versão do banco</dt><dd>{system.data.schema_version}</dd>
-          <dt>Endereço neste computador</dt><dd>{window.location.origin}</dd>
-        </dl>
+    <div className="stack">
+      <section className="card" aria-labelledby="admin-sistema-titulo">
+        <div className="card-head"><h2 id="admin-sistema-titulo">Sistema</h2></div>
+        <div className="card-body">
+          <dl className="admin-dl">
+            <dt>Versão</dt><dd>{system.data.version}</dd>
+            <dt>Versão do banco</dt><dd>{system.data.schema_version}</dd>
+            <dt>Endereço neste computador</dt><dd>{window.location.origin}</dd>
+          </dl>
+        </div>
+      </section>
+      <DataActions />
+    </div>
+  );
+}
+
+/* Dados (decisão do Allan, 23/12/2026): apagar tudo e restaurar a demonstração só para o superuser.
+   Os dois apagam dados reais; a pessoa digita a frase para liberar o botão. */
+const DATA_ACTIONS = {
+  clear: {
+    path: '/demo/clear',
+    title: 'Apagar tudo e começar do zero?',
+    consequence: 'Somem todos os alunos, exercícios, treinos, agenda, frequência, avaliações e fotos da Rosa. Esta ação não tem como ser desfeita. As cópias de segurança já feitas não mudam.',
+    expected: 'apagar tudo',
+    confirmLabel: 'Apagar tudo',
+    busyLabel: 'Apagando…',
+    done: 'Dados apagados. Sistema pronto para uso real.',
+  },
+  reset: {
+    path: '/demo/reset',
+    title: 'Restaurar a demonstração?',
+    consequence: 'Os dados atuais são substituídos pelos dados fictícios de demonstração. Os dados reais somem. Esta ação não tem como ser desfeita.',
+    expected: 'restaurar demonstração',
+    confirmLabel: 'Restaurar demonstração',
+    busyLabel: 'Restaurando…',
+    done: 'Demonstração restaurada.',
+  },
+};
+
+function DataActions() {
+  const toast = useToast();
+  const [action, setAction] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState(null);
+  const current = action ? DATA_ACTIONS[action] : null;
+
+  function close() {
+    setAction(null);
+    setFailure(null);
+  }
+
+  async function confirm() {
+    if (busy) return;
+    setBusy(true);
+    setFailure(null);
+    try {
+      await api.post(current.path);
+      toast.success(current.done);
+      setAction(null);
+      setTimeout(() => window.location.assign('/'), 400);
+    } catch (err) {
+      setFailure(serverFailure(err, 'Não deu para fazer agora. Tente de novo.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card" aria-labelledby="admin-dados-titulo">
+      <div className="card-head"><h2 id="admin-dados-titulo">Dados</h2></div>
+      <div className="card-body stack">
+        <p className="strong">Cuidado: estas ações apagam dados reais e não têm como ser desfeitas.</p>
+        <div className="row-between">
+          <p className="muted grow">Restaurar a demonstração apaga os dados atuais e carrega alunos, treinos e avaliações fictícios.</p>
+          <button type="button" className="btn btn-danger admin-action" onClick={() => setAction('reset')}>Restaurar demonstração</button>
+        </div>
+        <div className="row-between">
+          <p className="muted grow">Apagar tudo e começar do zero remove todos os alunos, treinos, avaliações e fotos, para cadastrar os alunos reais.</p>
+          <button type="button" className="btn btn-danger admin-action" onClick={() => setAction('clear')}>Apagar tudo e começar do zero</button>
+        </div>
       </div>
+      {current && (
+        <TypeToConfirmDialog
+          key={action}
+          title={current.title}
+          consequence={current.consequence}
+          expected={current.expected}
+          fieldLabel="Para confirmar, digite a frase abaixo"
+          confirmLabel={current.confirmLabel}
+          busyLabel={current.busyLabel}
+          busy={busy}
+          error={failure && <ErrorNotice failure={failure} />}
+          onConfirm={confirm}
+          onCancel={close}
+        />
+      )}
     </section>
   );
 }

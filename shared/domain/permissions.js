@@ -40,8 +40,6 @@ export const ROUTE_ROLES = Object.freeze({
   // Configurações e demonstração (a Rosa).
   'GET /settings': PERSONAL,
   'PUT /settings': PERSONAL,
-  'POST /demo/reset': PERSONAL,
-  'POST /demo/clear': PERSONAL,
   'GET /anamnesis-schema': PERSONAL,
   'PUT /anamnesis-schema': PERSONAL,
   'POST /anamnesis-schema/reset': PERSONAL,
@@ -114,6 +112,10 @@ export const ROUTE_ROLES = Object.freeze({
   'PUT /appointments/{id}/executions/items/adjust': PERSONAL,
   'PUT /appointments/{id}/feedback': PERSONAL,
   'GET /attendance': PERSONAL,
+
+  // Apagar tudo e restaurar a demonstração apagam dados reais: só o superuser (decisão do Allan, 23/12/2026).
+  'POST /demo/reset': SUPERUSER,
+  'POST /demo/clear': SUPERUSER,
 
   // Painel administrativo do Allan (docs/spec/painel-administrativo.md): só o superuser.
   'GET /admin/users': SUPERUSER,

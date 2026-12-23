@@ -142,12 +142,12 @@ No celular só existe o Atendimento e os avisos (cadastros ficam no computador).
 6 blocos, horários de 05:30 a 19:00 (incluindo 07:30 e 08:30), horários lotados (4/4), cinco semanas de histórico
 com execuções e faltas, uma remarcação, avaliações com evolução. As datas acompanham o dia em que os dados são carregados.
 
-Para recomeçar: **Configurações → Restaurar demonstração** (ou `npm run seed`).
-Para uso real: **Configurações → Apagar tudo e começar do zero**.
+Para recomeçar: **Administração → Configurações → Sistema → Restaurar demonstração** (ou `npm run seed`).
+Para uso real: **Administração → Configurações → Sistema → Apagar tudo e começar do zero**.
 
-> **Atenção:** nas duas opções os dados reais são apagados (alunos, exercícios, treinos e fotos). Hoje a personal
-> consegue fazer isso sem o superuser. [DECISÃO PENDENTE DO ALLAN: restringir ao superuser ou tirar do painel da
-> personal; ver `docs/arquitetura/pendencias-de-decisao.md`.] Não usar na base da Rosa sem conferência.
+> **Atenção:** nas duas opções os dados reais são apagados (alunos, exercícios, treinos e fotos). Só o superuser
+> (Allan) vê e usa essas ações; a Rosa não tem mais acesso a elas (decisão de 23/12/2026). Pede a digitação de uma
+> frase para liberar o botão. Não usar na base da Rosa sem conferência.
 
 ## 9. Produção (nuvem) e backup
 

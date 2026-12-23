@@ -60,7 +60,7 @@ export function StatusBanners({ compact = false }) {
       )}
       {demo && (
         <div className="banner">
-          <Info aria-hidden="true" />Dados demonstrativos e fictícios. Para recomeçar a demonstração, use Configurações → Restaurar demonstração.
+          <Info aria-hidden="true" />Dados demonstrativos e fictícios. Para recomeçar a demonstração, fale com o administrador.
         </div>
       )}
     </>
