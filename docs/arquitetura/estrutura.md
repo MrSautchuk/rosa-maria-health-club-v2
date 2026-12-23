@@ -38,6 +38,7 @@ já usado em `notification-queries.js` e `conflict-queries.js`). Não criar repo
 │   ├── config.js                     variáveis de ambiente (DATA_DIR, PORT, HOST, dbFile, backup)
 │   ├── db.js                         esquema base (CREATE TABLE IF NOT EXISTS), openDb(), tx(), settings padrão
 │   ├── migrations.js                 migrate(): mudanças de estrutura, idempotentes; SCHEMA_VERSION (PRAGMA user_version)
+│   ├── jobs/device-stale-check.js    aviso device_stale (celular 72 h sem sincronizar), ao ligar e a cada hora
 │   ├── seed.js, seed-cli.js          dados de demonstração (seedDemo, clearAll) e linha de comando
 │   ├── demo-assets/                  imagens de exercícios da demonstração
 │   ├── middleware/                   require-auth, require-device, require-role, require-password-change, security-headers, error-log

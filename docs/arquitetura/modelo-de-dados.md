@@ -292,7 +292,7 @@ Uid de outro aluno responde 409.
 | Coluna | Tipo | Nulo? | Padrão | CHECK | Descrição |
 | --- | --- | --- | --- | --- | --- |
 | `id` | INTEGER PK | não | — | — | — |
-| `kind` | TEXT | não | — | `IN ('backup_failed','conflict','disk_low','update','absence','device_stale')` | Assunto. **Produtores hoje:** `conflict` (`server/services/conflicts.js`) e `absence` (`notifyAbsence`). `backup_failed`, `disk_low`, `update` e `device_stale` estão no CHECK, mas **não têm produtor**: backup e disco ficam no painel do superuser; `device_stale` depende de job não implementado (ver aviso abaixo) |
+| `kind` | TEXT | não | — | `IN ('backup_failed','conflict','disk_low','update','absence','device_stale')` | Assunto. **Produtores hoje:** `conflict` (`server/services/conflicts.js`), `absence` (`notifyAbsence`) e `device_stale` (job `server/jobs/device-stale-check.js`). `backup_failed`, `disk_low` e `update` estão no CHECK, mas **não têm produtor**: backup e disco ficam no painel do superuser |
 | `ref_type` | TEXT | não | `''` | — | `appointment`, `sync_conflict`, `backup`, `disk`, `app_version`, `device` |
 | `ref_id` | TEXT | não | `''` | — | id do alvo (texto: pode ser número ou versão `1.4.0`) |
 | `title` / `body` | TEXT | não | — | — | Texto em português (ex.: "<Aluno> faltou, remarcar?") |
@@ -304,7 +304,7 @@ Uid de outro aluno responde 409.
 CHECKs acrescentados: `CHECK (requires_action = 0 OR dismissed_at IS NULL)` (aviso que exige ação não se
 dispensa) e `CHECK (kind NOT IN ('backup_failed','conflict','device_stale') OR requires_action = 1)` (`-- RN-08`, CA-17.3, CA-17.4).
 
-**Aviso `device_stale` (ADR-0011). AINDA NÃO IMPLEMENTADO (23/12/2026):** o job `server/jobs/device-stale-check.js` não existe e nenhum código cria este aviso (`server/services/devices.js` só renomeia e resolve). O texto abaixo é o desenho:
+**Aviso `device_stale` (ADR-0011). Implementado (23/12/2026):** o job `server/jobs/device-stale-check.js` roda ao ligar o servidor e a cada hora (`startDeviceStaleJob`, em `server/index.js`). `server/services/devices.js` só renomeia e resolve. Resumo do comportamento:
 `ref_type='device'`, `ref_id` = UUID do celular,
 `requires_action=1`, `target_route='/configuracoes/celular?celular=<uuid>'`, título e corpo de T-07.11
 com o nome e a data (`dd/mm`, hora local) da última sincronização. Criado pelo job
@@ -405,7 +405,7 @@ Regras:
 | Avisos abertos / não lidos (CA-17.2) | `SELECT COUNT(*) FROM notifications WHERE resolved_at IS NULL AND dismissed_at IS NULL AND read_at IS NULL` | `ux_notifications_open` (mesmo `WHERE`) |
 | Idempotência | `SELECT result, detail FROM sync_ops WHERE op_uid = ?` | PK |
 | Marcação ativa | `... WHERE appointment_id=? AND block_id=? AND position=? AND undone_at IS NULL` | `ux_marks_active` |
-| Celulares 72 h sem sincronizar (CA-17.4; job **não implementado**) | `SELECT id, name, COALESCE(last_sync_at, created_at) AS ref FROM devices WHERE revoked_at IS NULL AND COALESCE(last_sync_at, created_at) <= ?` | nenhum (poucas linhas) |
+| Celulares 72 h sem sincronizar (CA-17.4; job de 1 h) | `SELECT id, name, COALESCE(last_sync_at, created_at) AS ref FROM devices WHERE revoked_at IS NULL AND COALESCE(last_sync_at, created_at) <= ?` | nenhum (poucas linhas) |
 | Último backup bom (CA-14.5) | `SELECT MAX(finished_at) FROM backup_runs WHERE status='ok'` | nenhum (poucas linhas) |
 | Última tentativa (espera 30 min após falha) | `SELECT ... FROM backup_runs ORDER BY id DESC LIMIT 1` | PK |
 | Falta já remarcada (RN-01 exceção) | `SELECT 1 FROM appointments WHERE origin_appointment_id = ?` | `ux_appt_origin` (existe) |

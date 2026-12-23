@@ -4678,7 +4678,7 @@ components:
             - update
             - absence
             - device_stale
-          description: "Central da Rosa. Criados hoje pelo app: conflict (RF-12) e absence (RF-18). backup_failed, disk_low, update e device_stale são aceitos pelo banco, mas NÃO têm produtor hoje: backup_failed e disk_low ficam no painel do superuser; device_stale (CA-17.4, celular 72 h sem sincronizar) depende de um job que ainda não existe. [DECISÃO PENDENTE DO ALLAN: implementar ou descartar o aviso device_stale; ver docs/arquitetura/pendencias-de-decisao.md] Quando houver aviso device_stale: ref_type=device, ref_id=UUID do celular, requires_action=true, target_route=/configuracoes/celular?celular={id}"
+          description: "Central da Rosa. Criados hoje pelo app: conflict (RF-12) e absence (RF-18). backup_failed, disk_low e update são aceitos pelo banco, mas NÃO têm produtor hoje: backup_failed e disk_low ficam no painel do superuser. device_stale = celular 72 h sem sincronizar (CA-17.4), criado pelo job device-stale-check ao ligar e a cada hora: ref_type=device, ref_id=UUID do celular, requires_action=true, target_route=/configuracoes/celular?celular={id}"
         ref_type:
           type: string
           description: "Texto; vazio quando não há alvo"
