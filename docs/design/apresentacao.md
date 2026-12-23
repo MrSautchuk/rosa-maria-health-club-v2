@@ -1,3 +1,5 @@
+> **HISTÓRICO — apresentação da aprovação 3 (29/11/2026).** Superada em parte pelas decisões de 20–22/12/2026: código de acesso (ADR-0012), backup por e-mail (ADR-0014), rede local e certificado (ADR-0013), trava do celular (ADR-0009 e ADR-0015). Não usar como fonte de decisão.
+
 # Aprovação 3 — telas novas da rodada "robustez"
 
 Projeto: Rosa Maria Health Club · Etapa 3 (UI/UX) · 29/11/2026 · para o Allan aprovar.

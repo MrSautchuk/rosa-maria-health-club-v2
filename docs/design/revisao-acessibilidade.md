@@ -1,3 +1,5 @@
+> **Revisão de 23/12/2026 (docs, #133):** rodada 3 de revisão de acessibilidade. Linhas sobre código de acesso, código de recuperação e endereço por IP são histórico (superadas pelo ADR-0012 e ADR-0013); os demais critérios seguem como registro da época.
+
 # Revisão de acessibilidade — WCAG 2.2 AA (rodada 2, 29/11/2026)
 
 Escopo: telas novas e alteradas desta rodada (W01–W17 em `wireframes/telas-rodada-2.md`), no
