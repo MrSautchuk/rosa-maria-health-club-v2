@@ -8,23 +8,25 @@
 #   nutritionist e superuser). O modelo de código de acesso dos ADRs 0004 e 0009 foi abandonado e suas rotas
 #   (/auth/setup, /auth/unlock, /auth/lock, /auth/verify, /auth/status, /auth/access-code/rotate, /auth/recover)
 #   saíram do contrato. Ver ADR 0012 (aceito): docs/arquitetura/adr/0012-modelo-de-acesso-usuario-e-senha.md
-# Contrato da API — Rosa Maria Health Club. GERADO a partir do desenho da etapa 2 (29/11/2026).
+# Contrato da API — Rosa Maria Health Club. Origem: desenho da etapa 2 (29/11/2026). Editado à mão desde 23/12/2026: NÃO rodar scripts/gen-openapi.mjs (ele regrava o arquivo e apaga as edições manuais).
 # Mudou um endpoint? Atualize este arquivo no mesmo PR e cite o RF. Revisão do Arquiteto confere.
 openapi: "3.1.0"
 info:
-  title: "Rosa Maria Health Club — API local"
+  title: "Rosa Maria Health Club — API"
   version: "1.2.0-contrato"
   description: |-
     Contrato entre servidor (Express) e telas (React/PWA). Back e front ficam presos a ele.
     Fonte: docs/spec/ (aprovação 1) e ADRs em docs/arquitetura/adr/ (aprovação 2, 29/11/2026).
     Regras gerais: JSON com nomes em snake_case; datas-hora ISO 8601 UTC; erros sempre no formato AppError (docs/arquitetura/padroes.md).
     Autenticação: computador por cookie rm_session (POST /auth/login); celular por Authorization Bearer device_token (POST /devices).
-    x-requirement: RF/CA/RN de origem. x-local-only: true = só aceita conexão da própria máquina (loopback); de outra origem responde 403 AUTH-.
+    x-requirement: RF/CA/RN de origem. x-local-only foi removido em 23/12/2026: nenhuma rota é só de loopback (o servidor roda na nuvem, atrás do Caddy).
     Ajustes da aprovação 3 (29/11/2026): PATCH /devices/{deviceId}, POST /devices com platform, aviso device_stale (ADR-0011). ADR-0005 e ADR-0010 foram descartados em 20/12/2026 pelo ADR-0014 (backup em outra hospedagem).
     Rotas sem x-requirement novo (RF-01..RF-10) mantêm o comportamento atual; o esquema Loose indica contrato existente não detalhado nesta rodada.
 servers:
+  - url: "https://rosamaria.204.216.176.48.sslip.io/api"
+    description: Servidor na nuvem (Oracle, HTTPS pelo Caddy). Produção.
   - url: "http://localhost:3000/api"
-    description: Computador (só loopback)
+    description: Desenvolvimento local (computador do Allan)
 security:
   - cookieSession: []
   - deviceToken: []
@@ -855,6 +857,8 @@ paths:
         - Sincronização
       summary: "Cópia para o celular: hoje−30 até hoje+14"
       operationId: getSyncSnapshot
+      x-roles: []
+      x-roles-nota: "Rota pública no sentido de papel de usuário (PUBLIC_ROUTES): autenticada pelo token do celular (requireDevice)."
       x-requirement: RF-11, CA-11.1, CA-11.6, RF-19, RNF-09
       description: "Só com device token. Antes de montar, o servidor cria os atendimentos regulares da janela (ensureRange) para que tenham id estável. Não inclui avaliações (CA-11.7). Chamar sempre DEPOIS do push (ADR-0002 §3). É o último passo da sincronização: ao responder 200, grava devices.last_sync_at e resolve o aviso device_stale do aparelho (CA-17.4, ADR-0011)."
       responses:
@@ -875,6 +879,8 @@ paths:
         - Sincronização
       summary: Envia um lote de até 100 operações da fila do celular
       operationId: pushSyncOps
+      x-roles: []
+      x-roles-nota: "Rota pública no sentido de papel de usuário (PUBLIC_ROUTES): autenticada pelo token do celular (requireDevice)."
       x-requirement: RF-11, CA-11.3, CA-11.7, RF-12, RF-19, CA-19.5, RNF-05, RNF-08, RNF-10
       description: "O lote inteiro roda numa transação. Operação repetida (mesmo op_uid) devolve o resultado guardado, sem aplicar de novo (duplicate=true). Toda operação recebe resultado final: applied, conflict ou rejected; o celular tira da fila. Formato desconhecido de uma operação → 400 SYNC- no lote inteiro e nada é gravado."
       requestBody:
@@ -915,6 +921,7 @@ paths:
         - Conflitos
       summary: Conflitos com as duas versões
       operationId: listConflicts
+      x-roles: [personal]
       x-requirement: RF-12, CA-12.2, CA-12.3
       parameters:
         - name: status
@@ -953,6 +960,7 @@ paths:
         - Conflitos
       summary: "Rosa confere: mantém a que valeu ou troca pela outra"
       operationId: resolveConflict
+      x-roles: [personal]
       x-requirement: RF-12, CA-12.2, RN-01, CA-17.3
       description: "swap passa pelas regras normais. Se a regra não deixa (ex.: falta com remarcação, RN-E3) responde 409 e o conflito continua aberto. Resolver fecha o aviso da central."
       parameters:
@@ -994,12 +1002,13 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/notifications":
     get:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      x-status: implementado
+      x-status-nota: "Implementado no app (central de avisos, RF-17)."
       tags:
         - Notificações
       summary: Central de avisos do computador
       operationId: listNotifications
+      x-roles: [personal]
       x-requirement: RF-17, CA-17.2, RF-18, CA-18.1
       parameters:
         - name: status
@@ -1036,12 +1045,13 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/notifications/{id}/read":
     post:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      x-status: implementado
+      x-status-nota: "Implementado no app (central de avisos, RF-17)."
       tags:
         - Notificações
       summary: Marca como lido (não resolve o assunto)
       operationId: markNotificationRead
+      x-roles: [personal]
       x-requirement: RF-17, CA-17.2
       parameters:
         - name: id
@@ -1066,12 +1076,13 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/notifications/{id}/dismiss":
     post:
-      x-status: planejado
-      x-status-nota: "Ainda não existe no app. Contrato reservado (ADRs 0002 a 0011); não usar como referência de implementação hoje."
+      x-status: implementado
+      x-status-nota: "Implementado no app (central de avisos, RF-17)."
       tags:
         - Notificações
       summary: "Dispensa um aviso que não exige ação (ex.: \"não vai remarcar\")"
       operationId: dismissNotification
+      x-roles: [personal]
       x-requirement: RF-17, CA-17.3, CA-18.3
       description: "Aviso com requires_action=true (backup falhando, conflito, celular 3 dias sem sincronizar) não pode ser dispensado: 409."
       parameters:
@@ -1099,10 +1110,13 @@ paths:
           $ref: "#/components/responses/ServerError"
   "/notifications/{id}/undo":
     post:
+      x-status: implementado
+      x-status-nota: "Implementado no app (desfazer da central de avisos)."
       tags:
         - Notificações
       summary: "Desfaz a dispensa (ou a marca de lido) de um aviso dentro da janela do Desfazer"
       operationId: undoNotification
+      x-roles: [personal]
       x-requirement: RF-17, CA-18.3, fluxos.md (Não vai remarcar, Desfazer 5 s)
       description: "Janela de 5 s desde a dispensa ou a marca de lido (fluxos.md, pacote-front.md). O servidor aceita mais 3 s de folga (UNDO_GRACE_MS), porque o aviso é gravado antes de o toast aparecer. Dispensa desfeita: o aviso volta a ficar aberto; o lido só volta a zero se foi gravado pela mesma dispensa. Fora da janela, já resolvido ou com outro aviso aberto do mesmo assunto: 409."
       parameters:
@@ -1136,6 +1150,7 @@ paths:
         - Backup
       summary: Situação do backup (último backup, resultado, destino e retenção)
       operationId: getBackupStatus
+      x-roles: [superuser]
       description: "Mostra o último backup e o resultado, o tamanho, o próximo horário, se o destino está configurado, a retenção (30 dias para o banco) e o alerta. O alerta aparece se passarem 26 h sem backup bem-sucedido. O job diário no servidor envia cópia criptografada para outra hospedagem (ADR-0014)."
       x-requirement: RF-14, CA-14.1, CA-14.4, CA-14.5
       responses:
@@ -1157,6 +1172,7 @@ paths:
         - Backup
       summary: Roda um backup agora (envia a cópia para a outra hospedagem)
       operationId: runBackupNow
+      x-roles: [superuser]
       x-requirement: RF-14, CA-14.1, CA-14.2, RN-08
       description: "Não espera o horário do cron. Responde quando termina, com status ok ou failed (código BKP-). Usa o mesmo destino e a mesma retenção do job diário: 30 dias para o banco. Se passarem 26 h sem backup bem-sucedido, GET /backup traz o alerta."
       responses:
@@ -1267,6 +1283,7 @@ paths:
         - Atendimentos
       summary: Até 3 melhores horários e a agenda de 7 dias com lotado/livre
       operationId: getRescheduleSuggestions
+      x-roles: [personal]
       x-requirement: RF-18, CA-18.2, CA-18.4, RN-09
       description: Só para atendimento com falta e ainda sem remarcação. Regra em shared/domain/reschedule-suggestions.js.
       parameters:
@@ -2716,7 +2733,7 @@ paths:
           in: query
           schema:
             type: string
-          description: Código do erro (ex.: AUTH-306, ERRO-500)
+          description: "Código do erro (ex.: AUTH-306, ERRO-500)"
         - name: user
           in: query
           schema:
@@ -3585,7 +3602,7 @@ components:
             - superuser
         contact:
           type: string
-          description: Telefone ou e-mail de contato (dado pessoal: nunca vai para log)
+          description: "Telefone ou e-mail de contato (dado pessoal: nunca vai para log)"
         active:
           type: boolean
         last_login_at:
@@ -3654,7 +3671,7 @@ components:
           $ref: "#/components/schemas/AdminUser"
         temporary_password:
           type: string
-          description: Senha provisória de 16 caracteres em 4 grupos (ex.: Abcd-2345-EFGH-kmnp). Mostrada uma única vez.
+          description: "Senha provisória de 16 caracteres em 4 grupos (ex.: Abcd-2345-EFGH-kmnp). Mostrada uma única vez."
     AdminDeleteResult:
       type: object
       required:
@@ -3914,7 +3931,7 @@ components:
           maximum: 100
         disk_low:
           type: boolean
-          description: true abaixo de 1 GB (CA-16.2); o alerta DISK-301 sai junto em alerts
+          description: true abaixo do limite de alerta (padrão 1 GB, CA-16.2; o superuser pode ajustar em admin-settings); o alerta DISK-301 sai junto em alerts
         alerts:
           type: array
           items:
@@ -4661,7 +4678,7 @@ components:
             - update
             - absence
             - device_stale
-          description: "Central da Rosa. disk_low e backup_failed não são mais criados aqui: ficam só na saúde do painel do superuser. device_stale = celular 72 h sem sincronizar (CA-17.4): ref_type=device, ref_id=UUID do celular, requires_action=true, target_route=/configuracoes/celular?celular={id}"
+          description: "Central da Rosa. Criados hoje pelo app: conflict (RF-12) e absence (RF-18). backup_failed, disk_low, update e device_stale são aceitos pelo banco, mas NÃO têm produtor hoje: backup_failed e disk_low ficam no painel do superuser; device_stale (CA-17.4, celular 72 h sem sincronizar) depende de um job que ainda não existe. [DECISÃO PENDENTE DO ALLAN: implementar ou descartar o aviso device_stale; ver docs/arquitetura/pendencias-de-decisao.md] Quando houver aviso device_stale: ref_type=device, ref_id=UUID do celular, requires_action=true, target_route=/configuracoes/celular?celular={id}"
         ref_type:
           type: string
           description: "Texto; vazio quando não há alvo"
@@ -4886,8 +4903,6 @@ components:
           required:
             - conflicts_open
             - notifications_unread
-            - backup_alert
-            - disk_low
           properties:
             conflicts_open:
               type: integer
@@ -4895,21 +4910,4 @@ components:
             notifications_unread:
               type: integer
               description: CA-17.2
-            backup_alert:
-              oneOf:
-                - type: "null"
-                - type: object
-                  required:
-                    - message
-                    - error_code
-                  properties:
-                    message:
-                      type: string
-                    error_code:
-                      type: string
-                      pattern: "^(BKP|SYNC|NET|DISK|UPD|AUTH)-\\d{3}$"
-                      example: SYNC-101
-              description: CA-14.4
-            disk_low:
-              type: boolean
-              description: CA-16.2
+          description: "Removidos em 23/12/2026: backup_alert (CA-14.4) e disk_low (CA-16.2). O servidor não devolve mais esses campos (server/services/dashboard.js) e o app não os usa. O alerta de backup está em GET /backup; o aviso de disco, em GET /system/status."
