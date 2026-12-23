@@ -10,6 +10,7 @@ import { ConfirmDialog, Field } from '../../components/ui.jsx';
 import { TabBar, TabPanel } from '../../components/TabBar.jsx';
 import { getErrorCode } from '../../../shared/domain/error-codes.js';
 import { TypeToConfirmDialog } from '../../components/TypeToConfirmDialog.jsx';
+import { mostrarAcoesDeDados } from '../../lib/recursos-de-producao.js';
 import { ErrorNotice } from './AdminStatus.jsx';
 import { serverFailure } from './admin-rules.js';
 import { PasswordSettings } from '../settings/PasswordForm.jsx';
@@ -314,7 +315,7 @@ function SystemTab() {
           </dl>
         </div>
       </section>
-      <DataActions />
+      {mostrarAcoesDeDados(import.meta.env.PROD) && <DataActions />}
     </div>
   );
 }

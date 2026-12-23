@@ -1569,6 +1569,7 @@ paths:
       tags:
         - Painel
       summary: Recarrega a demonstração
+      description: Indisponível em produção (404). Só fora de produção.
       operationId: resetDemo
       x-requirement: RF-01
       responses:
@@ -1588,6 +1589,7 @@ paths:
       tags:
         - Painel
       summary: Começa do zero
+      description: Indisponível em produção (404). Só fora de produção.
       operationId: clearAll
       x-requirement: RF-01
       responses:

@@ -155,9 +155,13 @@ export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}
       assessment_interval_days: Number(getSetting(db, 'assessment_interval_days') ?? 60),
     };
   }));
-  api.post('/demo/reset', r(() => { seedDemo(db, uploadsDir); return { ok: true }; }));
+  // Decisão do Allan (23/12/2026): apagar e restaurar demonstração não existem em produção (404, sem executar nada).
+  const foraDeProducao = (handler) => (req, res, next) => (
+    process.env.NODE_ENV === 'production' ? res.status(404).json({ error: 'Rota não encontrada.' }) : handler(req, res, next)
+  );
+  api.post('/demo/reset', foraDeProducao(r(() => { seedDemo(db, uploadsDir); return { ok: true }; })));
   // Começar do zero: apaga tudo e mantém só as medidas padrão (uso real).
-  api.post('/demo/clear', r(() => { clearAll(db, uploadsDir); return { ok: true }; }));
+  api.post('/demo/clear', foraDeProducao(r(() => { clearAll(db, uploadsDir); return { ok: true }; })));
 
   // Modelo configurável da anamnese
   api.get('/anamnesis-schema', r(() => health.getAnamnesisSchema(db)));

@@ -388,6 +388,7 @@ Pendente de aprovação: confirmar se o recarregamento automático sem marcaçõ
 ## T-29 — Administração > Configurações > Sistema: Dados (a aprovar pelo Allan)
 
 Decisão do Allan (23/12/2026): apagar tudo e restaurar a demonstração saem da tela da Rosa e ficam só com o superuser, na aba Sistema. Os dois apagam dados reais; a digitação da frase libera o botão.
+Decisão do Allan (23/12/2026): em produção estas duas ações não existem (a tela esconde o card e o servidor responde 404). Só em desenvolvimento.
 
 - Título da seção: "Dados"
 - Aviso: "Cuidado: estas ações apagam dados reais e não têm como ser desfeitas."

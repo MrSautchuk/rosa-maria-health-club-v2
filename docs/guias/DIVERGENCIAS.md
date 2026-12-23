@@ -20,9 +20,10 @@ Cada item diz: **o que o código faz** (arquivo), **o que a decisão diz** e **s
 
 - **Decisão do Allan (23/12/2026):** "Apagar tudo e começar do zero" e "Restaurar demonstração" são só do
   superuser. Saíram da tela da Rosa e foram para Administração > Configurações > Sistema, com digitação de frase.
+  Em produção essas duas ações não existem: a tela esconde o card e o servidor responde 404. Só em desenvolvimento.
 - **Código:** `shared/domain/permissions.js` (`POST /demo/reset` e `/demo/clear` = `superuser`);
   `src/features/admin/AdminSettingsPage.jsx` (`DataActions`).
-- **Pendência:** textos em `docs/design/textos-da-interface.md` (T-29), a aprovar pelo Allan.
+- **Pendência:** aprovação do Allan dos textos em `docs/design/textos-da-interface.md` (T-29), já com a linha de produção.
 
 ## Média prioridade
 
