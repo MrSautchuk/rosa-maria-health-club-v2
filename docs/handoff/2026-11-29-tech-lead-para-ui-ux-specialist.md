@@ -1,3 +1,5 @@
+> **HISTÓRICO — substituído pelas decisões de 20–22/12/2026.** Não usar como fonte de decisão: o sistema roda na nuvem (Oracle, HTTPS), com login por usuário e senha, backup criptografado no Cloudflare R2, trava por digital (ADR-0015) e envio em segundo plano só no Android (ADR-0016). Este texto fica para registro.
+
 # Handoff — rosa-maria-health-club: tech-lead → ui-ux-specialist
 
 Etapa: 3 · Aprovação 1 (spec) e aprovação 2 (stack, Opção A) em 29/11/2026, ambas do Allan.
