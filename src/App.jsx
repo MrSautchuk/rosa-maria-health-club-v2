@@ -35,6 +35,7 @@ import { NutricionistaSettingsPage } from './features/nutricionista/Nutricionist
 import { PortalEmPreparacao } from './features/nutricionista/PortalEmPreparacao.jsx';
 import { AdminAtalho } from './features/admin/AdminAtalho.jsx';
 import { EmptyState, Brand, Monogram } from './components/ui.jsx';
+import { armazenamentoLocal } from './lib/armazenamento-local.js';
 import { telaInicialDoPapel, TELA_PORTAL_EM_PREPARACAO } from '../shared/domain/tela-inicial-por-papel.js';
 
 /** Central de avisos no celular (mesma tela, largura de celular). */
@@ -68,7 +69,7 @@ function MobileSync() {
   useEffect(() => {
     const platform = detectPlatform(globalThis.navigator?.userAgent);
     if (!platform) return undefined;
-    const storage = globalThis.localStorage;
+    const storage = armazenamentoLocal();
     const loop = createSyncLoop({ onRevoked: ({ discarded, code }) => toast.error(revokedMessage({ discarded, code })) });
     if (isRevokedMarked(storage)) { loop.start(); return () => loop.stop(); }
     ensureDevice({ storage, post: (url, body) => api.post(url, body), platform })

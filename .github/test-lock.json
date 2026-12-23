@@ -1,6 +1,7 @@
 {
   "tests_dir": "tests",
   "files": {
+    "acessibilidade-nuvem.test.js": "733dc2390f16f53bd919157e8d1ace1b9302ea9db8e80434f3b570005fb33d31",
     "admin-format.test.js": "95bb9eed47a5463416538db34c53cb6bb3b9642268c0b2a72fea2b793796e913",
     "admin-rules.test.js": "430060bc09373f7dcdc4d0abeaec410ea2d5f71ca28d5b50707170509767a781",
     "admin-students-cascata.test.js": "65a41ca9a2b5786c45d251a1ee2db5349b3e4787493319dcba23cd037135b4da",
@@ -8,6 +9,7 @@
     "admin.test.js": "076b8d617c6e6a1407163574cb715cc9b41a7b7e012b7c4b51120be48b9b56cf",
     "api-contract.test.js": "0d63bac2d2e0e4db793574c4a94b34cf91ebee1981308a4cb26226841985eb16",
     "app-lock.test.js": "4608dcebb64a34bd9ba7a1f09ab999106b8036f098d1f6b96dd4b4f3d07939db",
+    "armazenamento-local.test.js": "1e9b8f960349ea1f06d827215df94af2e252d24210934a38094a12ad7f042fd1",
     "assessment-uid-idempotencia.test.js": "02cc84f563a6d45bc7ba2d5d17f6103312195ad3857224140d467ccb2b773d42",
     "auth.test.js": "a55c92638e4b6a7e472e234924bbcf701e85d41e754da9d8ddbef2be8e8fd5e1",
     "backup-crypto.test.js": "fb92b12715659289890f4e3b28352200ed277ba6b779205b4b04cddd5a816ed0",

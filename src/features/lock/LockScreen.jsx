@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Lock } from 'lucide-react';
 import { EmptyState } from '../../components/ui.jsx';
 import { authenticateDevice } from '../../lib/app-lock.js';
+import { armazenamentoLocal } from '../../lib/armazenamento-local.js';
 
 // Textos: docs/design/textos-da-interface.md, T-05 (trava do celular, ADR-0015).
 export const LOCK_TEXT = {
@@ -23,7 +24,7 @@ export function LockScreen({ byIdle = false, onUnlocked, onNoLock, onPassword })
   async function unlock() {
     setBusy(true);
     setError('');
-    const result = await authenticateDevice(globalThis.localStorage);
+    const result = await authenticateDevice(armazenamentoLocal());
     setBusy(false);
     if (result.status === 'ok') return onUnlocked();
     if (result.status === 'no-lock') return onNoLock();
