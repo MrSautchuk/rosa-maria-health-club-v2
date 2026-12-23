@@ -43,7 +43,8 @@ Na aprovação 3 o Allan decidiu:
 - Novo tipo de aviso `device_stale` em `notifications`: `ref_type = 'device'`, `ref_id` = UUID do
   celular, `requires_action = 1` (não se dispensa; `POST /notifications/{id}/dismiss` responde 409),
   `target_route = /configuracoes/celular?celular={id}`, textos de T-07.11.
-- **Quem cria:** o job `server/jobs/device-stale-check.js`, ao ligar o servidor e a cada 1 hora:
+- **Estado (23/12/2026): NÃO IMPLEMENTADO.** O job `server/jobs/device-stale-check.js` não existe (a pasta `server/jobs/` não existe) e nenhum código cria o aviso `device_stale`: `server/services/devices.js` só renomeia e resolve. O CA-17.4 não está entregue. [DECISÃO PENDENTE DO ALLAN: implementar o job ou descartar o aviso de 3 dias; ver pendencias-de-decisao.md]
+- **Desenho original (não implementado):** o job `server/jobs/device-stale-check.js`, ao ligar o servidor e a cada 1 hora:
   para cada celular ativo com `COALESCE(last_sync_at, created_at)` há 72 h ou mais, cria o aviso
   (`INSERT ... ON CONFLICT DO NOTHING`; o índice `ux_notifications_open` garante um por celular).
   Um job de hora em hora não pesa num computador modesto e o aviso pode atrasar no máximo 1 h.

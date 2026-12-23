@@ -176,8 +176,7 @@ já foi estudado vale. Funciona na Oracle sem Docker, porque é só Node e SQLit
 
 ## O que muda no resto do projeto quando isto for implementado
 
-- `docs/arquitetura/openapi.yaml`: as rotas `/sync/*` e `/conflicts*` já estão como `x-status: planejado`;
-  trocar para `x-roles: personal` e remover qualquer menção a `x-local-only`.
+- `docs/arquitetura/openapi.yaml`: as rotas `/sync/*` e `/conflicts*` estão no contrato e no app, sem `x-status` (conferido em 23/12/2026; o texto anterior estava errado). `/sync/*` é autenticado pelo token do celular (`x-roles: []`, como as rotas públicas de papel); `/conflicts*` é `personal`. `x-local-only` foi removido do contrato.
 - ADR-0004 e ADR-0009 ficam como **superados** pelo ADR-0012 (login) e por esta revisão.
 - ADR-0011 (nome do celular e aviso de 3 dias): reaproveita o conceito de "aviso de pendência" daqui.
 - Cards #28 (sincronização) e #29 (conflitos) passam a seguir este ADR.
