@@ -29,6 +29,7 @@
     "conflicts.test.js": "532fff60d3279aa0da85c19561fb0e990d4615bb90c053c8606cd4e546167742",
     "conflitos-fk-migracao.test.js": "bd933a74caabbe00cc5f969b3281426c666ac92f725dbc4ac6516aba92eb31db",
     "contrast-tokens.test.js": "1697af3d1d8c3b3e87e7f3670102b7a6aa36dc250b8b3263167cb27f986cd269",
+    "device-stale-job.test.js": "7fef6510289a41aeeef41529aa52d2811deefd573ce5b94ae82cbaa8165e8e9d",
     "device-staleness.test.js": "1e505989b59470cb8c72fa4df351f86831482ee2efb85e316d7d09a066b8b269",
     "device-token.test.js": "52a6612a82080ed25c56a4c00ab304f363dfb7c0420ea77bbddac5ee4bdc6a00",
     "devices-routes.test.js": "0a79262ea580f201f972f7e5611a0dec7308e452a29de1a0a82b81da42ed0e6c",
