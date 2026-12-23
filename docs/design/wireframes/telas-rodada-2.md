@@ -13,6 +13,8 @@ hora no celular (W04, W05, W16), W06 (recuperação), "Trocar" senha protegido (
 
 Revisado em 20/12/2026 pelo ADR-0009: no celular (W04, W05, W05b, W16), o desbloqueio passa a ser o prompt do Android. As seções são marcadas abaixo.
 
+**Revisão de 23/12/2026 (docs, #133):** o sistema roda na nuvem (ADR-0013), com login por usuário e senha (ADR-0012) e backup no Cloudflare R2 (ADR-0014). Partes com código de acesso, código de recuperação, e-mail de backup, rede local, certificado local e Wi-Fi do estúdio estão marcadas como superadas ou como histórico. Textos novos ou alterados estão marcados "a aprovar pelo Allan". Telas que dependem de decisão do Allan estão em `docs/handoff/pendencias-de-decisao.md`.
+
 Regras comuns: alvos ≥ 48 px no celular (≥ 24 px exigido pelo WCAG 2.2, 2.5.8); ação principal na
 metade de baixo no celular; erro junto ao campo com ícone + texto; código de erro sempre visível
 quando é falha de ambiente (`Cód. de erro XXX-000`).
@@ -20,6 +22,8 @@ quando é falha de ambiente (`Cód. de erro XXX-000`).
 ---
 
 ## W01 — Primeira abertura: como começar (computador) · F1
+
+> *Textos dos cartões superados (ADR-0012 e ADR-0014).* Versão nova, a aprovar pelo Allan: "Começar do zero · O sistema cria a senha provisória do primeiro acesso." / "Restaurar de um backup · Use o arquivo de backup e a chave que está com o Allan." O desenho abaixo é histórico.
 
 ```
 ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
@@ -44,6 +48,8 @@ quando é falha de ambiente (`Cód. de erro XXX-000`).
 - Estados: carregando (esqueleto dos 2 cartões); erro ao gerar → `notice-danger` + "Tentar de novo".
 
 ## W02 — Seus códigos (mostrados uma única vez) · CA-13.1, RN-05
+
+> *HISTÓRICO — superado (ADR-0012, 20/12/2026): não há mais código de acesso nem código de recuperação. A tela substituta é a de senha provisória mostrada uma vez (T-19.6 para o administrador; desenho a fazer, a aprovar pelo Allan).*
 
 ```
 ▓ PRIMEIRA CONFIGURAÇÃO                ▓
@@ -86,6 +92,8 @@ quando é falha de ambiente (`Cód. de erro XXX-000`).
 - Computador: os dois blocos lado a lado (grid 2 col), caixa e botão abaixo, centralizados.
 
 ## W03 — Tela travada (computador) · CA-13.2, CA-13.4
+
+> *Superado no campo de entrada (ADR-0012): o campo de código de acesso e a "espera crescente" com código saem; a entrada passa a ser usuário e senha (desenho a fazer, a aprovar pelo Allan). A regra de travar após 15 min sem uso (RN-11) segue válida.*
 
 ```
 ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
@@ -145,7 +153,7 @@ link "Usar a digital" (quando cadastrada) e "Esqueci o código" → folha com T-
 Sem tela própria para a digital. Ao abrir do zero ou voltar depois de mais de 5 min fora, a casca nativa mostra o prompt do Android: digital ou rosto, com PIN ou padrão junto (Android 9 e 10: botão "Usar o bloqueio do celular"; Android 7 e 8: só PIN ou padrão). Enquanto ele está aberto, a página mostra só a tela travada, sem dados.
 
 - **W05b** (cadastro da digital): removida. O app não cadastra digital.
-- **W05c** (código mudou no computador): pendente; depende do código no celular (ver dúvidas).
+- **W05c**: *superado (ADR-0012), não há código de acesso a trocar.*
 - Celular sem bloqueio de tela: abre sem trava, com o aviso fixo "Este celular não tem bloqueio de tela. Configure um para proteger os dados da Rosa."
 - Sessão vencida: tela de login (ADR-0012), ainda sem desenho.
 
@@ -167,12 +175,14 @@ Sem tela própria para a digital. Ao abrir do zero ou voltar depois de mais de 5
 - **W05b** (1ª vez): "QUER ABRIR COM A DIGITAL?" / "É mais rápido que digitar a senha. A senha
   continua valendo." → `[ USAR A DIGITAL ]` `( Agora não )`. Pode ligar depois em Ajustes do app.
 - **W05c** (código mudou no computador): "O CÓDIGO DE ACESSO MUDOU" / campo RM- / `[ CONFIRMAR ]`.
-- Falhou 3× → cai no W04 com T-05.5. Endereço por IP → só W04, com a linha T-05.6.
+- Falhou 3× → cai no W04 com T-05.5. Endereço por IP: superado (ADR-0013), sem a linha T-05.6.
 - Abre sozinho ao voltar do segundo plano ou da tela bloqueada (é o caso mais comum do dia: a Rosa
   bloqueia o celular entre um aluno e outro). O pedido de digital do próprio aparelho **não** conta
   como "foi para segundo plano" (não pode travar de novo em loop).
 
 ## W06 — Esqueci o código: redefinir com o código de recuperação (computador) · CA-13.5
+
+> *HISTÓRICO — superado (ADR-0012 e ADR-0014): não há código de recuperação. A redefinição de senha é feita pelo administrador no painel (a desenhar, a aprovar pelo Allan).*
 
 ```
 ▓ ← SISTEMA TRAVADO                    ▓
@@ -210,6 +220,8 @@ Sem tela própria para a digital. Ao abrir do zero ou voltar depois de mais de 5
   `surface-sunken`, 6,0:1). Some quando envia (CA-11.3).
 
 ### W07b — Central de notificações no celular · CA-17.1
+
+> *O aviso de 3 dias deste desenho (texto com "Wi-Fi do estúdio" e "computador ligado") é superado: usar T-07.12 (sem Wi-Fi do estúdio nem computador ligado; ADR-0013). Textos a aprovar pelo Allan.*
 
 ```
 ▓ ← AVISOS                             ▓
@@ -381,13 +393,14 @@ Sem tela própria para a digital. Ao abrir do zero ou voltar depois de mais de 5
 ```
 ▓ CONFIGURAÇÕES                                ▓
   [Acesso] [Backup] [Celular] [Sistema]          abas (4 itens)
+  [Histórico: o alerta de backup fica só no painel admin, decisão (f); não aparece nesta tela]
   ┌ ! Alerta, estamos enfrentando problemas ao realizar o backup ┐
   │   | Cód. de erro BKP-101                    (só quando há)   │
   └──────────────────────────────────────────────────────────────┘
-  BACKUP POR E-MAIL
-  E-mail que recebe o backup [ backup.rosamaria@gmail.com ]
-  Horário do backup          [ 05:00 ▾ ]   dica: com o computador ligado
-  Senha do e-mail            ✓ Configurada pelo Allan   ‹Trocar› → W12b
+  BACKUP EM OUTRA HOSPEDAGEM (a aprovar pelo Allan; ADR-0014)
+  Hospedagem (Cloudflare R2)   configurada pelo Allan, sem campo de e-mail
+  Horário do backup          [ 05:00 ▾ ]   dica: roda no servidor, todo dia
+  (sem senha de e-mail: campo removido, ADR-0014)
   [ SALVAR ]
 
   ÚLTIMO BACKUP QUE DEU CERTO
@@ -395,16 +408,18 @@ Sem tela própria para a digital. Ao abrir do zero ou voltar depois de mais de 5
   ( Enviar backup de teste )  → "Enviando…" → resultado na linha abaixo
 ```
 
-- Sem e-mail configurado: T-12.9 em `notice-info`, campos vazios, botão de teste desabilitado com motivo.
+- Sem hospedagem configurada: aviso do Allan (a aprovar); botão de teste desabilitado com motivo. (Texto antigo de e-mail superado.)
 - Nunca houve backup: "Ainda não houve nenhum backup. Envie um de teste para conferir."
-- **Faixa de alerta global** (todas as telas do computador, abaixo do letreiro):
+- **Faixa de alerta** (desenho antigo, superado pela decisão (f)): o alerta de backup e de disco fica **só no painel admin**, não nas telas da Rosa. Descrição antiga, para registro:
   `danger` sólido + branco (6,7:1), ícone triângulo, texto exato T-12.1, ‹Ver detalhes›. Não fecha
   (RN-08); some sozinha após um backup bom.
-- **Acesso:** "Trocar código de acesso" (diálogo com o código atual → W02 variante).
+- **Acesso:** troca de senha própria (a desenhar; ADR-0012). Antigo "Trocar código de acesso": superado.
 - **Celular:** W13.
-- **Sistema:** versão, espaço livre, aviso DISK.
+- **Sistema:** versão e banco, só leitura. O aviso de disco fica só no painel admin (decisão (f)).
 
 ### W12b — Trocar a senha do e-mail (só o Allan) · RF-14, RNF-SEG-05
+
+> *HISTÓRICO — superado (ADR-0014, 20/12/2026): não há senha de e-mail de backup. Desenho mantido apenas para registro.*
 
 ```
   ┌ ▓ TROCAR A SENHA DO E-MAIL ▓ ─────────────┐   diálogo
@@ -435,8 +450,8 @@ Sem tela própria para a digital. Ao abrir do zero ou voltar depois de mais de 5
 ```
 ▓ CONFIGURAÇÕES                                ▓
   [Acesso] [Backup] [Celular] [Sistema]
-  ENDEREÇO PARA O CELULAR
-  https://rosamaria.local:3443   ✓ Certificado instalado
+  ENDEREÇO DO SISTEMA
+  https://rosamaria.204.216.176.48.sslip.io   (HTTPS; sem certificado a instalar)
   CELULARES CONECTADOS
   ┌───────────────────────────────────────────────────┐
   │ GALAXY A12                         ( Renomear )   │
@@ -447,7 +462,7 @@ Sem tela própria para a digital. Ao abrir do zero ou voltar depois de mais de 5
   │ ! Não envia há 3 dias · última: 26/11 às 18:02    │  warning: ícone + texto
   │                       ‹ Desconectar este celular ›│
   └───────────────────────────────────────────────────┘
-  Vazio: Nenhum celular conectado. Abra o endereço acima no celular e digite o código de acesso.
+  Vazio: Nenhum celular conectado. Abra o endereço acima no celular e entre com usuário e senha. *(a aprovar pelo Allan)*
 ```
 
 - Nome automático pelo modelo do aparelho ao conectar (T-12.23). **Renomear** abre diálogo com o
@@ -455,7 +470,7 @@ Sem tela própria para a digital. Ao abrir do zero ou voltar depois de mais de 5
   avisos e nos conflitos dali em diante.
 - "Desconectar" fica longe do "Renomear" (link no rodapé da linha) e pede confirmação T-12.14.
 - Celular: linhas empilhadas, botões em largura total. Carregando: 2 linhas-esqueleto. Erro: T-00.2.
-- Endereço e certificado vêm de `GET /info` e `GET /system/status`; o nome na rede é do card #32/#37.
+- Endereço vem de `GET /info`. Sem certificado local (nuvem, ADR-0013). Nome fixo na rede: superado.
 
 ## W14 — Restaurar backup (computador novo) · CA-14.6
 
@@ -466,9 +481,9 @@ Sem tela própria para a digital. Ao abrir do zero ou voltar depois de mais de 5
   └ rosamaria-2026-11-26.rmbackup ✓ ──────────────┘
   [ CONTINUAR ]
 ---------------------------------------------- Passo 2 de 2
-  Código de recuperação (com o Allan)
-  [ RM-____-____-____-____ ]  aceita colar; maiúsculas e traços automáticos
-  [ RESTAURAR ]   → "Restaurando… não desligue o computador" (passos com ✓)
+  Chave de restauração (com o Allan) *(a aprovar pelo Allan; ADR-0014)*
+  [ campo da chave ]
+  [ RESTAURAR ]   → "Restaurando… não desligue o servidor" (passos com ✓)
 ```
 
 ## W15 — Celular sem conexão (2 min) · CA-16.4 · NET-102 (revisado em 21/12/2026)

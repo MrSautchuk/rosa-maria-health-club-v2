@@ -1,3 +1,5 @@
+> **HISTÓRICO — substituído pelas decisões de 20–22/12/2026.** Não usar como fonte de decisão: o sistema roda na nuvem (Oracle, HTTPS), com login por usuário e senha, backup criptografado no Cloudflare R2, trava por digital (ADR-0015) e envio em segundo plano só no Android (ADR-0016). Este texto fica para registro.
+
 # Handoff: Rosa Maria Health Club, test-engineer → backend-specialist
 
 Etapa: 4 (TDD), card Taiga #26 "[Rosa Maria] 01 — Lista de códigos de erro" (id 9749179) · Aprovação:

@@ -1,5 +1,9 @@
 import { Component } from 'react';
 import { resumoDoErro } from '../lib/erro-tela.js';
+import { applyWipe } from '../lib/local-copy.js';
+import { readQueue } from '../lib/sync-outbox.js';
+import { withBgStore, clearOutboxMirror } from '../lib/bg-sync-store.js';
+import { planoApagarDoAparelho, textoConfirmacaoApagar } from '../lib/saida-tela-erro.js';
 
 const ESTILO_TELA = {
   minHeight: '100dvh',
@@ -53,6 +57,17 @@ const ESTILO_BOTAO_SECUNDARIO = {
   color: 'var(--text, #f4f1ea)',
 };
 
+const ESTILO_CONFIRMACAO = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '12px',
+  width: '100%',
+  padding: '14px',
+  borderRadius: '8px',
+  border: '1px solid var(--gold, #d4af62)',
+  background: 'var(--surface, #141417)',
+};
+
 const ESTILO_DETALHES = {
   width: '100%',
   padding: '12px 14px',
@@ -83,9 +98,12 @@ export function registrarErrosGlobais() {
 export class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
-    this.state = { resumo: null, saindo: false };
+    this.state = { resumo: null, saindo: false, confirmando: false, pendentes: 0 };
     this.recarregar = this.recarregar.bind(this);
     this.sair = this.sair.bind(this);
+    this.pedirApagar = this.pedirApagar.bind(this);
+    this.cancelarApagar = this.cancelarApagar.bind(this);
+    this.apagarESair = this.apagarESair.bind(this);
   }
 
   static getDerivedStateFromError(erro) {
@@ -100,8 +118,34 @@ export class ErrorBoundary extends Component {
     window.location.reload();
   }
 
+  /** Encerra a sessão e mantém a cópia local e a fila (decisão do Allan, 23/12/2026). */
   async sair() {
     this.setState({ saindo: true });
+    await this.encerrarSessao();
+  }
+
+  /** Abre a confirmação de "Sair e apagar", com a quantidade de marcações não enviadas. */
+  pedirApagar() {
+    this.setState({ confirmando: true, pendentes: readQueue(globalThis.localStorage).length });
+  }
+
+  cancelarApagar() {
+    this.setState({ confirmando: false });
+  }
+
+  /** Apaga a cópia, a fila e as fotos deste aparelho; depois encerra a sessão. Falha ao apagar não trava a saída. */
+  async apagarESair() {
+    this.setState({ saindo: true, confirmando: false });
+    try {
+      await applyWipe(planoApagarDoAparelho(), globalThis.localStorage);
+      await withBgStore((store) => clearOutboxMirror(store));
+    } catch (erro) {
+      console.error('[ErrorBoundary] falha ao apagar os dados deste aparelho:', erro);
+    }
+    await this.encerrarSessao();
+  }
+
+  async encerrarSessao() {
     try {
       await fetch('/api/auth/logout', {
         method: 'POST',
@@ -116,7 +160,7 @@ export class ErrorBoundary extends Component {
   }
 
   render() {
-    const { resumo, saindo } = this.state;
+    const { resumo, saindo, confirmando, pendentes } = this.state;
     if (!resumo) return this.props.children;
 
     return (
@@ -130,7 +174,24 @@ export class ErrorBoundary extends Component {
           <button type="button" style={ESTILO_BOTAO_SECUNDARIO} onClick={this.sair} disabled={saindo}>
             {saindo ? 'Saindo…' : 'Sair'}
           </button>
+          {!confirmando && (
+            <button type="button" style={ESTILO_BOTAO_SECUNDARIO} onClick={this.pedirApagar} disabled={saindo}>
+              Sair e apagar os dados deste aparelho
+            </button>
+          )}
         </div>
+        {confirmando && (
+          <div role="alertdialog" aria-labelledby="titulo-apagar-aparelho" style={ESTILO_CONFIRMACAO}>
+            <p id="titulo-apagar-aparelho" style={{ margin: 0, color: 'var(--on-dark-strong, #ffffff)', fontWeight: 700 }}>
+              Apagar os dados deste aparelho?
+            </p>
+            <p style={{ margin: 0 }}>{textoConfirmacaoApagar(pendentes)}</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+              <button type="button" style={ESTILO_BOTAO_PRIMARIO} onClick={this.apagarESair}>Apagar e sair</button>
+              <button type="button" style={ESTILO_BOTAO_SECUNDARIO} onClick={this.cancelarApagar}>Cancelar</button>
+            </div>
+          </div>
+        )}
         <details style={ESTILO_DETALHES}>
           <summary style={ESTILO_RESUMO}>Detalhes técnicos</summary>
           <p style={{ margin: '8px 0 0' }}>{resumo.nome}: {resumo.mensagem}</p>

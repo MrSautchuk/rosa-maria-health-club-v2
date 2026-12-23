@@ -4,11 +4,14 @@
 import { getSetting, tx } from '../db.js';
 import { AppError, notFound } from './errors.js';
 import { writeAudit } from './admin-logs.js';
+import { CAMPOS_INBODY_CHAVES, normalizarNomeColuna } from '../../shared/domain/inbody-columns.js';
 
 export const NUTRITIONIST_SECTIONS = Object.freeze(['profile', 'inbody', 'report', 'notices']);
 
-// Campos do exame que a importação da planilha vai ler (só o cadastro do mapeamento aqui).
-export const INBODY_FIELDS = Object.freeze([
+// Campos do exame aceitos no mapeamento: todo o catálogo da planilha (shared/domain/inbody-columns.js).
+export const INBODY_FIELDS = CAMPOS_INBODY_CHAVES;
+// Campos mostrados na tela de configurações (a lista completa vale para a importação).
+const CAMPOS_DA_TELA = Object.freeze([
   'test_date', 'weight', 'skeletal_muscle_mass', 'body_fat_mass', 'body_fat_percent',
   'bmi', 'visceral_fat_level', 'basal_metabolic_rate',
 ]);
@@ -18,7 +21,7 @@ const NOTICE_KEYS = Object.freeze(['assessment_due', 'anamnesis_due', 'new_inbod
 export function defaultsFor() {
   return {
     profile: { name: '', contact: '', registration: '' },
-    inbody: { columns: Object.fromEntries(INBODY_FIELDS.map((field) => [field, field === 'test_date' ? 'Test Date / Time' : ''])) },
+    inbody: { columns: Object.fromEntries(CAMPOS_DA_TELA.map((field) => [field, field === 'test_date' ? 'Test Date / Time' : ''])) },
     report: { header: '', signature: '' },
     notices: { assessment_due: true, anamnesis_due: true, new_inbody_exam: true },
   };
@@ -106,6 +109,7 @@ export function validateSection(section, body = {}) {
         for (const field of Object.keys(cols)) {
           const value = typeof cols[field] === 'string' ? cols[field].trim() : cols[field];
           if (!plainText(value, 80)) errors.columns = 'Cada coluna: texto simples, até 80 caracteres.';
+          else if (value !== '' && !normalizarNomeColuna(value)) errors.columns = 'Nome de coluna sem letras ou números.';
           else values[field] = value;
         }
         if (!errors.columns) clean.columns = values;
@@ -132,6 +136,32 @@ function allowed(input, keys, errors) {
   }
 }
 
+// Duas colunas configuradas com o mesmo nome (depois de normalizado) fariam um dado ser lido em dois campos.
+function assertColumnsDistinct(columns) {
+  const vistos = new Map();
+  for (const [field, header] of Object.entries(columns)) {
+    const nome = normalizarNomeColuna(header);
+    if (!nome) continue;
+    if (vistos.has(nome)) {
+      throw new AppError(422, 'Confira os campos destacados.', { errors: { columns: 'Duas colunas não podem ter o mesmo nome.' } });
+    }
+    vistos.set(nome, field);
+  }
+}
+
+/**
+ * Mapeamento da balança para o motor de importação: campo -> nome do cabeçalho configurado.
+ * Só traz os campos preenchidos (vazio = nome padrão do catálogo).
+ */
+export function sobrescritasDaBalanca(db, userId) {
+  const columns = readNutritionistSettings(db, userId).inbody.columns;
+  const out = {};
+  for (const [field, header] of Object.entries(columns)) {
+    if (INBODY_FIELDS.includes(field) && typeof header === 'string' && header.trim() !== '') out[field] = header.trim();
+  }
+  return out;
+}
+
 /** Grava uma seção (a conta da nutricionista logada) e registra na trilha só os nomes dos campos. */
 export function saveNutritionistSection(db, actor, section, body = {}) {
   const { clean, errors } = validateSection(section, body);
@@ -143,6 +173,7 @@ export function saveNutritionistSection(db, actor, section, body = {}) {
     const stored = storedOf(db, userId);
     const next = { ...stored, [section]: { ...(stored[section] ?? {}), ...clean } };
     if (section === 'inbody') next.inbody.columns = { ...(stored.inbody?.columns ?? {}), ...(clean.columns ?? {}) };
+    if (section === 'inbody') assertColumnsDistinct({ ...before.columns, ...clean.columns });
     db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
       .run(keyOf(userId), JSON.stringify(next));
     if (changed.length) {

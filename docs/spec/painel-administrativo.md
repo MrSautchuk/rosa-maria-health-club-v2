@@ -23,7 +23,7 @@ Dar ao Allan, como operador do sistema, um lugar único para **receber os logs**
    código, por período e por pessoa. O código do erro que a Rosa vê na tela é o mesmo que o Allan procura aqui.
    O detalhe do erro abre dentro da lista (não há rota de detalhe).
 2. **Saúde do sistema:** último backup (ok ou falhou, ADR-0014), última sincronização do celular, espaço em disco e
-   versão instalada. **Alerta de disco:** quando sobrar **menos de 1 GB ou 10% livre** (decisão de 22/12/2026).
+   versão instalada. **Alerta de disco:** quando sobrar **menos de 1 GB** (código atual). **[DECISÃO PENDENTE DO ALLAN: incluir também "10% livre"; o painel antigo dizia "1 GB ou 10%".]** O alerta de disco e o de backup ficam **só** neste painel, não na tela da Rosa (RF-16 CA-16.2, RF-14 CA-14.4).
 3. **Gestão de usuários (criar, alterar e excluir):** o Allan faz tudo pelo painel, sem linha de comando.
    - **Criar:** nome, usuário, papel (`personal`, `nutritionist` ou `superuser`) e telefone/e-mail de contato.
      O sistema gera uma **senha provisória** forte, mostrada uma única vez na tela para o Allan repassar; a pessoa
@@ -34,7 +34,7 @@ Dar ao Allan, como operador do sistema, um lugar único para **receber os logs**
    - **Excluir:** só usuário sem histórico relevante; com histórico, o sistema **desativa** em vez de apagar, para
      preservar a trilha de auditoria. O Allan não consegue excluir nem rebaixar a si mesmo nem o último
      `superuser`. A exclusão pede **confirmação digitando o nome** da pessoa, como ao apagar um repositório no
-     GitHub (decisão de 22/12/2026; a implementação está com outro agente).
+     GitHub (decisão de 22/12/2026).
    - **Lista:** papel, último acesso e estado (ativo, bloqueado, troca de senha pendente).
 4. **Trilha de auditoria:** quem fez o quê e quando nas ações críticas (entradas e falhas, criação e
    desativação de usuários, acesso da nutricionista a dado de saúde, envio e aprovação de exame). A lista mostra
@@ -51,12 +51,12 @@ Dar ao Allan, como operador do sistema, um lugar único para **receber os logs**
 - **Não edita treinos, alunos ou agenda** da Rosa. Suporte é olhar e destravar, não trabalhar no lugar dela. A única
   exceção é excluir aluno, reservada ao superuser (item 5).
 - **Não envia dados para serviço de fora.** Os logs ficam no servidor da Oracle; o Allan os lê entrando em `/admin`.
-- Não é um painel de vários estúdios nem de cobrança (isso é do SaaS, que está parado).
+- Não é um painel de vários estúdios nem de cobrança.
 
 ## Regras de segurança
 - Entrada só com o papel `superuser`; qualquer outro papel recebe 403, e o menu não mostra "Administração".
 - Toda ação do painel entra na trilha de auditoria, inclusive as do próprio Allan.
-- Sessão do painel mais curta que a do app: a duração ainda não foi decidida.
+- Sessão do painel mais curta que a do app: **[DECISÃO PENDENTE DO ALLAN: duração em minutos da sessão do painel.]**
 - **Sem segundo fator por ora** (decisão de 22/12/2026, para não travar os testes). Fica registrado em
   `docs/arquitetura/implementacoes-futuras.md`.
 - Logs sem senha, sem token, sem CPF e sem conteúdo de saúde. **Retenção: 180 dias** (decisão do Allan em 20/12/2026); depois disso um job apaga os logs. A trilha
@@ -69,10 +69,11 @@ Dar ao Allan, como operador do sistema, um lugar único para **receber os logs**
   trilha mostra só as ações que o servidor grava hoje.
 
 ## Alerta de erro grave
-Decidido: o Allan recebe **alerta por e-mail** quando surgir um erro grave. Um job agendado (cron) confere os
-logs a cada poucos minutos e envia no máximo um e-mail por tipo de erro por hora, só com código, hora e
-número do pedido (sem dado de saúde). Entra junto com as demais integrações, no fim do projeto; até lá o
-Allan consulta o painel. Os mesmos alertas cobrem o backup que não rodou em 26 h (ADR-0014).
+**[DECISÃO PENDENTE DO ALLAN: alerta por e-mail de erro grave e de backup que não rodou em 26 h, ou só o painel.]**
+Conflito a resolver: a decisão (f) diz que o aviso de disco e de backup fica só no painel. Se o Allan mantiver
+o e-mail, a decisão (f) e RNF-15 precisam de atualização. Enquanto não houver resposta, vale o painel. Se for
+mantido, o formato proposto é: um job agendado (cron) confere os logs a cada poucos minutos e envia no máximo um
+e-mail por tipo de erro por hora, só com código, hora e número do pedido (sem dado de saúde), no fim do projeto.
 
 ## Perguntas em aberto (para a hora de construir)
 - Duração da sessão do painel (pergunta 3 da §13 do pacote de front): ainda sem decisão.

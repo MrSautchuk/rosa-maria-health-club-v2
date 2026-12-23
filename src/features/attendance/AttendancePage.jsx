@@ -74,7 +74,7 @@ export function AttendancePage() {
                 <div className="card-head"><h2 id="h-por-aluno">Por aluno</h2></div>
                 <div className="table-wrap">
                   <table className="table">
-                    <thead><tr><th>Aluno</th><th className="right">Presenças</th><th className="right">Faltas</th><th className="right">Remarcações</th><th className="right">Pendentes</th></tr></thead>
+                    <thead><tr><th scope="col">Aluno</th><th scope="col" className="right">Presenças</th><th scope="col" className="right">Faltas</th><th scope="col" className="right">Remarcações</th><th scope="col" className="right">Pendentes</th></tr></thead>
                     <tbody>
                       {d.students.map((s) => (
                         <tr key={s.student_id}>
@@ -108,7 +108,7 @@ export function AttendancePage() {
                 <>
                 <div className="table-wrap">
                   <table className="table">
-                    <thead><tr><th>Data</th><th>Horário</th><th>Aluno</th><th>Presença</th><th>Remarcação</th></tr></thead>
+                    <thead><tr><th scope="col">Data</th><th scope="col">Horário</th><th scope="col">Aluno</th><th scope="col">Presença</th><th scope="col">Remarcação</th></tr></thead>
                     <tbody>
                       {pageRows.map((r) => (
                         <tr key={r.id}>

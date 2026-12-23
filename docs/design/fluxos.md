@@ -12,7 +12,7 @@ Princípios aplicados já no fluxo:
 
 - **Hick:** uma decisão por tela; no máximo 2 botões com peso (principal + secundário).
 - **Tesler:** o sistema faz o trabalho — gera as senhas provisórias, envia as pendências sozinho, sugere os 3
-  melhores horários, recalcula o "treino realizado", tenta o backup de novo, reencontra o computador.
+  melhores horários, recalcula o "treino realizado", tenta o backup de novo, reconecta ao sistema na nuvem.
 - **Celular sem rede não é erro** (`padroes.md` §1): a marcação aparece na hora com "aguardando envio".
 
 ---
@@ -82,6 +82,8 @@ flowchart TD
 - **RNF-07:** a tela travada é leve e não carrega dados; os dados do dia só são abertos depois do desbloqueio (`pacote-front.md` §6).
 
 ## F3 anterior (substituído pelo ADR-0009 em 20/12/2026; não usar)
+
+> *HISTÓRICO: o diagrama abaixo (código de acesso, endereço por IP, W05c, W16 no celular) não deve ser seguido.*
 
 
 ```mermaid
@@ -154,8 +156,8 @@ flowchart TD
   F --> G[Indicador: 'Conectado ao computador · agora'<br/>'aguardando envio' some]
   F -->|houve conflito| H[F7 — aviso no computador]
   A -->|2 min sem alcançar o sistema| N[W15 Faixa NET-: passo exato para reconectar]
-  A -->|tenta cadastro / remarcação / programação| X[Mensagem: 'Isso só dá para fazer no computador'<br/>CA-11.5]
-  E -->|72 h sem envio que deu certo| S3[Celular: 'Este celular não sincroniza há 3 dias'<br/>Computador: 'O celular Android não sincroniza há 3 dias' — CA-17.4]
+  A -->|tenta cadastro / remarcação / programação| X[Mensagem: 'Isso só dá para fazer no computador'<br/>CA-11.5 — DECISÃO PENDENTE DO ALLAN sobre quais ações]
+  E -->|72 h sem envio que deu certo| S3[Celular: 'Este celular não sincroniza há 3 dias'<br/>Central do sistema: texto de T-07.11, 'O celular {nome} não sincroniza há 3 dias' — CA-17.4]
   S3 -->|próximo envio| G
 ```
 
@@ -230,9 +232,9 @@ flowchart TD
   B --> C[Salvar]
   C --> D[Enviar backup de teste<br/>POST /backup/run]
   D -->|deu certo| E['Backup de teste enviado às 10:42'<br/>último backup atualizado]
-  D -->|falhou| F[Mensagem + Cód. de erro BKP-xxx<br/>alerta vermelho em todas as telas]
+  D -->|falhou| F[Mensagem + Cód. de erro BKP-xxx<br/>alerta só no painel admin, decisão (f)]
   G[Backup do dia falhou] --> F
-  F --> H[Faixa: 'Alerta, estamos enfrentando problemas ao realizar o backup<br/>Cód. de erro BKP-101' · Ver detalhes]
+  F --> H[Painel admin · Saúde do sistema: 'Alerta, estamos enfrentando problemas ao realizar o backup<br/>Cód. de erro BKP-101' · Ver detalhes]
   H --> A
   F -.próximo backup que der certo.-> I[Alerta some sozinho RN-08]
   A --> T[Chave de decriptografia: fica só com o Allan, fora do servidor, ADR-0014]
@@ -246,9 +248,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  A[Disco abaixo de 1 GB] --> B[Faixa na Visão geral e em Configurações<br/>DISK-xxx · 'Avise o Allan']
-  %% Em 20/12/2026: atualização por pendrive (ADR-0006) descartada; o fluxo de atualização na nuvem está em aberto (decisão do Allan)
-  C[Atualização (a definir na nuvem)] --> D{Deu certo?}
+  A[Disco abaixo de 1 GB] --> B[Só no painel admin, Saúde do sistema, decisão (f)<br/>DISK-xxx · 'Avise o Allan']
+  %% Em 20/12/2026: atualização por pendrive (ADR-0006) descartada; o fluxo de atualização na nuvem está em aberto
+  C[Atualização (a definir na nuvem) — DECISÃO PENDENTE DO ALLAN] --> D{Deu certo?}
   D -->|sim| E[W17 'Atualização concluída · versão 1.4.0']
   D -->|não| F[W17 'Voltamos para a versão 1.3.0. Seus dados estão como antes' · UPD-xxx]
   G[Celular percebe versão nova] --> H[Aviso discreto: 'App atualizado para a versão 1.4.0']
@@ -312,7 +314,7 @@ flowchart TD
 ```
 
 - Redefinir derruba as sessões da pessoa: a confirmação diz isso antes de agir (N5, S5).
-- Desbloquear não pede confirmação: é reversível e não expõe senha. Falha: T-19.9 com `ERRO-500`.
+- Desbloquear não pede confirmação: é reversível e não expõe senha. Falha: T-19.9 com `ERRO-500`. *[DECISÃO PENDENTE DO ALLAN: ERRO-500 não está no catálogo RN-06; ver docs/handoff/pendencias-de-decisao.md.]*
 
 ## F16 — Editar, desativar ou excluir · spec item 3 (Alterar e Excluir) · `updateAdminUser`, `deleteAdminUser`
 
@@ -320,7 +322,7 @@ flowchart TD
 flowchart TD
   A["W18 · Mais ações"] --> B{"A pessoa é você ou o último administrador?"}
   B -->|sim| C["Excluir e papel desabilitados · motivo visível T-19.11"]
-  B -->|não| D["T-19.12 Excluir nome? diz o que acontece"]
+  B -->|não| D["T-19.17 Excluir nome? digitar o usuário para confirmar (decisão de 22/12/2026; T-19.12 superado)"]
   D -->|Voltar| A
   D -->|Excluir · DELETE /admin/users/id| E{"Tinha histórico no sistema?"}
   E -->|não| F["T-19.12 'foi excluída'"]
