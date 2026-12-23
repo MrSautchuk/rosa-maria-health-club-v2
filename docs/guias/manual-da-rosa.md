@@ -218,7 +218,9 @@ Conferir a marcação é feito **no computador**. No celular, o aviso leva a uma
 
 Toque em **Avisos** (ou no sino) para ver os avisos. Eles ficam em duas partes:
 
-- **Para resolver:** pedem uma ação (marcação para conferir, falta para remarcar).
+- **Para resolver:** pedem uma ação: marcação para conferir, falta para remarcar, e **celular sem
+  sincronizar há 3 dias** (botão **Ver celulares**). Se esse botão não abrir a tela certa, vá em
+  **Configurações**, seção **Celulares conectados**.
 - **Outros avisos:** só informação.
 
 - **Marcar como lido** tira o aviso da lista de não lidos.
@@ -245,18 +247,31 @@ Toque em **Configurações** no menu do computador. As seções são:
 
 [PRINT: tela Configurações com as seções]
 
+## Nova versão do sistema
+
+Quando o Allan publica uma versão nova, aparece a faixa **"Nova versão disponível"** (com o botão
+**Atualizar**).
+
+- Se não há marcação pendente no celular, a página atualiza sozinha.
+- Se há marcações não enviadas, a faixa fica até você tocar em **Atualizar**. As marcações não se perdem.
+
+[PRINT: faixa "Nova versão disponível" com o botão Atualizar]
+
 ## Se a tela der erro
 
 Se aparecer a tela **"Algo deu errado ao abrir a tela"**:
 
 1. Toque em **Recarregar**. Quase sempre isso resolve.
-2. Se continuar, toque em **Sair** e entre de novo com seu usuário e senha.
-3. Se ainda assim não abrir, toque em **Detalhes técnicos** e mande o texto para o Allan.
+2. Se continuar, toque em **Sair** e entre de novo com seu usuário e senha. O **Sair** mantém as marcações
+   guardadas no celular.
+3. Só se o Allan pedir: **Sair e apagar os dados deste aparelho**. Aparece uma confirmação dizendo quantas
+   marcações não enviadas vão se perder. Ao confirmar em **Apagar e sair**, somem do celular a cópia, as
+   marcações guardadas e as fotos. Os dados que já chegaram ao sistema continuam lá.
+4. Se ainda assim não abrir, toque em **Detalhes técnicos** e mande o texto para o Allan.
 
 [PRINT: tela "Algo deu errado ao abrir a tela" com os botões Recarregar e Sair]
 
-- Sair nessa tela não apaga as marcações feitas no celular. Elas continuam guardadas e seguem quando
-  você entrar de novo e tiver internet.
+- O **Sair** comum nessa tela não apaga as marcações feitas no celular.
 - Se não sabe o que fazer, não mexa em nada e avise o Allan.
 
 Outros avisos que podem aparecer:

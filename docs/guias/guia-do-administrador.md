@@ -145,9 +145,9 @@ Abra por **Configurações do sistema** (logo abaixo das abas). São cinco abas.
 | --- | --- |
 | **Minha senha** | Troca a sua senha de administrador. |
 | **Celulares e sessões** | Lista os celulares conectados e as sessões ativas. Você pode **desconectar um celular** (ele perde o acesso; as marcações que ainda não chegaram ao sistema, naquele celular, são descartadas, e o celular avisa isso) ou **encerrar uma sessão**. |
-| **Backup** | Situação do backup, **Horário do backup diário** (padrão 03:00) e o botão de backup manual. |
+| **Backup** | Situação do backup, **Horário do backup diário** (padrão 03:00; a spec pede 05:00, decisão pendente) e o botão de backup manual. |
 | **Alertas e logs** | **Avisar quando o disco tiver menos de (GB)** (padrão 1 GB), e os prazos de retenção da **auditoria** e dos **erros** (padrão 90 dias; mínimo 30). |
-| **Sistema** | Só leitura: informações da instalação. |
+| **Sistema** | Só leitura: versão do app, **Versão do banco** (número da migração atual) e informações da instalação. |
 
 Se um valor estiver fora do limite, o campo mostra o erro e nada é salvo.
 
@@ -214,16 +214,23 @@ Sem ela, os backups não abrem. Perdeu a privada, perdeu os backups.
 
 **Restaurar um backup (no seu computador):**
 
-1. Baixe o arquivo `.enc` pelo painel do Cloudflare R2 (o sistema não tem tela para isso).
-2. Rode, no projeto:
+1. Baixe o arquivo `banco/rosamaria-AAAA-MM-DDTHH-MM-SSZ.db.enc` pelo painel do Cloudflare R2, com a sua
+   conta (a chave do servidor só grava). Escolha o mais recente antes do problema. O sistema não tem tela para isso.
+2. Copie a chave privada do gerenciador de senhas para um arquivo temporário e rode, no projeto:
 
    ```
-   node scripts/restaurar-backup.mjs <arquivo.enc> <chave-privada.pem> <saida.db>
+   node scripts/restaurar-backup.mjs <arquivo.enc> <chave-privada-temp.pem> <saida.db>
    ```
 
+   Apague o arquivo temporário da chave logo depois.
 3. A saída não pode existir. Se o arquivo não abrir, aparece o erro BKP-201 e nada é alterado.
-4. Com o `.db` conferido, o servidor precisa estar parado para trocar o banco. Veja o passo a passo
-   em `docs/guias/guia-tecnico-e-operacao.md`, seção "Restaurar o banco".
+4. Confirme com a Rosa o que se perde (tudo o que foi gravado depois da data do backup). Depois, o servidor
+   para, o banco atual é guardado e o `.db` conferido entra no lugar. O passo a passo com os comandos está na
+   seção 6.5 do `deploy/oracle/LEIA-ME-DEPLOY.md`, e a versão técnica em `guia-tecnico-e-operacao.md`, seção 9.4.
+5. As fotos são restauradas a partir de `fotos-alunos/` no bucket (mesma seção 6.5).
+
+**Cópias antes do deploy:** a pasta `backups-pre-deploy` no servidor guarda bancos **sem criptografia**
+(dados de saúde, no mesmo disco). Isso ainda é decisão pendente sua (`docs/arquitetura/pendencias-de-decisao.md`, item 6).
 
 **Teste de restauração:** o backup só vale depois de restaurado numa máquina limpa. Faça esse teste
 antes da homologação e uma vez por mês.

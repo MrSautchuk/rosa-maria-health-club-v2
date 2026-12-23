@@ -135,6 +135,7 @@ sequenceDiagram
 
 - Pendência **não vence**: fica na fila até o servidor dar resultado final.
 - Sessão vencida (401) **não apaga a fila**: o app pede login e depois envia.
+- **Aviso de celular parado:** um job (`server/jobs/device-stale-check.js`) roda ao ligar o servidor e a cada hora. Quando um celular fica 72 h sem sincronizar, cria o aviso `device_stale` na central da Rosa; a sincronização completa resolve o aviso.
 - Recusas `SYNC-202` a `SYNC-206` são resultados finais: a operação sai da fila e a Rosa vê o motivo.
 - Tudo que o celular cria (marcações, avaliação) leva UUID próprio (`mark_uid`, `assessment_uid`).
 - **Só quatro tipos de operação entram na fila** (`shared/domain/` e `src/lib/sync-queue.js`):
@@ -234,7 +235,11 @@ flowchart TD
 - **Tabelas:** `backup_runs` (cada execução) e `backup_photos` (fotos já enviadas).
 - **Testes:** usam um R2 falso em memória. Nenhum teste usa credencial real.
 - **Sem R2 configurado:** o agendador continua rodando todo dia e registra uma execução com falha
-  **BKP-101** ("hospedagem não configurada"). O painel mostra o alerta. Isso é esperado até configurar.
+  **BKP-101** ("hospedagem não configurada"). Sem a chave pública, a falha é **BKP-202**. O painel mostra o
+  alerta. Isso é esperado até configurar.
+- **Onde ficam no bucket:** o banco em `banco/rosamaria-AAAA-MM-DDTHH-MM-SSZ.db.enc` (retenção de 30 dias) e as
+  fotos dos alunos em `fotos-alunos/`, com o caminho relativo a `uploads/alunos`.
+- **Horário:** padrão 03:00, mas a spec diz 05:00. Decisão pendente do Allan (`docs/arquitetura/pendencias-de-decisao.md`, item 3).
 - **Chave privada:** gerada no computador do Allan com
   `node scripts/restaurar-backup.mjs --gerar-par-de-chaves <arquivo-publico.pem>`. A privada é impressa
   **uma vez**. Não vai para o repositório nem para o servidor.
@@ -287,6 +292,7 @@ npm run lint      # ESLint
 
 ## 9. Deploy na Oracle (sem Docker)
 
+Fonte operacional: **`deploy/oracle/LEIA-ME-DEPLOY.md`** (é o roteiro que vale; este capítulo resume).
 Endereço público: **https://rosamaria.204.216.176.48.sslip.io** (o Caddy cuida do certificado).
 
 **Modelo:**
@@ -295,9 +301,9 @@ Endereço público: **https://rosamaria.204.216.176.48.sslip.io** (o Caddy cuida
   e instala. Nada de compilar na máquina fraca.
 - O app roda com o usuário próprio **`rosa`** (sem login, sem sudo), em `/home/rosa/app`.
 - O usuário `ubuntu` (o do SSH, alias `oracle`) administra. Ele não é usado pelo app.
-- O app não mexe no MercadoFácil nem no site antigo da Rosa.
-- A pasta do app tem: `releases/` (versões), `current` (link para a versão ativa), `data/` (banco e
-  fotos), `.env` (valores reais, dono `rosa`, modo 600).
+- O app não mexe no MercadoFácil nem no site antigo da Rosa. A porta interna é a **3100**, só para o Caddy.
+- A pasta do app tem: `releases/` (versões), `current` (link para a versão ativa), `data/` (banco, fotos e
+  cópias pré-deploy), `.env` (valores reais, dono `rosa`, modo 600).
 
 ```mermaid
 flowchart LR
@@ -313,13 +319,17 @@ flowchart LR
   HC -- não --> VOLTA["volta para a release anterior"]
 ```
 
+**Senhas:** nunca escreva senha em arquivo nem no histórico do shell. Os comandos pedem a senha com
+`read -rs` (não aparece na tela) e apagam a variável logo depois (`unset`). Comece sempre com `cd /tmp`:
+a pasta pessoal do `ubuntu` não é legível pelo `rosa`.
+
 ### 9.1 Primeira instalação (do zero)
 
-Faça uma vez. Os comandos são para o terminal da Oracle (SSH como `ubuntu`), salvo quando indicado.
+Faça uma vez. Comandos para o terminal da Oracle (SSH como `ubuntu`), salvo quando indicado.
 
 **A. Preparar a máquina**
 
-1. Criar as pastas e o `.env`:
+1. Pastas e `.env`:
 
    ```sh
    sudo install -d -o rosa -g rosa -m 750 /home/rosa/app /home/rosa/app/releases /home/rosa/app/data
@@ -328,10 +338,11 @@ Faça uma vez. Os comandos são para o terminal da Oracle (SSH como `ubuntu`), s
    ```
 
    Preencha os valores reais (chaves do R2, caminho da chave pública). **Não** cole senhas no repositório.
-2. Confirmar que a porta 3100 está livre: `ss -ltn | grep ':3100'` não deve mostrar nada.
-3. Confirmar o Caddy: `systemctl status caddy`. Se não existir, instalar o Caddy oficial.
-4. Portas 80 e 443 liberadas na regra da Oracle (painel) **e** no iptables da máquina. Imagens Ubuntu da
-   Oracle costumam bloquear por iptables: conferir com `sudo iptables -L INPUT -n --line-numbers`.
+2. Porta 3100 livre: `ss -ltn | grep ':3100'` não deve mostrar nada.
+3. Caddy: `systemctl status caddy`. Se não existir, instalar o Caddy oficial.
+4. Portas 80 e 443 liberadas na regra da Oracle (painel, feito pelo Allan) **e** no iptables da máquina:
+   `sudo iptables -L INPUT -n --line-numbers`.
+5. `ubuntu` com sudo sem senha: `sudo -n true && echo ok` (o `atualizar.sh` depende disso).
 
 **B. Enviar a versão (no Windows, na raiz do projeto)**
 
@@ -339,11 +350,11 @@ Faça uma vez. Os comandos são para o terminal da Oracle (SSH como `ubuntu`), s
 powershell -NoProfile -ExecutionPolicy Bypass -File deploy\oracle\publicar.ps1 -PrimeiraVez
 ```
 
-Isso instala a release, **sem iniciar o serviço**.
+Instala a release em `releases/` e **não inicia o serviço**.
 
 **C. Configurar no servidor**
 
-1. Serviço, log e Caddy (copiar sem apagar nada):
+1. Serviço, log e Caddy (sem apagar nada):
 
    ```sh
    sudo cp /tmp/rosa-pacote/rosa.service /etc/systemd/system/rosa.service
@@ -356,19 +367,32 @@ Isso instala a release, **sem iniciar o serviço**.
    ```
 
    Se a validação falhar, **não recarregue**: corrija o trecho colado no fim do Caddyfile.
+   Se `/tmp/rosa-pacote` tiver sido limpo (reinício), rode o `publicar.ps1` de novo.
 
-2. Criar o primeiro usuário **antes** de subir o serviço. Substitua `SENHA_PROVISORIA` por uma senha
-   que você não vai gravar em lugar nenhum; a pessoa troca no primeiro acesso:
+2. **Criar a conta da Rosa (papel `personal`)** antes de subir o serviço. A senha é digitada na hora
+   e é provisória (a Rosa troca no primeiro acesso):
 
    ```sh
-   set +o history
+   read -rs -p "Senha provisória da Rosa (não aparece na tela): " SENHA; echo
    cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data \
      /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js \
-     create rosa "SENHA_PROVISORIA" "Rosa Maria" "Personal Trainer"
-   set -o history
+     create rosa "$SENHA" "Rosa Maria" "Personal Trainer"
+   unset SENHA
    ```
 
-3. Marcar o banco como inicializado (senão o primeiro start carrega dados de demonstração):
+3. **Criar o superuser (Allan)**, o usuário do painel de administração. A senha é digitada por ele:
+
+   ```sh
+   read -rs -p "Senha provisória do superuser (não aparece na tela): " SENHA; echo
+   cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data \
+     /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js \
+     create <usuario-do-allan> "$SENHA" "Nome do Allan" "Superusuário" --role-code superuser
+   unset SENHA
+   ```
+
+   Conferir com `... manage-users.js list`. Não use `--keep`: a troca no primeiro acesso é o padrão.
+
+4. **Marcar o banco como inicializado** (senão o primeiro start carrega dados de demonstração):
 
    ```sh
    cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node --input-type=module - <<'EOF'
@@ -379,7 +403,7 @@ Isso instala a release, **sem iniciar o serviço**.
    EOF
    ```
 
-4. Subir o serviço e conferir:
+5. Subir o serviço e conferir:
 
    ```sh
    sudo systemctl enable --now rosa
@@ -389,8 +413,7 @@ Isso instala a release, **sem iniciar o serviço**.
 
    Depois, abrir o endereço público no navegador.
 
-5. Cópia de segurança: o backup em R2 precisa do par de chaves (seção 6) e das variáveis `BACKUP_*` no
-   `.env`. Sem elas, o sistema mostra BKP-202 (chave pública) ou BKP-101 (hospedagem) no painel.
+6. **Configurar o backup** (seção 6). Sem isso, o backup diário não sai do servidor.
 
 ### 9.2 Atualizar para uma versão nova
 
@@ -400,17 +423,20 @@ No Windows, na raiz do projeto:
 powershell -NoProfile -ExecutionPolicy Bypass -File deploy\oracle\publicar.ps1
 ```
 
-O script faz o build, empacota (dist, server, shared, package.json, ferramentas), envia para
-`/tmp/rosa-pacote` e roda o `atualizar.sh`, que:
+O script faz o build, empacota, envia para `/tmp/rosa-pacote` e roda o `atualizar.sh`, que:
 
-1. Cria a release (`releases/AAAAMMDD-HHMMSS`) e roda `npm ci --omit=dev`.
-2. Copia o banco para `data/backups-pre-deploy/` (com `VACUUM INTO`, sem parar o app).
-3. **Ensaia** a versão nova numa cópia do banco, na porta 3199. Se falhar, nada muda.
+1. Cria a release e roda `npm ci --omit=dev`.
+2. Copia o banco para `data/backups-pre-deploy/` (sem parar o app).
+3. **Ensaia** a versão nova numa cópia do banco (as migrações rodam ali). Se falhar, nada muda.
 4. Troca o link `current`, reinicia o serviço e confere `/api/health`.
-5. Se a versão nova não responder, **volta sozinha** para a anterior.
+5. Se a versão nova não responder, **volta sozinha** para a anterior (só o código, não o banco).
 6. Guarda as 3 últimas releases e os 10 últimos backups pré-deploy.
 
-Se o `rosa.service` ou o Caddyfile mudarem, copie de novo com os comandos da etapa 9.1 C1.
+**Atenção com o banco:** as migrações podem recriar tabelas. Uma versão antiga pode não entender o banco já
+migrado. Depois de um deploy, voltar a versão antiga só funciona com o banco anterior (9.4), e isso
+**perde** o que foi gravado depois do deploy.
+
+Se o `.env` mudar, reinicie: `sudo systemctl restart rosa` (o app só lê o `.env` ao iniciar).
 
 ### 9.3 Voltar para a versão anterior
 
@@ -418,54 +444,58 @@ Se o `rosa.service` ou o Caddyfile mudarem, copie de novo com os comandos da eta
 powershell -NoProfile -ExecutionPolicy Bypass -File deploy\oracle\publicar.ps1 -Voltar
 ```
 
-Isso troca **só o código**. O banco **não volta sozinho** (as migrações são aditivas). Para restaurar o
-banco, veja 9.4.
+- **Só o código está ruim e o banco está bem:** use o `-Voltar`. As gravações feitas depois do deploy
+  (alunos, presenças, avaliações, marcações do celular) continuam valendo.
+- **O banco ficou ruim ou a versão antiga não sobe com ele:** restaure o backup pré-deploy (9.4). Isso
+  **apaga** o que foi gravado depois do deploy. Antes, o Allan confirma com a Rosa o que se perde.
 
 ### 9.4 Restaurar o banco
 
-Use quando um dado foi perdido ou o banco ficou ruim. Escolha um arquivo em
-`/home/rosa/app/data/backups-pre-deploy/rosamaria-AAAAMMDD-HHMMSS.db` (cópia antes do último deploy)
-ou um backup do R2 já baixado e aberto no seu computador (ver 9.5).
+Escolha a cópia imediatamente anterior ao deploy que deu problema (`ls -lt` na pasta; o nome é
+`rosamaria-AAAAMMDD-HHMMSS.db`). Depois, o Allan confirma o que se perde.
 
 ```sh
 sudo systemctl stop rosa
 cd /tmp
-# guarda o banco atual antes de sobrescrever (pode ser que você precise dele)
-sudo -u rosa cp /home/rosa/app/data/rosamaria.db /home/rosa/app/data/rosamaria-antes-da-restauracao.db
+# guarda o banco atual (com o que está no WAL) antes de substituir
+sudo -u rosa sh -c 'mkdir -p /home/rosa/app/data/antes-da-restauracao-$(date +%Y%m%d-%H%M%S) && cp /home/rosa/app/data/rosamaria.db* /home/rosa/app/data/antes-da-restauracao-*/'
 sudo -u rosa cp /home/rosa/app/data/backups-pre-deploy/rosamaria-AAAAMMDD-HHMMSS.db /home/rosa/app/data/rosamaria.db
 sudo -u rosa rm -f /home/rosa/app/data/rosamaria.db-wal /home/rosa/app/data/rosamaria.db-shm
 sudo systemctl start rosa
 curl -fsS http://127.0.0.1:3100/api/health
 ```
 
-- Para um backup do **R2**: no computador, rode
-  `node scripts/restaurar-backup.mjs <arquivo.enc> <chave-privada.pem> <saida.db>`. Depois envie o `.db`
-  para `/tmp` do servidor (com `scp`) e copie como acima, no lugar do arquivo de `backups-pre-deploy`.
-- Anote o horário antes de começar: o que foi marcado depois da cópia usada **se perde**.
-- Nunca copie o banco com o serviço rodando: o arquivo pode sair pela metade. Pare o serviço primeiro.
+- A pasta `antes-da-restauracao-*` guarda o banco de antes da volta. **Não apague** sem o Allan confirmar.
+- Nunca copie o banco com o serviço rodando (pode sair pela metade). Pare o serviço primeiro.
+- As cópias `backups-pre-deploy` ficam **sem criptografia**, no mesmo disco, com dados de saúde. Isso é
+  decisão pendente do Allan (`docs/arquitetura/pendencias-de-decisao.md`, item 6).
+- Para restaurar do R2, ver a seção 6.5 do `LEIA-ME-DEPLOY.md` (baixar o `.enc`, restaurar no computador com a
+  chave privada copiada em arquivo temporário e apagá-lo logo depois, enviar o `.db` ao servidor e copiá-lo como acima).
 - Teste o procedimento numa máquina limpa antes da homologação e uma vez por mês (ADR-0014).
 
 ### 9.5 Rotacionar as chaves
 
 **Chave pública/privada do backup:**
 
-1. No seu computador: `node scripts/restaurar-backup.mjs --gerar-par-de-chaves C:\caminho\nova-publica.pem`.
+1. No computador: `node scripts/restaurar-backup.mjs --gerar-par-de-chaves C:\caminho\nova-publica.pem`.
    Guarde a **privada nova** no gerenciador de senhas e numa cópia impressa.
-2. Envie a **pública nova** para a Oracle (ex.: `/home/rosa/app/data/chave-publica-AAAA.pem`) e dê a
-   leitura ao `rosa`: `sudo chown rosa:rosa <arquivo>`.
+2. Envie a pública nova para `/home/rosa/app/backup-publica.pem` (ou outro nome) com dono `rosa`, modo 600.
+   Ver a seção 6.2 do `LEIA-ME-DEPLOY.md`.
 3. Aponte `BACKUP_CHAVE_PUBLICA_ARQUIVO` para ele no `.env` (`sudo -u rosa -H nano /home/rosa/app/.env`).
 4. `sudo systemctl restart rosa` e rode **Fazer backup agora** no painel.
-5. **Guarde a chave privada antiga** até o último backup feito com ela sair da retenção (30 dias). Sem
-   ela, esses backups não abrem.
+5. **Guarde a chave privada antiga** até os backups feitos com ela saírem da retenção (30 dias). Sem ela,
+   esses backups não abrem.
 
 **Chave de API do R2:**
 
 1. No painel da Cloudflare, crie uma chave nova **só de gravação** para o bucket.
-2. Atualize `BACKUP_R2_ACCESS_KEY_ID` e `BACKUP_R2_SECRET_ACCESS_KEY` no `.env` (dono `rosa`, modo 600).
+2. Atualize `BACKUP_R2_ACCESS_KEY_ID` e `BACKUP_R2_SECRET_ACCESS_KEY` no `.env`.
 3. `sudo systemctl restart rosa` e **Fazer backup agora**. Confira o resultado.
 4. Só então revogue a chave antiga na Cloudflare.
 
-**Senha de usuário:** `cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js passwd <usuario> <novaSenha>`.
+**Senha de usuário:** `read -rs -p "Nova senha provisória: " SENHA; echo` e depois
+`cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js passwd <usuario> "$SENHA"`, seguido de `unset SENHA`.
+`passwd` encerra as sessões da conta.
 
 ### 9.6 Conferir o que está rodando
 
@@ -477,6 +507,8 @@ free -m                          # RAM e swap
 df -h /home/rosa                 # espaço do disco
 ```
 
+No painel: **Administração > Saúde do sistema** e **Configurações > Backup / Sistema**.
+
 ## 10. Operação: tarefas do dia a dia
 
 | Tarefa | Como |
@@ -487,28 +519,33 @@ df -h /home/rosa                 # espaço do disco
 | Conferir backup | Painel > Saúde do sistema > Backup. Ou `GET /api/backup` (só administrador). |
 | Criar usuário | Pelo painel (Administração > Usuários). Só se o painel não servir: o comando de 9.1 C2 na Oracle. `npm run users` no seu computador mexe no banco **local**, não no da Oracle. |
 | Desconectar um celular | Painel > Configurações > Celulares e sessões. |
+| Ver a versão do banco | Painel > Configurações > Sistema ("Versão do banco"). É o `PRAGMA user_version` do SQLite, definido em `server/migrations.js` (`SCHEMA_VERSION`, hoje 1). Subir uma migração nova aumenta esse número. |
 
 ## 11. Se o sistema cair
 
-Siga a ordem. Não pule etapas e **não apague nada** antes de olhar o log.
+Siga a ordem. Não pule etapas e **não apague nada** antes de olhar o log. Detalhes completos na seção 7 do
+`deploy/oracle/LEIA-ME-DEPLOY.md`.
 
-1. **O endereço público não abre?**
-   - `curl -fsS http://127.0.0.1:3100/api/health` no servidor.
-   - Se **responde**: o problema é o Caddy ou as portas. `systemctl status caddy`,
-     `sudo caddy validate --config /etc/caddy/Caddyfile`, `sudo iptables -L INPUT -n`.
-   - Se **não responde**: vá para o passo 2.
-2. **O serviço está parado?** `systemctl status rosa --no-pager` e `journalctl -u rosa -n 80 --no-pager`.
-   - Falta de memória (o limite do serviço é 400 MB): `journalctl -u rosa | grep -i memory`.
-     Reinicie com `sudo systemctl restart rosa`.
-   - Falta de disco: `df -h`. Libere espaço antes de reiniciar.
-   - Erro de `.env` ou de banco: confira o `.env` e o arquivo `rosamaria.db`.
-3. **Foi uma versão nova que quebrou?** `publicar.ps1 -Voltar` (9.3). Depois, se os dados estiverem
-   ruins, restaure o banco (9.4).
-4. **O banco parece corrompido?** Não mexa em nada no banco. Pare o serviço (`sudo systemctl stop rosa`),
-   copie o arquivo atual para outro nome (com `sudo -u rosa cp`) e só então restaure a cópia mais recente
-   boa (9.4).
-5. **Não conseguiu resolver?** Anote o horário, o que aparecia na tela e o último erro do `journalctl`.
-   Os códigos de erro estão em `docs/suporte/codigos-de-erro.md`.
+| Sintoma | O que olhar | O que fazer |
+| --- | --- | --- |
+| Site não abre, o app está parado | `systemctl status rosa --no-pager` e `journalctl -u rosa -n 80 --no-pager` | `sudo systemctl restart rosa`; conferir `curl -fsS http://127.0.0.1:3100/api/health` |
+| Reinicia em loop e desiste | erro no journal (`.env` faltando, porta 3100 ocupada: `ss -ltn \| grep 3100`) | corrigir a causa; depois `sudo systemctl reset-failed rosa` e `sudo systemctl start rosa` |
+| Memória: o app some de vez em quando | `free -m`; `journalctl -u rosa` com "Killed" ou "out of memory" | o serviço tem teto de 400 MB e reinicia sozinho. Se for frequente, avisar o Allan antes de mudar o limite |
+| HTTPS não abre, o app responde por dentro | `systemctl status caddy --no-pager` | `sudo caddy validate --config /etc/caddy/Caddyfile`; se passar, `sudo systemctl reload caddy`. Se não passar, não recarregue |
+| Porta 80 ou 443 bloqueada | `sudo iptables -L INPUT -n --line-numbers` | liberar na regra da Oracle e no iptables (o painel é com o Allan) |
+| Disco cheio | `df -h /`; `du -sh /home/rosa/app/*`; `journalctl --disk-usage` | `sudo journalctl --vacuum-size=50M`; não apagar a cópia pré-deploy mais recente; avisar o Allan |
+| Banco com erro ou dados faltando | `journalctl -u rosa` e o painel (Saúde) | restaurar com 9.4 (pré-deploy) ou 6.5 (R2), com a confirmação do Allan. `-Voltar` não resolve o banco |
+| Backup falhando | painel (Backup): `BKP-101`, `BKP-202` ou `BKP-901` | `docs/suporte/codigos-de-erro.md`. `BKP-901` também aparece depois de queda no meio do backup |
+| Mudou o `.env` e nada muda | o serviço não releu | `sudo systemctl restart rosa` |
+
+**Ordem para uma queda geral:**
+
+1. O endereço público não abre, mas `curl` local responde? É o Caddy ou as portas (linhas 3 e 4 da tabela).
+2. `curl` local não responde? Veja o journal e a memória (linhas 1 a 3).
+3. Foi uma versão nova que quebrou? `publicar.ps1 -Voltar` (9.3). Se os dados estiverem ruins, 9.4.
+4. O banco parece corrompido? **Não mexa no banco.** Pare o serviço, copie o arquivo atual para outro nome
+   (com `sudo -u rosa cp`) e só então restaure a cópia boa (9.4).
+5. Não resolveu? Anote o horário, o que apareceu na tela e o último erro do `journalctl`, e avise o Allan.
 
 ## 12. Regras do projeto
 
