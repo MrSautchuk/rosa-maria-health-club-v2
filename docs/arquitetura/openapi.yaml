@@ -3022,6 +3022,27 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/ServerError"
+  "/admin/monitor":
+    get:
+      tags:
+        - Painel
+      summary: "Monitoramento (robô sentinela): semáforo por item (servidor, disco, backup, erros, celulares, sessões, sincronização) e semáforo geral"
+      operationId: getAdminMonitor
+      x-requirement: "Painel administrativo, monitoramento do superuser (tela /admin/monitoramento; atualiza a cada 30 s só com a página visível)"
+      x-roles: [superuser]
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminMonitor"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
 components:
   securitySchemes:
     cookieSession:
@@ -3810,6 +3831,47 @@ components:
           minimum: 30
           maximum: 3650
           default: 90
+    AdminMonitor:
+      type: object
+      required:
+        - checked_at
+        - overall
+        - items
+      properties:
+        checked_at:
+          type: string
+          format: date-time
+        overall:
+          type: object
+          required: [status, title, summary]
+          properties:
+            status:
+              type: string
+              enum: [verde, amarelo, vermelho]
+            title:
+              type: string
+            summary:
+              type: string
+        items:
+          type: array
+          description: Um item por área, na ordem da tela. Estado com texto e ícone na tela; nunca só cor.
+          items:
+            type: object
+            required: [id, title, status, summary, action]
+            properties:
+              id:
+                type: string
+                enum: [servidor, disco, backup, erros, celulares, sessoes, sincronizacao]
+              title:
+                type: string
+              status:
+                type: string
+                enum: [verde, amarelo, vermelho]
+              summary:
+                type: string
+              action:
+                type: [string, "null"]
+                description: O que fazer quando o estado não é verde; nulo quando está tudo certo
     AdminHealth:
       type: object
       required:

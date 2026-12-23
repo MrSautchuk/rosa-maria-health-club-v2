@@ -11,6 +11,7 @@ export const deleteAdminStudent = (id, confirmacao) => api.del(`/admin/students/
 export const resetAdminUserPassword = (id) => api.post(`/admin/users/${id}/reset-password`);
 export const unlockAdminUser = (id) => api.post(`/admin/users/${id}/unlock`);
 export const getAdminHealth = () => api.get('/admin/health');
+export const getAdminMonitor = () => api.get('/admin/monitor');
 export const runAdminBackup = () => api.post('/backup/run');
 
 export const listAdminAudit = (filters, offset) => api.get(`/admin/audit${buildQuery({ ...filters, limit: PAGE_SIZE, offset })}`);

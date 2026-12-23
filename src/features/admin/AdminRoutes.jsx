@@ -5,6 +5,7 @@ import { EmptyState } from '../../components/ui.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { AdminLayout } from './AdminLayout.jsx';
 import { HealthPage } from './HealthPage.jsx';
+import { MonitorPage } from './MonitorPage.jsx';
 import { UsersPage } from './UsersPage.jsx';
 import { ErrorsPage } from './ErrorsPage.jsx';
 import { AuditPage } from './AuditPage.jsx';
@@ -31,6 +32,7 @@ export function AdminRoutes({ standalone = false }) {
       <Routes>
         <Route index element={<Navigate to="saude" replace />} />
         <Route path="saude" element={<HealthPage />} />
+        <Route path="monitoramento" element={<MonitorPage />} />
         <Route path="usuarios" element={<UsersPage />} />
         <Route path="erros" element={<ErrorsPage />} />
         <Route path="auditoria" element={<AuditPage />} />
