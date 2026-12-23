@@ -43,7 +43,8 @@ Na aprovação 3 o Allan decidiu:
 - Novo tipo de aviso `device_stale` em `notifications`: `ref_type = 'device'`, `ref_id` = UUID do
   celular, `requires_action = 1` (não se dispensa; `POST /notifications/{id}/dismiss` responde 409),
   `target_route = /configuracoes/celular?celular={id}`, textos de T-07.11.
-- **Quem cria:** o job `server/jobs/device-stale-check.js`, ao ligar o servidor e a cada 1 hora:
+- **Estado (23/12/2026): implementado.** O job `server/jobs/device-stale-check.js` roda ao ligar o servidor e a cada hora (commit 68d0d15, ligado em `server/index.js`).
+- **Como funciona:** o job `server/jobs/device-stale-check.js`, ao ligar o servidor e a cada 1 hora:
   para cada celular ativo com `COALESCE(last_sync_at, created_at)` há 72 h ou mais, cria o aviso
   (`INSERT ... ON CONFLICT DO NOTHING`; o índice `ux_notifications_open` garante um por celular).
   Um job de hora em hora não pesa num computador modesto e o aviso pode atrasar no máximo 1 h.

@@ -194,8 +194,8 @@ export function BlockEditor() {
             <div className="table-wrap">
               <table className="table items-table">
                 <thead><tr>
-                  <th className="col-n">#</th><th>Exercício</th><th className="col-sets">Séries</th><th className="col-reps">Repetições</th>
-                  <th className="col-load">Carga</th><th className="col-rest">Descanso</th><th>Observações</th><th className="col-actions"><span className="sr-only">Ordem e remoção</span></th>
+                  <th scope="col" className="col-n">#</th><th scope="col">Exercício</th><th scope="col" className="col-sets">Séries</th><th scope="col" className="col-reps">Repetições</th>
+                  <th scope="col" className="col-load">Carga</th><th scope="col" className="col-rest">Descanso</th><th scope="col">Observações</th><th scope="col" className="col-actions"><span className="sr-only">Ordem e remoção</span></th>
                 </tr></thead>
                 <tbody>
                   {form.items.map((it, i) => {

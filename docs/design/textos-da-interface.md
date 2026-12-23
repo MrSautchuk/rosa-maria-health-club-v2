@@ -12,6 +12,8 @@
 
 > **Revisado em 20/12/2026 pelo ADR-0009** (celular): T-03.1b, T-03.1c, T-04.4, T-05 (inteiro) e T-16.2. Os textos marcados como proposta são para o ui-ux-specialist validar; o aviso de celular sem bloqueio de tela vem do ADR.
 
+> **Revisão de 23/12/2026 (docs, #133):** itens superados pelo ADR-0012 (código de acesso), ADR-0014 (e-mail do backup) e ADR-0013 (rede local) foram marcados como superados. Textos novos ou alterados nesta revisão estão marcados como "a aprovar pelo Allan". Pendências de decisão: `docs/handoff/pendencias-de-decisao.md`.
+
 Português simples, termos do `docs/spec/glossario.md` (aluno, treino, atendimento, presença, falta,
 remarcação, computador, código de acesso, código de recuperação, backup, código de erro). Sem
 "sincronizar", "servidor", "token", "offline", "erro 500". Única exceção: T-07.11 usa "não sincroniza"
@@ -31,17 +33,19 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | --- | --- | --- |
 | T-00.1 | Carregando (leitor de tela) | Carregando… |
 | T-00.2 | Falha ao carregar uma área | Não deu para carregar esta parte. · botão: Tentar de novo |
-| T-00.3 | Só no computador (celular, CA-11.5) | Isso só dá para fazer no computador. No celular você vê a agenda e os treinos e marca presença, falta e exercícios. |
+| T-00.3 | Só no computador (celular, CA-11.5) | Isso só dá para fazer no computador. No celular você vê a agenda e os treinos e marca presença, falta e exercícios. *[DECISÃO PENDENTE DO ALLAN: quais ações exigem conexão com o sistema; ver CA-11.5]* |
 | T-00.4 | Código de erro | Cód. de erro {código} |
 | T-00.5 | Botão fechar (leitor) | Fechar |
 
 ## T-02 — Primeira configuração e códigos
 
+> *Superado em 20/12/2026 (ADR-0012): não há mais código de acesso nem de recuperação. Os textos T-02.4 a T-02.10 abaixo são histórico. T-02.2 e T-02.3 foram reescritos (a aprovar pelo Allan).*
+
 | ID | Onde | Texto |
 | --- | --- | --- |
 | T-02.1 | W01 título / apoio | Primeira configuração · Vamos deixar o sistema pronto. |
-| T-02.2 | W01 opção 1 | Começar do zero · O sistema cria seus códigos de acesso agora. |
-| T-02.3 | W01 opção 2 | Restaurar de um backup · Use o arquivo do e-mail e o código de recuperação. |
+| T-02.2 | W01 opção 1 | Começar do zero · O sistema cria a senha provisória do primeiro acesso agora. *(a aprovar pelo Allan; ADR-0012)* |
+| T-02.3 | W01 opção 2 | Restaurar de um backup · Use o arquivo de backup e a chave que está com o Allan. *(a aprovar pelo Allan; ADR-0014)* |
 | T-02.4 | W02 aviso | Anote agora. Estes códigos aparecem só desta vez. |
 | T-02.5 | W02 blocos | Código de acesso — para você · Você usa todo dia para abrir o sistema no computador e no celular. / Código de recuperação — entregue ao Allan · Serve para criar um código novo se você esquecer e para abrir os backups. Guarde em papel, longe do computador. |
 | T-02.6 | W02 sair sem marcar | Título: Já anotou os códigos? · Corpo: Depois desta tela eles não aparecem mais. · Botões: Voltar e anotar (principal) / Já anotei |
@@ -51,6 +55,8 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | T-02.10 | W02 botão de cada código (Allan, 29/11/2026) | Copiar · depois de copiar (2 s): Copiado ✓ · nome para o leitor: Copiar código de acesso / Copiar código de recuperação · anúncio (leitor): Código copiado. · se o navegador não deixar copiar: Não deu para copiar. Selecione o código e anote à mão. · linha de apoio depois de copiar o código de recuperação (Allan, 29/11/2026): Cole num lugar seguro e não deixe salvo no computador. |
 
 ## T-03/T-04 — Travado e código de acesso
+
+> *Superado em 20/12/2026 (ADR-0012): T-03.2 a T-03.8 e T-04.4 falam de código de acesso e ficam como histórico. A tela de senha (a aprovar pelo Allan) os substitui.*
 
 | ID | Onde | Texto |
 | --- | --- | --- |
@@ -78,8 +84,8 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | T-05.3 | W05b (aprovado em 21/12/2026) | Quer abrir com a digital? · É mais rápido que digitar a senha. A senha continua valendo. · Usar a digital / Agora não |
 | T-05.4 | W05b sucesso | Pronto. Na próxima vez, é só tocar no leitor. |
 | T-05.5 | Falhou (aprovado em 21/12/2026) | A digital não foi reconhecida. Use a senha. |
-| T-05.6 | Endereço por IP | Neste endereço o celular só abre com o código de acesso. |
-| T-05.7 | W05c | O código de acesso mudou · Você trocou o código no computador. Digite o código novo uma vez para continuar usando a digital. · Confirmar |
+| T-05.6 | Endereço por IP | *Superado (20/12/2026, ADR-0013): o sistema tem endereço fixo na nuvem, sem IP.* |
+| T-05.7 | W05c | *Superado (20/12/2026, ADR-0012): não há código de acesso a trocar.* |
 | T-05.8 | W05 trava do PWA (ADR-0015), título | Sistema travado |
 | T-05.9 | W05 trava do PWA, apoio ao abrir | Para abrir, use a digital ou o código do celular. |
 | T-05.10 | W05 trava do PWA, apoio por falta de uso (5 min) | Travou sozinho por segurança depois de 5 minutos sem uso. |
@@ -165,26 +171,28 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 
 ## T-12 — Configurações, backup e ambiente
 
+> *Superado (20/12/2026, ADR-0012 e ADR-0014): T-12.19 a T-12.22 (senha do e-mail e código de recuperação) ficam como histórico.*
+
 | ID | Onde | Texto |
 | --- | --- | --- |
 | T-12.1 | Faixa de alerta (exato, CA-14.4) | Alerta, estamos enfrentando problemas ao realizar o backup \| Cód. de erro {BKP-xxx} · link: Ver detalhes |
-| T-12.2 | Campos | E-mail que recebe o backup / Horário do backup (dica: O computador precisa estar ligado. Se estiver desligado, o backup sai quando ligar.) / Senha do e-mail: Configurada pelo Allan · Trocar (abre T-12.19) · sem senha: Ainda não configurada. Peça ao Allan. |
+| T-12.2 | Campos | Hospedagem do backup: Cloudflare R2, configurada pelo Allan (sem campo de e-mail) / Horário do backup (dica: O backup roda todo dia nesse horário, no servidor.) *(a aprovar pelo Allan; ADR-0014)* |
 | T-12.3 | Salvar | Salvar · sucesso: Configurações do backup salvas. |
-| T-12.4 | E-mail inválido | Confira o e-mail: falta o @ ou o final (ex.: nome@gmail.com). |
+| T-12.4 | E-mail inválido | *Superado (20/12/2026, ADR-0014): o backup não usa mais e-mail.* |
 | T-12.5 | Último backup | Último backup que deu certo · {Hoje/Ontem/dd/mm} às {hh:mm} ({há X horas}) |
 | T-12.6 | Teste | Enviar backup de teste · carregando: Enviando… pode levar até 1 minuto. |
-| T-12.7 | Teste ok | Backup de teste enviado às {hh:mm}. Confira a caixa de entrada do e-mail. |
-| T-12.8 | Teste falhou (BKP-101) | Não deu para enviar o backup: o e-mail não aceitou a conexão. Confira a internet do computador e tente de novo. Se continuar, avise o Allan. · Cód. de erro BKP-101 |
-| T-12.9 | Sem e-mail | Informe o e-mail que vai receber o backup todo dia. · motivo do teste desabilitado: Salve um e-mail primeiro. |
+| T-12.7 | Teste ok | Backup de teste enviado às {hh:mm}. *(a aprovar pelo Allan: sem caixa de e-mail, ADR-0014)* |
+| T-12.8 | Teste falhou (BKP-101) | Não deu para enviar o backup para a hospedagem. Tente de novo. Se continuar, avise o Allan. · Cód. de erro BKP-101 *(a aprovar pelo Allan)* |
+| T-12.9 | Sem hospedagem configurada | *Superado (20/12/2026, ADR-0014): o destino do backup é configurado pelo Allan, não pela Rosa.* |
 | T-12.10 | Nunca houve backup | Ainda não houve nenhum backup. Envie um de teste para conferir. |
-| T-12.11 | Disco (Visão geral e Configurações) | Pouco espaço no computador: restam {X} MB. Avise o Allan para liberar espaço. · Cód. de erro DISK-301 |
-| T-12.12 | Trocar código (diálogo) | Trocar código de acesso · Código atual · Gerar código novo |
+| T-12.11 | Disco (somente painel admin, decisão (f)) | Pouco espaço no servidor: restam {X} MB. Avise o Allan para liberar espaço. · Cód. de erro DISK-301 *(não aparece na tela da Rosa; a aprovar pelo Allan)* |
+| T-12.12 | Trocar código (diálogo) | *Superado (20/12/2026, ADR-0012): troca de senha própria, a aprovar.* |
 | T-12.13 | Aparelhos | Celulares conectados · {nome} · Última conexão: {quando} · Desconectar este celular |
 | T-12.14 | Confirmar desconectar | Desconectar {nome}? Ele para de receber e enviar dados na hora. Marcações ainda não enviadas por ele ficam só nele. · Desconectar / Voltar |
-| T-12.15 | Restaurar | Passo {i} de 2 · Arquivo do backup · Arraste o arquivo aqui ou Escolher arquivo · Código de recuperação (com o Allan) · Restaurar · Restaurando… não desligue o computador. |
+| T-12.15 | Restaurar | Passo {i} de 2 · Arquivo do backup · Arraste o arquivo aqui ou Escolher arquivo · Chave de restauração (com o Allan) · Restaurar · Restaurando… não desligue o servidor. *(a aprovar pelo Allan; ADR-0014)* |
 | T-12.16 | Restaurar ok | Dados de {dd/mm} às {hh:mm} restaurados. As fotos dos exercícios ficam em branco: dá para colocar de novo em Exercícios. |
-| T-12.17 | Restaurar falhou | Não deu para abrir este backup. Confira se o código de recuperação está certo e se o arquivo veio do e-mail de backup. Nada foi alterado. · Cód. de erro BKP-201 |
-| T-12.18 | Código de recuperação inválido | Este código não tem as letras I e O nem os números 0 e 1. Confira com o papel do Allan. |
+| T-12.17 | Restaurar falhou | Não deu para abrir este backup. Confira se a chave de restauração está certa e se o arquivo veio da hospedagem de backup. Nada foi alterado. · Cód. de erro BKP-201 *(a aprovar pelo Allan)* |
+| T-12.18 | Código de recuperação inválido | *Superado (20/12/2026, ADR-0012).* |
 | T-12.19 | Trocar senha do e-mail, passo 1 (só o Allan, 29/11/2026) | Título: Trocar a senha do e-mail · Corpo: Só o Allan troca esta senha. Para continuar, digite o código de recuperação. · Campo: Código de recuperação · Botões: Continuar / Voltar |
 | T-12.20 | Código não confere | O código de recuperação não confere. Confira com o papel do Allan. · depois do 5º erro: mesma espera de T-03.6 |
 | T-12.21 | Trocar senha, passo 2 | Campo: Senha nova do e-mail · dica: A senha de 16 letras criada pelo Allan na conta Google do backup. · botão do campo: Mostrar / Esconder · Botões: Salvar senha / Voltar · erro: A senha tem 16 letras (os espaços não contam). Confira e tente de novo. · pode colar com espaços: o sistema tira sozinho |
@@ -233,17 +241,17 @@ Rótulos em caixa alta (botões, títulos, etiquetas) são escritos aqui em caix
 | T-19.6 | Senha provisória, mostrada uma vez (W18c) | Título: Senha provisória de {nome} · Aviso: Anote ou copie agora. Ela aparece só nesta tela. · Apoio: {nome} troca a senha no primeiro acesso. · Botões: Copiar senha / Copiada ✓ (2 s) · Caixa: Já copiei ou anotei a senha. · Botão: Fechar · Motivo desabilitado: Marque a caixa para fechar. · Anúncio (leitor): Senha copiada. · Se o navegador não deixar copiar: Não deu para copiar. Selecione a senha e anote à mão. |
 | T-19.7 | Sair sem marcar a caixa | Título: Já copiou a senha? · Corpo: Depois de fechar, esta senha não aparece mais. Se precisar, redefina a senha da pessoa. · Botões: Voltar e copiar / Já copiei |
 | T-19.8 | Confirmar redefinir senha (W18d) | Título: Redefinir a senha de {nome}? · Corpo: A senha atual deixa de valer agora e {nome} sai de todos os aparelhos. Você vai criar uma senha provisória nova. · Botões: Redefinir senha / Voltar |
-| T-19.9 | Desbloquear (sem confirmação) | Sucesso: {nome} pode entrar de novo. · Falha: Não deu para desbloquear agora. Tente de novo. · Cód. de erro ERRO-500 |
+| T-19.9 | Desbloquear (sem confirmação) | Sucesso: {nome} pode entrar de novo. · Falha: Não deu para desbloquear agora. Tente de novo. · Cód. de erro ERRO-500 *[DECISÃO PENDENTE DO ALLAN: ERRO-500 não está no catálogo RN-06; ver pendencias-de-decisao.md]* |
 | T-19.10 | Editar (W18d) | Título: Editar {nome} · Campo: Pessoa ativa · Apoio: Desligada, a pessoa não entra no sistema e sai de todos os aparelhos. · Botões: Salvar alterações / Voltar · Sucesso: Dados de {nome} salvos. |
 | T-19.11 | Motivo de ação desabilitada (visível, ligado ao botão); são as mesmas mensagens que o servidor devolve (422), para não haver texto diferente | a) Você não pode alterar o seu próprio papel nem desativar a sua própria conta. · b) Não é possível rebaixar, desativar ou excluir o último superusuário ativo. · c) Você não pode excluir a sua própria conta. |
-| T-19.12 | Excluir (W18e) | Título: Excluir {nome}? · Corpo: A pessoa perde o acesso agora. Se ela já tiver histórico no sistema, ela só é desativada e o histórico fica guardado. · Botões: Excluir / Voltar · Resultado excluída: {nome} foi excluída. · Resultado desativada: {nome} tinha histórico, então foi desativada. |
-| T-19.17 | Excluir usuário com digitação (W18e, a aprovar pelo Allan; substitui o corpo do T-19.12) | Título: Excluir {nome}? · Corpo: A pessoa perde o acesso agora. Se ela não tiver histórico no sistema, a conta é apagada. Se tiver, ela só é desativada e o histórico fica guardado. · Campo: Para confirmar, digite o usuário {usuário} · Apoio: Para liberar o botão, escreva {usuário}. Maiúsculas e acentos não contam. · Botões: Excluir usuário (desligado até bater) / Voltar · Ocupado: Excluindo… · Resultado e falha: como T-19.12 |
+| T-19.12 | Excluir (W18e; superado pelo T-19.17 em 22/12/2026) | Título: Excluir {nome}? · Corpo: A pessoa perde o acesso agora. Se ela já tiver histórico no sistema, ela só é desativada e o histórico fica guardado. · Botões: Excluir / Voltar · Resultado excluída: {nome} foi excluída. · Resultado desativada: {nome} tinha histórico, então foi desativada. |
+| T-19.17 | Excluir usuário com digitação (W18e, a aprovar pelo Allan; substitui o corpo do T-19.12; decisão de 22/12/2026) | Título: Excluir {nome}? · Corpo: A pessoa perde o acesso agora. Se ela não tiver histórico no sistema, a conta é apagada. Se tiver, ela só é desativada e o histórico fica guardado. · Campo: Para confirmar, digite o usuário {usuário} · Apoio: Para liberar o botão, escreva {usuário}. Maiúsculas e acentos não contam. · Botões: Excluir usuário (desligado até bater) / Voltar · Ocupado: Excluindo… · Resultado e falha: como T-19.12 |
 | T-19.18 | Excluir aluno com digitação (a aprovar pelo Allan; só o superuser; a tela Alunos do painel) | Título: Excluir {nome}? · Corpo: Esta ação não tem como desfazer. Somem a ficha, a anamnese, a agenda, os atendimentos, os treinos feitos, as avaliações físicas, as fotos e os avisos do aluno. As cópias de segurança já feitas não mudam. Se for só para tirar o aluno da agenda, a personal pode inativar o cadastro em vez de excluir. · Campo: Para confirmar, digite o nome do aluno · Apoio: Para liberar o botão, escreva {nome}. Maiúsculas e acentos não contam. · Botões: Excluir aluno (desligado até bater) / Voltar · Ocupado: Excluindo… · Resultado sucesso: {nome} foi excluído. · Resultado com foto presa no disco: {nome} foi excluído, mas {n} foto(s) não saíram do disco. Avise o suporte. · Falha: a mensagem que o servidor devolve (ex.: nome não confere), ou Não deu para excluir agora. Tente de novo. |
 | T-19.19 | Tela Alunos do painel (a aprovar pelo Allan) | Título: Alunos · Apoio: Excluir apaga o aluno e tudo o que é dele. Para só tirar da agenda, a personal pode inativar. · Busca: Buscar aluno · Colunas: Nome, Situação (Ativo / Inativo), Ações · Botão na linha: Excluir aluno (rótulo acessível: Excluir aluno {nome}) · Lista vazia: Nenhum aluno cadastrado ainda. · Busca sem resultado: Nenhum aluno com esse nome. · Falha ao carregar: Não deu para carregar a lista de alunos. |
 | T-19.13 | Lista vazia | Nenhum usuário cadastrado ainda. · Apoio: Crie um usuário para a pessoa entrar no sistema. · Botão: Novo usuário |
 | T-19.14 | Esc com dados digitados em Novo usuário | Descartar o que você digitou? · Botões: Descartar / Continuar editando |
-| T-19.15 | Senha não chegou na tela | Não deu para mostrar a senha. Redefina a senha da pessoa para criar uma nova. · Cód. de erro ERRO-500 |
-| T-19.16 | Carregando e erro da lista | Carregando… (T-00.1) · Não deu para carregar a lista. · Tentar de novo (T-00.2) · Cód. de erro ERRO-500 |
+| T-19.15 | Senha não chegou na tela | Não deu para mostrar a senha. Redefina a senha da pessoa para criar uma nova. · Cód. de erro ERRO-500 *[DECISÃO PENDENTE DO ALLAN: código fora do catálogo RN-06]* |
+| T-19.16 | Carregando e erro da lista | Carregando… (T-00.1) · Não deu para carregar a lista. · Tentar de novo (T-00.2) · Cód. de erro ERRO-500 *[DECISÃO PENDENTE DO ALLAN: código fora do catálogo RN-06]* |
 
 ## T-20 — Painel administrativo: Auditoria
 
@@ -294,9 +302,9 @@ Decisão do Allan (22/12/2026): as configurações ficam separadas por papel, co
 - Abas: "Minha senha", "Celulares e sessões", "Backup", "Alertas e logs", "Sistema".
 - Celulares: "Celulares conectados"; "Último sinal: nunca". Botão "Desconectar"; confirmação: "Desconectar este celular?" / "O celular "{nome}" deixa de sincronizar até ser conectado de novo." / botão "Desconectar".
 - Sessões: "Sessões da minha conta"; "Entrada de {data}" / "último uso: {data}"; "Esta sessão"; botão "Encerrar"; confirmação: "Encerrar esta sessão?" / "Essa entrada da sua conta sai na hora."
-- Backup: "Situação do backup"; "Falta configurar a hospedagem ou a chave de criptografia do backup."; "Fazer backup agora"; "Horário do backup diário"; campo "Horário": "O backup roda todo dia nesse horário. Se o computador estiver desligado, roda ao ligar."; "Salvar horário".
-- Alertas e logs: "Avisar quando o disco tiver menos de (GB)" (padrão 1 GB); "Guardar a trilha de ações por (dias)" (padrão 90; mínimo 30); "Guardar os registros de erro por (dias)" (padrão 90; mínimo 30). Botão "Salvar alertas e registros".
-- Sistema (só leitura): "Versão", "Versão do banco", "Endereço neste computador".
+- Backup: "Situação do backup"; "Falta configurar a hospedagem ou a chave de criptografia do backup."; "Fazer backup agora"; "Horário do backup diário"; campo "Horário": "O backup roda todo dia nesse horário. Roda no servidor, sem depender de computador ligado. *(a aprovar pelo Allan)*"; "Salvar horário".
+- Alertas e logs: "Avisar quando o disco tiver menos de (GB)" (padrão 1 GB); "Guardar a trilha de ações por (dias)" (padrão 90; mínimo 30); "Guardar os registros de erro por (dias)" (padrão 90; mínimo 30). Botão "Salvar alertas e registros". *[DECISÃO PENDENTE DO ALLAN: retenção de 90 dias aqui e de 180 dias nas telas de Auditoria e Erros (T-20.6, T-21.6).]*
+- Sistema (só leitura): "Versão", "Versão do banco", "Endereço do sistema". *(a aprovar pelo Allan)*
 - Erros de validação: "Confira os campos destacados."; "Informe um número inteiro entre {mín} e {máx}."; "Horário no formato HH:MM (por exemplo 03:00)."; "Campo desconhecido."
 - Trilha de ações: "Alterou configurações"; "Encerrou uma sessão própria"; "Revogou um celular".
 
@@ -336,7 +344,7 @@ Aparece quando uma tela quebra ao renderizar, em vez de deixar a tela preta. Nã
 
 Pendente de aprovação: o botão "Sair" desta tela não apaga a cópia local do celular (o "Sair" normal do sistema apaga). Confirmar se é aceitável.
 
-## T-26 — Monitoramento (robô sentinela, só superuser) (a aprovar pelo Allan)
+## T-28 — Monitoramento (robô sentinela, só superuser) (a aprovar pelo Allan)
 
 Tela /admin/monitoramento (item "Monitoramento" no menu do administrador). Semáforo: verde é tudo certo, amarelo pede atenção, vermelho é urgente. Cada estado tem palavra e ícone, não só cor. Atualiza sozinho a cada 30 segundos, só com a página aberta.
 
@@ -351,3 +359,28 @@ Tela /admin/monitoramento (item "Monitoramento" no menu do administrador). Semá
 Limites (a aprovar): disco amarelo abaixo de 1 GB ou 10% livre (o limite de 1 GB é o do alerta de disco do painel); vermelho abaixo de 256 MB. Backup amarelo sem sucesso há mais de 36 horas; vermelho se a última tentativa falhou. Erros: amarelo com erro comum nas últimas 24 horas; vermelho com erro do servidor (500). Celulares amarelo sem sincronizar há 3 dias ou mais. Sincronização: amarelo de 1 a 4 operações recusadas em 24 horas, vermelho a partir de 5.
 
 Pendente de aprovação: os limites acima e o texto "Avise o Allan agora." (quem recebe o aviso é o próprio Allan, no painel).
+
+Pendente de aprovação: o botão "Sair" desta tela não apaga a cópia local do celular (o "Sair" normal do sistema apaga). Decidido pelo Allan em 23/12/2026: mantém. Para apagar, há a saída do T-26.
+
+## T-26 — Tela de erro: sair e apagar os dados deste aparelho (a aprovar pelo Allan)
+
+Segundo botão da tela de erro (T-25), para quem quer tirar os dados do celular. O "Sair" comum continua mantendo a cópia e a fila.
+
+- Botão: "Sair e apagar os dados deste aparelho"
+- Confirmação, título: "Apagar os dados deste aparelho?"
+- Confirmação, texto: "A cópia, as marcações guardadas e as fotos deste aparelho serão apagadas. Os dados já enviados continuam no computador."
+- Confirmação, com marcações não enviadas (1): "Há 1 marcação não enviada: ela será perdida."
+- Confirmação, com marcações não enviadas (mais de 1): "Há {n} marcações não enviadas: elas serão perdidas."
+- Botões da confirmação: "Apagar e sair" / "Cancelar"
+- Durante a saída: "Saindo…"
+
+Pendente de aprovação: "Apagar e sair" apaga também as marcações ainda não enviadas. O texto avisa, mas confirmar se a Rosa quer essa opção na tela de erro.
+
+## T-27 — Faixa de nova versão do app (a aprovar pelo Allan)
+
+Aparece no pé da tela quando uma versão nova do app já está pronta. Sem marcações não enviadas, o app se atualiza sozinho e esta faixa não aparece. Com marcações não enviadas, a faixa fica até a pessoa tocar.
+
+- Texto: "Nova versão disponível"
+- Botão: "Atualizar" (recarrega o app; as marcações não enviadas continuam guardadas)
+
+Pendente de aprovação: confirmar se o recarregamento automático sem marcações pode ser feito sem aviso.

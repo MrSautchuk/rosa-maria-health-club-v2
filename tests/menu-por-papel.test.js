@@ -24,7 +24,7 @@ describe('menu por papel', () => {
     expect(menu.atalhos).toEqual([]);
     expect(menu.rodape).toEqual([]);
     expect(menu.grupos.map((g) => g.id)).toEqual(['administracao']);
-    expect(destinos(menu.grupos[0].itens)).toEqual(['/admin/alunos', '/admin/saude', '/admin/usuarios', '/admin/erros', '/admin/auditoria']);
+    expect(destinos(menu.grupos[0].itens)).toEqual(['/admin/monitoramento', '/admin/alunos', '/admin/saude', '/admin/usuarios', '/admin/erros', '/admin/auditoria']);
     expect(todosOsDestinos(menu).some((to) => !to.startsWith('/admin'))).toBe(false);
   });
 

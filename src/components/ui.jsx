@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef } from 'react';
+import { cloneElement, isValidElement, useEffect, useId, useRef } from 'react';
+import { propsDoCampo } from '../lib/campo-acessivel.js';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle, ArrowLeft, Check, CircleDashed, Dumbbell, Inbox, PanelLeft, RotateCcw, ShieldAlert, X, CornerDownRight,
@@ -71,11 +72,17 @@ export function PageHeader({ title, subtitle, back, actions, eyebrow, stamp }) {
 
 /** Campo com rótulo, dica e erro associados por aria. */
 export function Field({ label, optional, hint, error, children, className = '' }) {
-  const id = useId();
-  const describedBy = [hint && `${id}-hint`, error && `${id}-err`].filter(Boolean).join(' ') || undefined;
-  const child = typeof children === 'function'
-    ? children({ id, 'aria-describedby': describedBy, 'aria-invalid': error ? 'true' : undefined })
-    : children;
+  const idGerado = useId();
+  // Um campo filho único recebe id, descrição e aria-invalid; o rótulo aponta para o mesmo id.
+  const id = isValidElement(children) && children.props.id ? children.props.id : idGerado;
+  let child;
+  if (typeof children === 'function') {
+    child = children(propsDoCampo({ id, hint, error }));
+  } else if (isValidElement(children)) {
+    child = cloneElement(children, { id, ...propsDoCampo({ id, hint, error, props: children.props }) });
+  } else {
+    child = children;
+  }
   return (
     <div className={`field ${className}`}>
       <label className="field-label" htmlFor={id}>
@@ -119,8 +126,8 @@ export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel 
   return (
     <Dialog open={open} onClose={onCancel} title={title}
       footer={<>
-        <button type="button" className="btn btn-secondary" onClick={onCancel}>{cancelLabel}</button>
-        <button type="button" className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={onConfirm} disabled={busy} autoFocus>
+        <button type="button" className="btn btn-secondary" onClick={onCancel} autoFocus={!!danger}>{cancelLabel}</button>
+        <button type="button" className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={onConfirm} disabled={busy} autoFocus={!danger}>
           {busy && <span className="spinner" aria-hidden="true" />}{confirmLabel}
         </button>
       </>}>

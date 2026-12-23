@@ -4,6 +4,8 @@
 
 > **Nota de 20/12/2026:** o sistema agora roda na nuvem (Oracle, HTTPS pelo Caddy). Não vale mais "rede local", "computador ligado", nome fixo nem pendrive. Ver ADR-0001, 0002, 0013.
 
+> **Revisão de 23/12/2026 (docs, #133):** superados marcados (código de acesso, e-mail de backup, alerta de backup e disco só no painel admin pela decisão (f), certificado e IP). Itens que dependem de decisão do Allan estão em `docs/handoff/pendencias-de-decisao.md`. Textos novos ficam a aprovar pelo Allan.
+
 Projeto: Rosa Maria Health Club · Etapa 3, passo 9 · 29/11/2026.
 Aprovação 3 dada pelo Allan em 29/11/2026, com ajustes (`apresentacao.md`, "Decisões do Allan"),
 já aplicados neste pacote e nos artefatos abaixo.
@@ -18,7 +20,7 @@ Para: `frontend-specialist` (implementa) e QA (etapa 4, confere).
 | Identidade, cores, fontes, assinaturas | `DESIGN.md` | Não muda. Nada de cor, fonte ou raio novo |
 | Tokens já no formato da stack | `src/styles/tokens.css` | Fonte única dos valores (variáveis CSS; o projeto não usa Tailwind). Nenhum valor solto no CSS |
 | Desenho de cada tela | `wireframes/telas-rodada-2.md` (W01–W17); painel administrativo W18–W22 descrito só aqui (§3, sem wireframe ainda) | Mobile first; o computador vem descrito embaixo de cada tela |
-| Visual de referência | `prototipo/index.html` (código `RM-482915`) | Classes com os mesmos nomes de `src/styles` (`btn`, `tag`, `notice`, `m-head`…). Não é código de produção: é a referência de visual e de comportamento |
+| Visual de referência | `prototipo/index.html` (acesso de demonstração; o código `RM-482915` foi superado) | Classes com os mesmos nomes de `src/styles` (`btn`, `tag`, `notice`, `m-head`…). Não é código de produção: é a referência de visual e de comportamento |
 | Textos finais | `textos-da-interface.md` (IDs `T-xx.y`) | Copiar exatamente. Caixa alta só por CSS (`text-transform`) |
 | Fluxos e requisito de cada passo | `fluxos.md` (F1–F13; painel F14–F19) | — |
 | Contratos | `docs/arquitetura/openapi.yaml`, `mapa-de-cards.md` | Lacunas de contrato no §10 |
@@ -44,7 +46,7 @@ de texto, com `aria-hidden="true"` (lista no §9). Nenhum espaço reservado de f
 | Dourado como texto no claro | `--gold-ink` | Links ("Trocar", "Esqueci o código"), eyebrows |
 | Dourado no escuro | `--gold-on-dark` | "Sem o computador", links no cabeçalho preto, contador do sino |
 | Sucesso | `--success` / `--success-soft` | Presente, Vaga, Treino realizado, "Copiado ✓" |
-| Erro | `--danger` / `--danger-soft`; `--on-danger` | Falta, Lotado, faixa de alerta de backup (sólido) |
+| Erro | `--danger` / `--danger-soft`; `--on-danger` | Falta, Lotado (faixa de alerta de backup: só no painel admin, decisão (f)) |
 | Informação | `--info` / `--info-soft` | Falta a remarcar, ~~sem e-mail de backup~~ *(superado, ADR-0014)* |
 | Aviso | `--warning` / `--warning-soft` | Horário cheio, "Anote agora", NET-, 3 dias sem enviar |
 | Tipografia | `--font-display` (Montserrat 700/800, caixa alta), `--font-body` (Manrope), `--font-monogram` (só o R) | Escala `--fs-xs … --fs-hero` (12 · 13 · 15 · 16 · 19 · 23 · 28 · 44) |
@@ -84,7 +86,6 @@ desabilitado (`aria-disabled` + motivo visível, nunca `disabled` em botão), er
 | `LockScreen` | W03, W04, W05 | computador (cartão central) · celular (cabeçalho preto) · motivo "falta de uso" opcional (T-03.1c) | Sobreposição que **não desmonta** a rota de baixo (rascunho preservado); `inert` no conteúdo de baixo |
 
 | `BiometricPrompt` | W05, W05b | leitor aberto · falhou (T-05.5) · ~~indisponível por IP (T-05.6)~~ *(superado, sem IP na nuvem)* | Botão "Usar a senha" sempre visível (aprovado em 21/12/2026; antes "Usar o código") |
- main
 | `ConnectionIndicator` | W07 (todas as telas do celular) | conectado (`MonitorCheck`) · sem computador (`MonitorOff`, `gold-on-dark` sobre `graphite`) | `button` com `aria-expanded`/`aria-controls` abrindo a folha T-07.4; 44 px |
 | `PendingLine` | W07, W08 | "aguardando envio" com `Clock`, `text-muted` sobre `surface-sunken` | Texto visível (não só ícone) |
 | `BellBadge` | W07, barra lateral | número em `gold` sobre `ink` | Nome "Avisos, {n} não lidos" (T-07.8) |
@@ -124,7 +125,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 - Textos: T-02.1, T-02.2, T-02.3.
 - Responsivo: 360 px empilhados; ≥ 720 px lado a lado, cartão central de 560 px.
 
-### W02 — Seus códigos (uma única vez) · CA-13.1, RN-05 · **ajuste da aprovação 3**
+### W02 — Seus códigos (uma única vez) · CA-13.1, RN-05 · **ajuste da aprovação 3** — *histórico: superado pelo ADR-0012 (senha provisória, a desenhar)*
 - Rota: continua em `/primeira-configuracao` (passo 2). Card **#27**.
 - Contrato: ~~resposta do `POST /auth/setup`~~ *(superado, ADR-0012: senha provisória mostrada uma vez; a aprovar)* (os dois códigos só nela; não guardar no front depois de sair da tela). Variante "código novo": resposta de `POST /auth/recover` (W06) ou `POST /auth/access-code/rotate` (Acesso).
 - Componentes: `notice-warning` (T-02.4), 2 × (`CodeDisplay` + `CopyButton`), caixa "Anotei…", botão "Continuar" (`aria-disabled` até marcar, motivo T-02.8 visível e ligado por `aria-describedby`), diálogo de saída T-02.6.
@@ -133,7 +134,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 - Textos: T-02.4 a T-02.10.
 - Responsivo: blocos empilhados; ≥ 720 px lado a lado. O Copiar desce para baixo do código quando falta espaço (flex-wrap).
 
-### W03 / W03b — Sistema travado e espera (computador) · CA-13.2, CA-13.4, RN-04
+### W03 / W03b — Sistema travado e espera (computador) · CA-13.2, CA-13.4, RN-04 — *o campo de código é superado (ADR-0012); a trava por 15 min segue*
 - Sobreposição `LockScreen` sobre a rota atual (não é rota). Card **#27**.
 - Contrato: ~~`POST /auth/unlock`~~ *(superado: login por senha, a aprovar)* (429 com `retry_after_seconds` → `WaitCountdown`); ~~`GET /auth/status` ao recarregar a página.~~
 - Componentes: ~~`AccessCodeField`~~ campo de senha (a aprovar), botão "Abrir" ("Conferindo…" ≤ 1 s), link-botão "Esqueci o código" → W06 (sempre ativo, inclusive na espera).
@@ -155,7 +156,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 - Textos: T-05.1 a T-05.7 (T-05.2, T-05.3, T-05.5 e T-05.7 revisados em 20/12/2026, ver `textos-da-interface.md`).
 - **W05c** ~~(código mudou no computador, CA-13.8)~~ *superado em 20/12/2026 (ADR-0012): não há código a trocar. Tela de sessão vencida no celular: a aprovar.*
 
-### W06 — Esqueci o código: código de recuperação (computador) · CA-13.5
+### W06 — Esqueci o código: código de recuperação (computador) · CA-13.5 — *superado (ADR-0012 e ADR-0014); histórico*
 - Passo dentro da `LockScreen` (não é rota; a tela de baixo e o rascunho continuam). Card **#27**.
 - Contrato: ~~`POST /auth/recover`~~ (superado: recuperação de senha pelo painel do superuser, ADR-0012; a aprovar), com espera crescente.
 - Componentes: `RecoveryCodeField`, botão "Criar código novo", "Voltar".
@@ -211,9 +212,9 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 ### W12 — Configurações › Backup e faixa de alerta (computador) · RF-14, RN-08
 - Rota: `/configuracoes/backup` (abas: `/configuracoes/acesso`, `/backup`, `/celular`, `/sistema`). Card **#35**; aba Acesso **#27**; aba Sistema **#37**/**#36**.
 - Contrato: `GET /backup`, `PUT /backup/settings`, `POST /backup/run`; `Dashboard.backup_alert` para a faixa.
-- Componentes: abas (`role=tablist`, setas ← → Home End), `Field`, ~~linha "Senha do e-mail ✓ Configurada pelo Allan · Trocar" (botão com aspecto de link → W12b)~~ *(superado, ADR-0014)*, "Último backup que deu certo", "Enviar backup de teste" ("Enviando…"), `AlertBand` global.
-- Estados: ~~sem e-mail T-12.9~~; nunca houve backup T-12.10; teste ok T-12.7; teste falhou T-12.8; salvo T-12.3; ~~e-mail inválido T-12.4~~; sem senha "Ainda não configurada. Peça ao Allan."; disco T-12.11 (Sistema e Visão geral).
-- Faixa: todas as telas do computador, abaixo do letreiro, texto exato T-12.1; não fecha; some depois de um backup bom.
+- Componentes: abas (`role=tablist`, setas ← → Home End), `Field`, ~~linha "Senha do e-mail ✓ Configurada pelo Allan · Trocar" (botão com aspecto de link → W12b)~~ *(superado, ADR-0014)*, "Último backup que deu certo", "Enviar backup de teste" ("Enviando…"), ~~`AlertBand` global~~ (superado, decisão (f)).
+- Estados: ~~sem e-mail T-12.9~~; nunca houve backup T-12.10; teste ok T-12.7; teste falhou T-12.8; salvo T-12.3; ~~e-mail inválido T-12.4~~; sem senha "Ainda não configurada. Peça ao Allan."; disco T-12.11 (só no painel admin, decisão (f); não aparece na Visão geral).
+- Faixa de alerta: **superada pela decisão (f)**. O alerta de backup e o de disco ficam só no painel admin (`/admin`, Saúde do sistema, T-22.5), e não nas telas da Rosa. O texto exato T-12.1 segue valendo para o painel. (Antes: faixa em todas as telas do computador, não fechava, sumia após um backup bom.)
 
 ### ~~W12b — Trocar a senha do e-mail (só o Allan) · **ajuste da aprovação 3**~~ *(superado em 21/12/2026: backup em outra hospedagem, ADR-0014)*
 - Diálogo sobre W12. Card **#35**. Contrato: `POST /backup/password` (ADR-0010).
@@ -230,7 +231,7 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 ### W14 — Restaurar backup (computador novo) · CA-14.6
 - Rota: `/primeira-configuracao/restaurar`. Card **#35**.
 - Contrato: `POST /backup/restore`.
-- Componentes: passo 1 arquivo (arrastar **ou** "Escolher arquivo"), passo 2 `RecoveryCodeField`, progresso "Restaurando… não desligue o computador".
+- Componentes: passo 1 arquivo (arrastar **ou** "Escolher arquivo"), passo 2 `RecoveryCodeField`, progresso "Restaurando… não desligue o servidor".
 - Estados: ok T-12.16 (→ W03 com a chave do backup, ADR-0014); falhou T-12.17 `BKP-201`; código inválido T-12.18. Textos T-12.15.
 
 ### W15 — Celular sem conexão (2 min) · CA-16.4 · NET-102 (revisado em 21/12/2026)
@@ -238,7 +239,6 @@ mesmas. Medidas comuns: botões principais `--touch` (48 px); campo de código 5
 
 - Contrato: nenhum endpoint novo. O laço de sincronização (`src/lib/sync-loop.js`) conta 2 minutos seguidos sem alcançar o sistema (erro de rede ou resposta 5xx) e então mostra o aviso (`SyncNetNotice`). Some sozinho quando a conexão volta. Não depende de estar na mesma rede nem de o computador estar ligado: o sistema fica na nuvem.
 - Componentes: `notice-warning` com o texto do catálogo, "Tentar de novo" (pede ao laço um envio agora, mesmo dentro da espera), código `NET-102`. Sem passos de Wi-Fi.
- main
 - Textos: T-15.1.
 
 ### W16 — Aviso antes de travar por falta de uso · RN-11, CA-13.2, WCAG 2.2.1 · **ajuste da aprovação 3**
@@ -267,8 +267,7 @@ Decisões de desenho (para o Allan aprovar, ver §12 e as perguntas no retorno):
 - **Funciona no celular:** sim (mobile first). Mesmas rotas e mesmos dados; as listas viram cartões
   (`AdminCard`), sem tabela com rolagem horizontal (RNF-01). Motivo: o Allan atende de qualquer lugar e o
   sistema agora roda na nuvem (ADR-0001, revisão de 20/12/2026), então não depende do computador do
-  estúdio. Hoje o `App.jsx` manda todas as rotas que não são de atendimento para `MobileOnlyNotice`; para
-  isso, `/admin/*` precisa sair desse ramo. (Não alterado nesta rodada: é só documentação.)
+  estúdio. O `App.jsx` já abre `/admin/*` fora do ramo do celular para o superuser (ver §13.1).
 - **`/admin` abre em "Saúde do sistema"** (W21): a primeira pergunta do Allan é "está tudo bem?".
 - **Senha provisória** aparece uma única vez (W18c), com copiar e caixa de confirmação; nunca é
   guardada, repetida em lista ou escrita em URL.
@@ -292,7 +291,7 @@ ficam no rodapé fixo com `scroll-padding` (§8.6).
   - Os botões **Desbloquear** (em Mais ações) e a folha "Mais ações" seguem o `state`, não o contrário.
 - **Regra do último administrador (para a tela desabilitar antes):** a pessoa é `superuser`, está ativa, e é a única com esse papel e ativa (contar na lista: `role_code = superuser` e `active = true`). O servidor recusa mesmo assim (T-19.11b).
 - Último acesso: data `dd/mm/aaaa hh:mm` com `.num`; nunca entrou: "Nunca entrou" (T-19.4).
-- Estados: carregando = esqueleto de 4 linhas ou cartões (sem spinner dentro de cartão); vazio = T-19.13 com botão "Novo usuário"; erro = T-00.2 + "Tentar de novo" + T-00.4 `ERRO-500`; sucesso = toast da ação (T-19.9, T-19.10, T-19.12) e a linha muda na hora.
+- Estados: carregando = esqueleto de 4 linhas ou cartões (sem spinner dentro de cartão); vazio = T-19.13 com botão "Novo usuário"; erro = T-00.2 + "Tentar de novo" + T-00.4 `ERRO-500` *[DECISÃO PENDENTE DO ALLAN: fora do catálogo RN-06]*; sucesso = toast da ação (T-19.9, T-19.10, T-19.12) e a linha muda na hora.
 - Textos: T-18.2, T-19.1 a T-19.4, T-19.13, T-19.16.
 - Responsivo: 360 px = cartões empilhados, botão "Novo usuário" em largura total no topo; ≥ 761 px = tabela dentro de `--content-max`.
 
@@ -322,7 +321,7 @@ ficam no rodapé fixo com `scroll-padding` (§8.6).
 
 ### W18e — Excluir ou desativar · spec item 3 (Excluir) · `DELETE /admin/users/{id}` → `AdminDeleteResult`
 - Ação só em **Mais ações**, separada por régua, nunca ao lado de Editar. Usa `ConfirmDialog` (foco em **Voltar**).
-- Texto de confirmação (T-19.12): diz a consequência antes: a pessoa perde o acesso agora e, se tiver histórico, só é **desativada** com o histórico guardado. Não há desfazer no servidor, por isso a confirmação é o cuidado.
+- Texto de confirmação (T-19.17, decisão de 22/12/2026; substitui o T-19.12): diz a consequência antes e pede para digitar o usuário: a pessoa perde o acesso agora e, se tiver histórico, só é **desativada** com o histórico guardado. Não há desfazer no servidor, por isso a confirmação é o cuidado.
 - Resultado: `deleted = true` → toast "foi excluída"; `deactivated = true` → toast "tinha histórico, foi desativada". A lista atualiza.
 - Você ou o último administrador: "Excluir" desabilitado com motivo (T-19.11c/b).
 - Estados: excluindo ("Excluindo…"); erro = T-00.2 + `ERRO-500`.
@@ -356,7 +355,7 @@ ficam no rodapé fixo com `scroll-padding` (§8.6).
 ### W22 — Entrada e menu (só superuser)
 - **Computador:** grupo **Administração** na barra lateral, **só para `superuser`** (menu por papel, resposta 2 do Allan: o superuser não vê Configurações nem os itens da Rosa), com 4 itens: Saúde do sistema (`HeartPulse`), Usuários (`UserCog`), Erros (`TriangleAlert`), Auditoria (`ScrollText`). Os demais papéis não veem o grupo nem o texto (a API também recusa).
 - **Celular:** o app não tem menu. O superuser cai em `/admin` ao abrir o app (página inicial dele) e tem um link "Administração" no cabeçalho do atendimento, visível só para o superuser (resposta 2 do Allan, 22/12/2026). A tela inicial do painel no celular tem 4 botões em grade 2 × 2 (`nav`, o atual com `aria-current`), sem rolagem horizontal.
-- Sessão do painel vencida: T-18.3 com **Entrar de novo** (volta ao painel depois de entrar). A sessão mais curta que a do app ainda não aparece no servidor; até confirmar, a tela usa a mesma regra do app (a duração ainda não foi decidida; sem 2FA por ora, resposta 3 do Allan).
+- Sessão do painel vencida: T-18.3 com **Entrar de novo** (volta ao painel depois de entrar). A sessão mais curta que a do app ainda não aparece no servidor; até confirmar, a tela usa a mesma regra do app (**[DECISÃO PENDENTE DO ALLAN: duração da sessão do painel]**; sem 2FA por ora, resposta 3 do Allan).
 - Ação recusada pela API (403): T-18.4 (AUTH-306).
 - Outro papel em `/admin/*`: "Página não encontrada" (texto existente em `App.jsx`), sem mencionar o painel.
 - Textos: T-18.1 (menu), T-18.3, T-18.4.
@@ -372,7 +371,7 @@ ficam no rodapé fixo com `scroll-padding` (§8.6).
 | --- | --- |
 | **#26** Códigos de erro | Todas as mensagens com "Cód. de erro" (T-00.4, T-03.7, T-10.8, T-12.1, T-12.8, T-12.11, T-12.17, T-15.1, T-17.2). Os códigos dos textos são ilustrativos até `docs/suporte/codigos-de-erro.md` existir |
 | **#27** ~~Código de acesso~~ Login por usuário e senha (ADR-0012) | W01, W02 (+ Copiar), W03, W03b, W04, W05c, W06, W16, aba Acesso, W13 (lista, desconectar, **renomear**) |
-| **#28** Dados no celular e sincronização | W07, `PendingLine` em W08/W09, contagem da W07b, dados cifrados por trás de W04 |
+| **#28** Dados no celular e sincronização | W07, `PendingLine` em W08/W09, contagem da W07b |
 | **#29** Conflitos | W10, aviso na Visão geral (T-10.7) |
 | **#30** Exercício por exercício | W08 |
 | **#31** Avaliação pelo celular | W09 |
@@ -380,8 +379,8 @@ ficam no rodapé fixo com `scroll-padding` (§8.6).
 | **#33** Central de notificações | W07b, W07c, `BellBadge`, **avisos de 3 dias** (computador e celular) |
 | **#34** Falta → remarcar? | W11, toast da falta no celular (W08) |
 | **#35** ~~Backup por e-mail~~ Backup em outra hospedagem (ADR-0014) | W12, ~~**W12b**~~, W14, `AlertBand`, caminho "Restaurar" do W01 |
-| **#36** Atualização por pendrive | W17, aba Sistema (versão) |
-| **#37** Avisos de ambiente | W15, aviso DISK (T-12.11), aba Sistema, nome na rede em W13 |
+| **#36** Atualização (pendrive descartado; caminho na nuvem a definir, decisão pendente) | W17, aba Sistema (versão) |
+| **#37** Avisos de ambiente | W15, aviso DISK (T-12.11, só no painel admin), aba Sistema |
 | **#38** Matriz de ambientes | Todas as telas: 320–2560 px, zoom 200%, alto contraste, animações desligadas (RNF-01 a RNF-03, RNF-13, RNF-14) |
 | **#72** Painel administrativo | W18 a W18e (Usuários), W19 (Auditoria), W20 (Erros), W21 (Saúde do sistema), W22 (menu e entrada). Só `superuser`; depois do portal da nutricionista (spec) |
 
@@ -395,11 +394,10 @@ ficam no rodapé fixo com `scroll-padding` (§8.6).
 | O que funciona sem o computador (RN-02) | Ver agenda e treinos, marcar e desfazer presença, falta e exercício, lançar avaliação nova, destravar com ~~digital ou código~~ digital ou PIN/padrão do celular (ADR-0009) |
 | O que não funciona | Cadastro, remarcação, programação, ver avaliações/evolução → T-00.3, sem botão quebrado: o botão não aparece ou leva à mensagem |
 | Guardar | Toda marcação vai para a `outbox` cifrada **antes** de atualizar a tela (RNF-04, RNF-05); sem prazo de validade (RN-03) |
-| Enviar | Sozinho quando o computador aparece; lote de até 100 ops; toast T-07.7; "aguardando envio" some item a item |
+| Enviar | Sozinho quando a conexão com o sistema volta; lote de até 100 ops; toast T-07.7; "aguardando envio" some item a item |
 | Conflito | Resolvido no computador (W10); o celular não mostra conflito |
 
 | 2 min sem alcançar o sistema (rede ou servidor; não depende da mesma rede) | W15 com `NET-102` |
- main
 | 3 dias sem enviar (CA-17.4) | Aviso T-07.12 no celular (local) e T-07.11 no computador (servidor); somem no próximo envio |
 | ~~Código trocado no computador | O antigo abre o celular até a próxima conexão; aí W05c (CA-13.8)~~ | *Superado em 20/12/2026 (ADR-0012)* |
 | Travou no meio | O que estava marcado já está na `outbox`; rascunho da avaliação guardado cifrado; ao destravar volta à mesma tela |
@@ -440,7 +438,7 @@ abertura e desbloqueio, sem contar o tempo da Rosa (encostar o dedo ou digitar).
 | --- | --- | --- |
 | Toque no ícone → tela travada visível (W05 com o leitor aberto) | ≤ 1,0 s | `LockScreen` no pacote de entrada; o resto em `React.lazy`. Tudo vem do cache do service worker (nenhuma espera de rede ao abrir). Antes de destravar, ler só o store `meta` do Dexie (pequeno); **não** abrir agenda, treinos nem snapshot. Pré-carregar as 2 fontes usadas na tela (Montserrat 800, Manrope 400, `font-display: swap`) |
 | Enquanto a Rosa encosta o dedo | não conta | Baixar do cache, em paralelo, o código da tela de atendimento (`modulepreload`), **sem dados** |
-| Digital aceita / código digitado → atendimento do horário atual na tela | ≤ 2,0 s | ~~Digital com PRF: chave na hora. Código: PBKDF2 ~0,5–1 s (risco do ADR-0004). Decifrar **primeiro só o dia de hoje** (guardar o snapshot em pedaços por dia), mostrar o horário atual, decifrar o resto depois (`requestIdleCallback`)~~ *Revisado em 20/12/2026: nada é decifrado. Continua valendo carregar primeiro só o dia de hoje e o resto depois (`requestIdleCallback`), para RNF-07. Desbloqueio por senha ou digital: a decidir.* |
+| Digital aceita / código digitado → atendimento do horário atual na tela | ≤ 2,0 s | ~~Digital com PRF: chave na hora. Código: PBKDF2 ~0,5–1 s (risco do ADR-0004). Decifrar **primeiro só o dia de hoje** (guardar o snapshot em pedaços por dia), mostrar o horário atual, decifrar o resto depois (`requestIdleCallback`)~~ *Revisado em 20/12/2026: nada é decifrado. Continua valendo carregar primeiro só o dia de hoje e o resto depois (`requestIdleCallback`), para RNF-07. Desbloqueio por senha ou digital: decidido (ADR-0015, com senha como alternativa).* |
 
 - **A forma de medir RNF-07 que vale é a do ADR-0009 §6** (revisado em 20/12/2026; antes citava §4) (gravação de tela desde o toque no ícone, frio e quente; `app-start` não conta a abertura do navegador). ~~Código: iterações calibradas por celular (ADR-0009).~~ Marcas auxiliares com `performance.mark`: `app-start` (primeiro script), `lock-visible`, `unlock-input`
   (quando a Rosa terminou), `atendimento-visible`. RNF-07 = (`lock-visible` − `app-start`) +
@@ -577,6 +575,6 @@ toast ou log; tabela com rolagem horizontal no celular; ação de excluir ou red
 6. **Nomes dos papéis:** **Confirmado** (Personal, Nutricionista, Administrador).
 7. **Ações da trilha:** o Allan pediu uma explicação curta (ainda sem confirmação). Explicação: a trilha mostra as ações que o servidor já grava (entrar, falhar, criar, alterar, trocar senha, desbloquear, desativar, excluir). Nutricionista e exames entram quando o portal existir.
 8. **Backup e sincronização:** **Concordo** com o texto "Ainda não ligado".
-9. **Pouco espaço no disco:** **Concordo:** alerta com menos de 1 GB ou 10% livre.
+9. **Pouco espaço no disco:** **Concordo:** alerta com menos de 1 GB ou 10% livre. *(Código atual usa só 1 GB; ver DECISÃO PENDENTE em `docs/handoff/pendencias-de-decisao.md`.)*
 10. **Spec desatualizada:** **Atualizar.** Feito em 22/12/2026: `docs/spec/painel-administrativo.md` revisada para a nuvem (ADR-0001), com `/admin` como endereço.
-11. **Exclusão:** dupla checagem, como ao apagar um repositório no GitHub: ao excluir aluno, "tem certeza?" e digitar o nome do aluno. Para as demais exclusões (usuário, treino) o Allan não especificou; fica a confirmar. A implementação está com outro agente; aqui fica só a decisão.
+11. **Exclusão:** dupla checagem, como ao apagar um repositório no GitHub: ao excluir aluno, "tem certeza?" e digitar o nome do aluno. Para usuário, a decisão de 22/12/2026 (item g) é digitar o usuário (T-19.17). Para treino, **[DECISÃO PENDENTE DO ALLAN: digitar o nome também para excluir treino?]**

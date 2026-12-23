@@ -6,9 +6,18 @@ como aplicativo instalável (PWA), sem barra de endereços.
 
 > Os dados que vêm instalados são **fictícios**, para demonstração.
 
+**Dois modos de uso (atualizado em 23/12/2026):**
+- **Uso da Rosa (dia a dia):** o sistema roda na **nuvem** (servidor Oracle, HTTPS). Ela acessa pelo endereço
+  `https://rosamaria.204.216.176.48.sslip.io`, no computador e no celular. Não há IP, porta nem atalho de servidor para ela.
+  Produção e operação: `deploy/oracle/LEIA-ME-DEPLOY.md`.
+- **Desenvolvimento (Allan):** o servidor roda no próprio computador em `http://localhost:3000`. As seções 1 e 2 abaixo
+  são desse modo.
+
 ---
 
-## 1. Como abrir (uso diário no computador)
+## 1. Como abrir no computador do Allan (modo de desenvolvimento local)
+
+A Rosa não usa este atalho: ela usa o endereço da nuvem. O atalho liga o servidor local.
 
 Dê dois cliques no atalho **Rosa Maria Health Club** da Área de Trabalho.
 Ele liga o servidor (se ainda não estiver ligado) e abre o sistema numa janela própria, sem barra de endereços.
@@ -17,7 +26,7 @@ Ele liga o servidor (se ainda não estiver ligado) e abre o sistema numa janela 
 - Se o atalho sumir: rode `scripts\windows\criar-atalho.ps1` (botão direito → *Executar com o PowerShell*).
 - Alternativa: dois cliques em `Iniciar Rosa Maria.cmd`, na pasta do sistema.
 
-## 2. Instalação (uma vez)
+## 2. Instalação para desenvolvimento (uma vez)
 
 Requisitos: **Node.js 22.13 ou superior** (testado no 24) e o navegador Edge ou Chrome.
 
@@ -54,7 +63,7 @@ Para instalar como aplicativo (sem barra de endereços):
 - *iPhone/Safari*: Compartilhar → **Adicionar à Tela de Início**.
 
 O app instalado abre direto no **Atendimento**, em tela cheia.
-Para testar no próprio computador, use `http://localhost:3000` (seção 2).
+Para testar no próprio computador, use `http://localhost:3000` (seção 2). Para o celular de teste em rede local, o servidor de desenvolvimento não é o da Rosa: o aparelho precisa do endereço HTTPS da nuvem.
 
 ### Trava do app pela digital (casca Android, ADR-0009)
 
@@ -82,31 +91,39 @@ um com Android 7/8, outro com Android 11 ou mais):
 
 ## 4. Instalar no computador
 
-Além do atalho, é possível instalar pelo navegador: em `http://localhost:3000`, use o botão **Instalar aplicativo**
+No endereço da nuvem (ou em `http://localhost:3000`, no modo de desenvolvimento), use o botão **Instalar aplicativo**
 (barra lateral) ou o ícone de instalação na barra de endereços do Edge/Chrome.
 
 ## 5. Sem conexão (offline)
 
-- A interface fica guardada no aparelho; telas já abertas continuam visíveis com os **últimos dados carregados**.
-- **Alterações precisam do servidor** (presença, treinos, cadastros). Sem conexão, o sistema avisa e não salva —
-  não existe fila de sincronização nesta versão.
+- **Computador:** a interface fica guardada no aparelho; telas já abertas continuam visíveis com os **últimos dados
+  carregados**. Não há fila no computador: alterações (presença, treinos, cadastros) precisam do servidor. Sem conexão,
+  o sistema avisa e não salva.
+- **Celular (Atendimento):** as marcações feitas sem conexão (presença, exercícios, avaliações) ficam numa fila no
+  aparelho e são enviadas quando a conexão volta, sozinhas. A tela mostra quantas estão pendentes. Se o servidor
+  recusar alguma, a tela explica (ver `docs/suporte/codigos-de-erro.md`). Detalhes: ADR-0002.
 
 ## 6. Telas
 
 | Rota | Para quê |
 | --- | --- |
-| `/` Visão geral | Números do dia (calculados), agenda de hoje, presenças a registrar, faltas e remarcações recentes |
+| `/` Visão geral | Números do dia (calculados), agenda de hoje, presenças a registrar, faltas e remarcações recentes. O superuser vai direto para `/admin` |
 | `/agenda` | Semana: programação recorrente com capacidade (x/4, "cheio"). Dia: atendimentos, presença, falta, remarcar |
-| `/alunos`, `/alunos/:id` | Cadastro e ficha: programação semanal, frequência, treinos realizados, avaliações, dados |
-| `/blocos`, `/blocos/:id` | Blocos reutilizáveis: exercícios, séries, repetições, carga, descanso, ordem, duplicar |
-| `/exercicios` | Biblioteca de exercícios com foto do aparelho |
+| `/alunos`, `/alunos/novo`, `/alunos/:id` | Cadastro e ficha: programação semanal, frequência, treinos realizados, avaliações, dados |
+| `/treinos`, `/treinos/novo`, `/treinos/:id` | Treinos (blocos reutilizáveis): exercícios, séries, repetições, carga, descanso, ordem, duplicar. `/blocos` leva para `/treinos` |
+| `/exercicios`, `/exercicios/novo`, `/exercicios/:id` | Biblioteca de exercícios com foto do aparelho |
 | `/frequencia` | Relatório de presenças, faltas e remarcações por período e aluno |
 | `/evolucao` | Avaliações físicas, gráficos, variação e comparação entre avaliações |
-| `/configuracoes` | Limite por horário, duração padrão, medidas, instalação, restaurar/limpar dados |
-| `/atendimento` | **Celular**: horário atual automático, setas e deslizar entre horários, alunos, blocos, presença, execução, remarcação |
+| `/configuracoes` | Abas por papel: Acesso, Celular, Sistema (computador da Rosa), limites e medidas. Backup e restauração ficam no painel do superuser |
+| `/avisos` | Central de avisos (computador e celular) |
+| `/conflitos`, `/conflitos/:id` | Alterações do celular que colidiram com o computador: conferir as duas versões |
+| `/remarcar/:appointmentId` | Remarcação de falta: sugestões de horário e agenda |
+| `/admin/*` (só superuser) | Usuários, auditoria, erros, saúde, aparelhos, sessões e configurações do painel |
+| `/nutricionista/configuracoes` (papel nutricionista) | Configurações do papel nutricionista |
+| `/atendimento`, `/atendimento/:id`, `/atendimento/:id/avaliacao` | **Celular**: horário atual automático, setas e deslizar entre horários, alunos, treinos, presença, execução, avaliação. No computador, abre numa coluna estreita (modo atendimento) |
+| `/anamnese/:token` | Anamnese que o aluno preenche por link (pública) |
 
-No celular só existe o Atendimento (cadastros ficam no computador). No computador, o Atendimento abre numa coluna
-estreita pelo botão **Modo atendimento**, para testes.
+No celular só existe o Atendimento e os avisos (cadastros ficam no computador).
 
 ## 7. Regras implementadas
 
@@ -128,40 +145,41 @@ com execuções e faltas, uma remarcação, avaliações com evolução. As data
 Para recomeçar: **Configurações → Restaurar demonstração** (ou `npm run seed`).
 Para uso real: **Configurações → Apagar tudo e começar do zero**.
 
-## 9. Hospedagem futura em VPS
+> **Atenção:** nas duas opções os dados reais são apagados (alunos, exercícios, treinos e fotos). Hoje a personal
+> consegue fazer isso sem o superuser. [DECISÃO PENDENTE DO ALLAN: restringir ao superuser ou tirar do painel da
+> personal; ver `docs/arquitetura/pendencias-de-decisao.md`.] Não usar na base da Rosa sem conferência.
 
-O mesmo código roda na VPS. Com Docker:
+## 9. Produção (nuvem) e backup
 
-```bash
-# na VPS (DNS do domínio apontando para ela); edite deploy/Caddyfile com o domínio
-docker compose -f deploy/docker-compose.yml up -d --build
-```
+O sistema está na nuvem (Oracle, sem Docker, serviço `rosa` na porta 3100 atrás do Caddy). Tudo sobre deploy,
+atualização, volta, backup e restauração está em `deploy/oracle/LEIA-ME-DEPLOY.md`.
 
-O Caddy emite o certificado HTTPS (Let's Encrypt) — então não é preciso instalar certificado no celular.
-Sem Docker: `npm ci && npm run build && DATA_DIR=/var/lib/rosamaria node server/index.js`
-atrás de Nginx/Caddy. O Node fala só HTTP simples na porta configurada; o HTTPS é do proxy.
-**Backup**: copie a pasta de dados (`data/` ou o volume `dados`) — contém o banco
-`rosamaria.db` e as fotos em `uploads/`.
+- **Backup:** diário, criptografado, enviado ao Cloudflare R2 (ADR-0014). A chave privada fica só com o Allan.
+  O backup só sai quando o R2 e a chave pública estiverem configurados (seção 6 do LEIA-ME-DEPLOY).
+- **Variáveis** (ver `deploy/oracle/env.exemplo`): `PORT` (padrão 3000 no computador; 3100 na Oracle), `HOST`
+  (padrão `::`, recua para `0.0.0.0` se a máquina não tiver IPv6), `DATA_DIR` (padrão `./data`).
+- **Antes de mudar o `.env` no servidor:** `sudo systemctl restart rosa`.
 
-Variáveis: `PORT` (3000), `HOST` (0.0.0.0), `DATA_DIR` (./data).
-
-> O sistema tem login (usuário e senha, com papéis). Antes de publicar na internet, ainda é preciso revisar o que vai exposto (HTTPS pelo Caddy e backup).
+Checklist de segurança do sistema: [a criar; ver `docs/arquitetura/pendencias-de-decisao.md`]. Referências hoje:
+`docs/arquitetura/padroes.md` (segredos e códigos de erro) e `docs/arquitetura/adr/0014-backup-em-outra-hospedagem.md`.
 
 ## 10. Estrutura
 
+Estrutura completa e atual, com o que existe em cada pasta: `docs/arquitetura/estrutura.md`. Resumo:
+
 ```
-shared/domain/      Regras puras, usadas no servidor e na interface (agenda, capacidade, frequência, blocos, evolução, validação)
-server/             API (Express) + SQLite nativo do Node (node:sqlite)
-  services/         Regras de persistência por área (alunos, exercícios, blocos, programação, atendimentos, avaliações)
-  seed.js           Dados de demonstração
-src/                Interface React
-  features/         Uma pasta por área (dashboard, students, exercises, blocks, agenda, attendance, evolution, settings, mobile)
-  components/       Componentes de interface reutilizáveis
-  styles/           Tokens (cores, tipografia, espaços) e estilos — ver DESIGN.md
+shared/domain/      Regras puras, usadas no servidor, nas telas e no celular
+server/             API (Express) e banco SQLite nativo do Node (node:sqlite); rotas em app.js
+  services/         Regras e consultas por área (alunos, treinos, agenda, avaliações, backup, painel do superuser...)
+  migrations.js     Mudanças de estrutura do banco (idempotentes) e a versão (PRAGMA user_version)
+src/                Interface React (computador, nutricionista e celular)
+  features/         Uma pasta por tela
+android/            Casca do APK do celular
 tests/              Testes (Vitest)
-scripts/windows/    Atalho e iniciar/parar
-deploy/             Docker Compose + Caddy para VPS
-data/               Banco e fotos (criado ao rodar; não versionar)
+scripts/            Usuários, restauração de backup, APK, ícones, atalho do Windows
+deploy/oracle/      Deploy na Oracle (uso atual)
+docs/               Arquitetura (ADRs, contrato da API, modelo de dados), suporte e especificação
+data/               Banco e fotos no computador de desenvolvimento (não versionar)
 ```
 
 ## 11. Limitações e decisões a validar com a Rosa Maria
@@ -171,7 +189,7 @@ data/               Banco e fotos (criado ao rodar; não versionar)
 - **Capacidade**: contada por horário de início. Horários sobrepostos (ex.: 07:30 e 08:00) não se somam. Confirmar.
 - **Falta libera vaga** para remarcação no mesmo horário. Confirmar.
 - **Domingo** aparece na agenda (um exemplo de demonstração). Confirmar dias de funcionamento.
-- **Usuários**: a criação, troca e exclusão de usuários pelo painel do administrador ainda não existe; por enquanto é pela linha de comando (`npm run users`).
+- **Usuários**: criação, troca de senha, ativação e desativação pelo painel do superuser (`/usuarios`) e pelo terminal (`npm run users`). Exclusão de usuário é só do superuser.
 - **Offline**: só leitura do que já foi carregado; não há sincronização de alterações feitas offline.
 - **Fotos**: guardadas no servidor (pasta `data/uploads`), reduzidas para até 1280 px no navegador antes do envio.
 - **Ilustrações de aparelhos** da demonstração são desenhos genéricos, não fotos reais.
