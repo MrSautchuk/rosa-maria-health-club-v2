@@ -14,6 +14,7 @@ import { getSyncStatus, publishSyncStatus, SYNC_RETRY_EVENT } from './sync-statu
 import { withBgStore, defaultBgStore, reconcileOutbox, mirrorDevice, clearOutboxMirror } from './bg-sync-store.js';
 import { requestBgSync } from './bg-sync-core.js';
 import { purgeDeletedStudents } from './purge-cache-core.js';
+import { armazenamentoLocal } from './armazenamento-local.js';
 
 export { META_KEY };
 export const SYNC_INTERVAL_MS = 30000;
@@ -87,7 +88,7 @@ function withTimeout(promise, ms) {
  * @returns {Promise<{ remaining: number, ok: boolean, revoked: boolean, reason?: string }>}
  */
 export async function flushOutbox({
-  storage = globalThis.localStorage,
+  storage = armazenamentoLocal(),
   fetchImpl = (...args) => globalThis.fetch(...args),
   device,
   timeoutMs = FLUSH_TIMEOUT_MS,
@@ -138,7 +139,7 @@ export async function flushOutbox({
  * @returns {{ start(): void, stop(): void, kick(): void }}
  */
 export function createSyncLoop({
-  storage = globalThis.localStorage,
+  storage = armazenamentoLocal(),
   fetchImpl = (...args) => globalThis.fetch(...args),
   now = () => Date.now(),
   isOnline = () => (globalThis.navigator ? globalThis.navigator.onLine : true),
