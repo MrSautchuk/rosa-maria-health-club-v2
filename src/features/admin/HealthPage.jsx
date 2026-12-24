@@ -13,10 +13,12 @@ import {
   formatDayTimeAt, formatGigabytes, formatMegabytes, formatShortDayTime, formatUpdatedAt,
 } from './admin-format.js';
 
-function HealthCard({ icon: Icon, title, children }) {
+/** Card da grade de saúde. `wide` ocupa as duas colunas no computador (ex.: Versão instalada). */
+function HealthCard({ icon: Icon, title, wide = false, children }) {
   const titleId = useId();
+  const className = wide ? 'admin-health-card admin-health-card-wide' : 'admin-health-card';
   return (
-    <section className="admin-health-card" aria-labelledby={titleId}>
+    <section className={className} aria-labelledby={titleId}>
       <h2 id={titleId}><Icon aria-hidden="true" />{title}</h2>
       {children}
     </section>
@@ -111,8 +113,8 @@ function HealthGrid({ health, backupRun }) {
     <>
       <HealthAlerts alerts={health.alerts} />
       <div className="admin-health-grid">
-        <HealthCard icon={Info} title="Versão instalada">
-          <p className="admin-health-value num">{health.version}</p>
+        <HealthCard icon={Database} title="Banco de dados">
+          <p className="admin-health-value num">{formatMegabytes(health.db_size_bytes)} MB</p>
         </HealthCard>
         <HealthCard icon={HardDrive} title="Espaço livre no disco">
           <p className="admin-health-value num">{formatGigabytes(health.disk_free_bytes)} GB livres</p>
@@ -120,15 +122,15 @@ function HealthGrid({ health, backupRun }) {
             de {formatGigabytes(health.disk_total_bytes)} GB no total ({health.disk_free_percent}% livre)
           </p>
         </HealthCard>
-        <HealthCard icon={Database} title="Banco de dados">
-          <p className="admin-health-value num">{formatMegabytes(health.db_size_bytes)} MB</p>
-        </HealthCard>
         <HealthCard icon={Save} title="Backup">
           <BackupValue backup={health.backup} />
           <BackupRunControl run={backupRun} />
         </HealthCard>
         <HealthCard icon={Smartphone} title="Última sincronização com o celular">
           <SyncValue lastSync={health.last_sync} />
+        </HealthCard>
+        <HealthCard icon={Info} title="Versão instalada" wide>
+          <p className="admin-health-value num">{health.version}</p>
         </HealthCard>
       </div>
     </>

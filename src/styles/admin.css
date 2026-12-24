@@ -123,6 +123,8 @@
   display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4);
   background: var(--surface-card); border: 1px solid var(--line-strong); border-radius: var(--r-sm);
 }
+/* Card largo (Versão): ocupa as 2 colunas e não estica para igualar a linha; mantém a altura do conteúdo */
+.admin-health-card-wide { align-self: start; }
 .admin-health-card h2 { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); }
 .admin-health-card h2 svg { width: 18px; height: 18px; flex: none; }
 .admin-health-value { margin: 0; display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-lg); font-weight: 700; overflow-wrap: anywhere; }
@@ -148,6 +150,7 @@
 @media (min-width: 761px) {
   .admin-tabs { display: none; }
   .admin-health-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-health-card-wide { grid-column: 1 / -1; }
 }
 
 @media (forced-colors: active) {
