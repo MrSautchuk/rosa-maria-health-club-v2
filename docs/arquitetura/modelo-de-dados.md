@@ -16,9 +16,12 @@
 > Segue valendo: `devices`, `sync_ops`, `sync_conflicts`, `exercise_marks`, `notifications`, o banco do
 > celular e as consultas críticas. Cards antigos citados aqui devem ser ignorados (cards vigentes: Taiga, "Rosa v2").
 
+> **REVISÃO 24/12/2026 (vínculo aparelho-profissional).** `SCHEMA_VERSION = 3`: `devices.user_id` (§4.5), acrescentada
+> por `addColumnIfMissing` em `migrate()`. Banco da versão 2 sobe sem perder celular; o vínculo começa nulo.
+
 > **REVISÃO 23/12/2026 (banco real).** O que vale é o que está em `server/db.js` e `server/migrations.js`.
 > Não existe tabela `schema_migrations`, nem arquivos `0001..0007`, nem `down`: `migrate()` roda em todo início,
-> é idempotente e a versão do esquema é `PRAGMA user_version` (`SCHEMA_VERSION = 2`, aparece como `schema_version`
+> é idempotente e a versão do esquema é `PRAGMA user_version` (`SCHEMA_VERSION = 3`, aparece como `schema_version`
 > em `GET /system/status`). Refeitas nesta data: §1, §2, §3, §4.1, §4.4, §4.5, §4.6, §4.7, §4.10, §4.11, §4.12,
 > §4.13, §5 (agora histórico), §7, §8, §9. Novas: §4.14 (tabelas que faltavam) e §4.15 (política de ids).
 > Itens que dependem de decisão do Allan: `docs/arquitetura/pendencias-de-decisao.md`.
@@ -171,6 +174,7 @@ Regra vigente: a contagem começa no login e **não renova com o uso**; depois d
 | `created_at` | TEXT | não | AGORA | — | Registro |
 | `last_seen_at` | TEXT | sim | — | — | Último pedido qualquer (RF-16, "visto há…") |
 | `last_sync_at` | TEXT | sim | — | — | Última sincronização completa: gravada quando `GET /api/sync/snapshot` responde 200 (último passo, depois do push). Base do aviso de 3 dias (CA-11.6, CA-17.4) |
+| `user_id` | INTEGER | sim | — | FK `users(id)` `ON DELETE SET NULL` | Vínculo aparelho-profissional (24/12/2026, versão 3): quem entrou no celular ou o registrou por último. Nulo = sem vínculo. Gravado por `POST /api/devices` (sessão de quem registra) e por `POST /api/auth/login` quando o corpo traz o `device_token` do celular (`vincularAparelhoPeloToken`, `server/services/devices.js`). Os pedidos de sincronização (`/api/sync/*`) só têm o token do aparelho, então não mudam o vínculo. Apagar o usuário solta o celular, sem apagá-lo |
 | `access_code_version_seen` | INTEGER | sim | — | — | **Coluna morta.** Continua no banco (`DEVICES_SQL` em `server/migrations.js`), sem uso desde a remoção do código de acesso (ADR-0012). Retirar exige migração de `DROP COLUMN`: [DECISÃO PENDENTE DO ALLAN: aprovar a remoção; ver pendencias-de-decisao.md] |
 | `revoked_at` | TEXT | sim | — | — | Revogado: token deixa de valer na hora (ameaça A2). Nunca se apaga a linha (`sync_ops` aponta para ela) |
 

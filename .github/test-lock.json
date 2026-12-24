@@ -59,6 +59,7 @@
     "local-copy.test.js": "641c3591b279513c83a5f8aff3b1f46f6d971cbbc27d1a6fdbbe77a51878d4da",
     "menu-por-papel.test.js": "7a849f92f24283b29c0bb80c4e1d3afde7cc8af9100f9e16033e1811d3a24b91",
     "migracao-painel-admin.test.js": "ae4e90aa0795e7c1f00191abf06cd621df1d661ac68fe7c24885cca16562dd8d",
+    "migracao-vinculo-aparelho.test.js": "f11213105fbc3424feca7b1567de1c7c7f06e6d1a7ddf5b5640c7cfed3af16af",
     "mobile-assessment.test.js": "0a0ac79080206c230563f6723e0da5c70d2fe1a4ab3a1c676a85e2f560a2b9dd",
     "motivo-do-login.test.js": "94e7ad404e15b8ad312c393537630ccdb5259f6eac7c3a3e01d44701e2b35395",
     "notifications.test.js": "62ce5b71ac5cbc68c6c080ba0a55f447311d4dbb12736cd615ed3f4537fc4b4b",
@@ -88,6 +89,7 @@
     "trava-inatividade.test.js": "c6af63be56f9663ea0d563889056b4a374e2cd0eca3591f508a5c3fa583219a3",
     "ultimo-uso-computador.test.js": "1577b99c54f3a9f25dbe5ecb729f4087895127bdbf9627f9017521682fa4c346",
     "uploads-access.test.js": "fdcd2c0613bdd0da39e9468fdf7c8800801dee53b57ff34354eb19bcd67caf1c",
-    "versao-do-banco.test.js": "8d5abd8e0c5cbdf1638ac5ab6ebbbe51477fedc33ef30bfeb719353f4ccdbb9b"
+    "versao-do-banco.test.js": "8d5abd8e0c5cbdf1638ac5ab6ebbbe51477fedc33ef30bfeb719353f4ccdbb9b",
+    "vinculo-aparelho-profissional.test.js": "4ee25f2493d56db8d0b7c82b0fa22986bd46c2531dde41585028b298bddffddc"
   }
 }

@@ -76,7 +76,7 @@ paths:
       x-requirement: RF-13
       x-roles: []
       security: []
-      description: "Confere o usuário (sem diferença de maiúsculas) e a senha. Cria sessão de 30 dias no cookie HttpOnly rm_session. Depois de 5 erros seguidos do mesmo usuário no mesmo IP, responde 429 por alguns minutos (janela de 15 min). Conta com senha provisória volta com must_change_password true: a próxima chamada útil é a troca de senha."
+      description: "Confere o usuário (sem diferença de maiúsculas) e a senha. Cria sessão de 30 dias no cookie HttpOnly rm_session. Se o corpo traz device_token (o celular entrando), o celular ativo desse token passa a ter este usuário como profissional (vínculo aparelho-profissional, 24/12/2026; token inválido ou revogado é ignorado, sem erro). Depois de 5 erros seguidos do mesmo usuário no mesmo IP, responde 429 por alguns minutos (janela de 15 min). Conta com senha provisória volta com must_change_password true: a próxima chamada útil é a troca de senha."
       requestBody:
         required: true
         content:
@@ -732,7 +732,7 @@ paths:
       operationId: registerDevice
       x-requirement: RF-11, RF-13
       x-roles: [personal]
-      description: "O device_token aparece só nesta resposta; o celular guarda cifrado (ADR-0004). No banco fica só o resumo. Nome automático (CA-17.5, ADR-0011): o celular manda só o tipo do aparelho; o servidor dá o nome \"Android\" ou \"iPhone\" e, se já houver um celular ativo com esse nome, acrescenta \" 2\", \" 3\"… (T-12.23). Não se lê o modelo do aparelho."
+      description: "Quem registra (a sessão da rota) vira o profissional do celular (vínculo, 24/12/2026). O device_token aparece só nesta resposta; o celular guarda cifrado (ADR-0004). No banco fica só o resumo. Nome automático (CA-17.5, ADR-0011): o celular manda só o tipo do aparelho; o servidor dá o nome \"Android\" ou \"iPhone\" e, se já houver um celular ativo com esse nome, acrescenta \" 2\", \" 3\"… (T-12.23). Não se lê o modelo do aparelho."
       requestBody:
         required: true
         content:
@@ -3283,6 +3283,9 @@ components:
           type: string
         password:
           type: string
+        device_token:
+          type: string
+          description: "Opcional. Token do celular já registrado (só o celular manda). Não altera a resposta nem o cookie."
     PasswordNew:
       type: string
       minLength: 10
@@ -4095,8 +4098,7 @@ components:
                 type: [string, "null"]
                 description: "Há quanto tempo não envia dados, pronto para a tela (ex.: há 3 dias). Nulo quando nunca enviou."
               professional:
-                type: [object, "null"]
-                description: Ponto reservado para o vínculo aparelho-profissional (decisão pendente do Allan). Hoje sempre nulo.
+                $ref: "#/components/schemas/DeviceProfessional"
     Loose:
       type: object
       additionalProperties: true
@@ -4157,6 +4159,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Device"
+    DeviceProfessional:
+      type: [object, "null"]
+      description: "Quem usou o celular por último (vínculo aparelho-profissional, 24/12/2026). Nulo = sem vínculo. Só nome e papel; nunca senha, token ou CPF."
+      required: [name, role]
+      properties:
+        name:
+          type: string
+          description: Nome do profissional (users.name).
+        role:
+          type: string
+          enum: [Personal, Nutricionista, Administrador]
+          description: Papel em texto, a partir de users.role_code.
     Device:
       type: object
       required:
@@ -4196,6 +4210,9 @@ components:
             - string
             - "null"
           format: date-time
+        professional:
+          $ref: "#/components/schemas/DeviceProfessional"
+          description: Profissional do celular (nome e papel), ou nulo quando não há vínculo.
     Snapshot:
       type: object
       required:

@@ -277,9 +277,10 @@ CREATE TABLE IF NOT EXISTS monitor_ignored_codes (
 
 // Versão do esquema, gravada em PRAGMA user_version (painel: "Versão do banco", via GET /system/status).
 // É um contador próprio, não um número de migração: as migrações de migrate() não são numeradas.
-// Passos: 1 = esquema completo das migrações deste arquivo (23/12/2026); 2 = tabela monitor_ignored_codes (24/12/2026).
+// Passos: 1 = esquema completo das migrações deste arquivo (23/12/2026); 2 = tabela monitor_ignored_codes (24/12/2026);
+// 3 = devices.user_id, vínculo aparelho-profissional (24/12/2026).
 // Regra: quando uma mudança de estrutura entrar em migrate(), some 1 aqui no mesmo commit.
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** Grava a versão só se o banco estiver atrás: um app mais antigo não rebaixa um banco já atualizado. */
 function gravarVersaoDoEsquema(db) {
@@ -304,6 +305,9 @@ export function migrate(db) {
   db.exec(NOTIFICATIONS_SQL);
   // ADR-0011: celulares conectados (tabela devices, modelo §4.5).
   db.exec(DEVICES_SQL);
+  // Vínculo aparelho-profissional (24/12/2026, SCHEMA_VERSION 3): profissional que usou o celular por último.
+  // NULL = sem vínculo. ADD COLUMN aceita REFERENCES porque o padrão é NULL; ao apagar o usuário, volta a NULL.
+  addColumnIfMissing(db, 'devices', 'user_id', 'INTEGER REFERENCES users(id) ON DELETE SET NULL');
   // ADR-0002 §1, §5 e §6: versão e autor da presença (conflito) e tabela de idempotência do envio.
   addColumnIfMissing(db, 'appointments', 'version', 'INTEGER NOT NULL DEFAULT 0');
   addColumnIfMissing(db, 'appointments', 'attendance_changed_by', 'TEXT');

@@ -357,7 +357,7 @@ export function restoreErrorCode(db, actor, code) {
 
 /**
  * GET /admin/monitor/devices (superuser): celulares ativos, do que está há mais tempo sem enviar para o que está há
- * menos. `professional` é o ponto do vínculo aparelho-profissional: fica nulo até o Allan decidir essa etapa.
+ * menos. `professional` é quem usou o celular por último (nome e papel); nulo = sem vínculo.
  */
 export function monitorDevices(db, now = new Date()) {
   return {
@@ -366,7 +366,7 @@ export function monitorDevices(db, now = new Date()) {
       name: device.name,
       last_sync_at: device.last_sync_at,
       silence_text: silenceText(device.last_sync_at, now),
-      professional: null,
+      professional: device.professional ?? null,
     })),
   };
 }

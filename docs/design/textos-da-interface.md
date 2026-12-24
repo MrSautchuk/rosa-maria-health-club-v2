@@ -441,3 +441,14 @@ Ajustes da tela de Monitoramento (T-28), pedidos de 24/12/2026. Sem barra colori
 - Trilha de auditoria: "Mandou ignorar um tipo de erro" e "Voltou a avisar de um tipo de erro".
 
 Pendente de aprovação: todos os textos acima. Também fica pendente a decisão de o card Celulares ficar amarelo com aparelho parado sem mostrar o motivo no card (o motivo segue no aviso do celular, como o Allan pediu).
+
+## T-33 — Monitoramento e Configurações: motivo do amarelo em Celulares e profissional de cada aparelho (a aprovar pelo Allan)
+
+Pedidos de 24/12/2026. Complementa T-32: onde T-32 diz que o resumo e o "O que fazer" saem do card Celulares, vale o que está abaixo.
+
+- Celulares, só quando o card não está verde: uma linha pequena abaixo das três linhas de conexões, com o motivo que o servidor já monta. Ex.: "1 de 1 celular registrado, sem sincronizar há 3 dias ou mais." Logo abaixo, "O que fazer: Veja em Configurações, aba Celulares. Confira se o celular tem internet." Com o card verde, nenhuma dessas duas linhas aparece.
+- Ver aparelhos (Sincronização): ao lado do nome do aparelho, o profissional com nome e papel: "{nome}, {papel}". Papel: "Personal", "Nutricionista" ou "Administrador". Sem vínculo: "sem vínculo".
+- Configurações › aba Celulares: linha em cada aparelho: "Profissional: {nome}, {papel}" ou "Profissional: sem vínculo".
+- O vínculo é o último profissional que entrou no celular (ou que registrou o celular). Quem entra de novo no mesmo celular passa a ser o profissional do aparelho. Não aparece texto de senha, token ou CPF em nenhuma dessas telas.
+
+Pendente de aprovação: todos os textos acima.

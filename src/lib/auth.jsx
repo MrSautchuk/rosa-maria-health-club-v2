@@ -38,7 +38,11 @@ export function AuthProvider({ children }) {
   }, [refresh]);
 
   const login = useCallback(async (username, password) => {
-    const data = await api.post('/auth/login', { username, password });
+    // Celular já registrado: manda o token guardado para o servidor vincular o aparelho a quem entrou (24/12/2026).
+    const aparelho = loadDevice(armazenamentoLocal());
+    const data = await api.post('/auth/login', {
+      username, password, ...(aparelho ? { device_token: aparelho.device_token } : {}),
+    });
     setState({ user: data.user, loading: false, notice: null, logoutAsk: null });
     // Entrou com a senha: o celular não pede a trava de novo nesta página (ADR-0015 §5).
     markUnlockedThisSession();

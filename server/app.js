@@ -84,6 +84,8 @@ export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}
       password: req.body?.password,
       ip: clientIp(req),
     });
+    // Entrou pelo celular (o navegador manda o device_token guardado): o celular passa a ser deste profissional.
+    devices.vincularAparelhoPeloToken(db, req.body?.device_token, user.id);
     writeSessionCookie(req, res, token);
     return { user };
   }));
@@ -211,7 +213,7 @@ export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}
   api.get('/system/status', r(() => systemStatus(db)));
   api.get('/devices', r(() => devices.listDevices(db)));
   api.post('/devices', (req, res, next) => {
-    try { res.status(201).json(devices.registerDevice(db, req.body ?? {})); } catch (err) { next(err); }
+    try { res.status(201).json(devices.registerDevice(db, req.body ?? {}, req.user?.id)); } catch (err) { next(err); }
   });
   api.patch('/devices/:deviceId', r((req) => devices.renameDevice(db, req.params.deviceId, req.body ?? {})));
   api.delete('/devices/:deviceId', (req, res, next) => {

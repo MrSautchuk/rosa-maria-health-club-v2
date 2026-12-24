@@ -144,7 +144,7 @@ Abra por **Configurações do sistema** (logo abaixo das abas). São cinco abas.
 | Aba | O que tem |
 | --- | --- |
 | **Minha senha** | Troca a sua senha de administrador. |
-| **Celulares e sessões** | Lista os celulares conectados e as sessões ativas. Você pode **desconectar um celular** (ele perde o acesso; as marcações que ainda não chegaram ao sistema, naquele celular, são descartadas, e o celular avisa isso) ou **encerrar uma sessão**. |
+| **Celulares e sessões** | Lista os celulares conectados e as sessões ativas. Cada celular mostra o profissional que o usou por último (nome e papel), ou "sem vínculo". Você pode **desconectar um celular** (ele perde o acesso; as marcações que ainda não chegaram ao sistema, naquele celular, são descartadas, e o celular avisa isso) ou **encerrar uma sessão**. |
 | **Backup** | Situação do backup, **Horário do backup diário** (padrão 03:00; a spec pede 05:00, decisão pendente) e o botão de backup manual. |
 | **Alertas e logs** | **Avisar quando o disco tiver menos de (GB)** (padrão 1 GB), e os prazos de retenção da **auditoria** e dos **erros** (padrão 90 dias; mínimo 30). |
 | **Sistema** | Só leitura: versão do app, **Versão do banco** (número da migração atual) e informações da instalação. |

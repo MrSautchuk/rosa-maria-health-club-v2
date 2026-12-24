@@ -184,15 +184,17 @@ function ItemDetails({ item, actions, busyCode }) {
 function ItemCard({ item, actions, busyCode }) {
   const titleId = useId();
   const Icon = STATUS_ICON[item.status];
-  // Celulares mostram só as três linhas de conexões (T-32); o resumo segue no aviso do celular.
-  const showSummary = item.id !== 'celulares';
+  // Celulares mostram só as três linhas de conexões (T-32). Fora do verde, o motivo entra em uma linha abaixo delas.
+  const isDevices = item.id === 'celulares';
+  const showReason = isDevices && item.status !== 'verde';
   return (
     <article className={`monitor-card monitor-${item.status}`} aria-labelledby={titleId}>
       <h2 id={titleId} className="monitor-card-title">{item.title}</h2>
       <p className="monitor-status"><Icon aria-hidden="true" />{STATUS_WORD[item.status]}</p>
-      {showSummary && <p className="admin-health-note">{item.summary}</p>}
+      {!isDevices && <p className="admin-health-note">{item.summary}</p>}
       <ItemDetails item={item} actions={actions} busyCode={busyCode} />
-      {showSummary && item.action && <p className="monitor-action"><strong>O que fazer:</strong> {item.action}</p>}
+      {showReason && <p className="admin-health-note monitor-reason">{item.summary}</p>}
+      {item.action && <p className="monitor-action"><strong>O que fazer:</strong> {item.action}</p>}
     </article>
   );
 }
@@ -209,6 +211,9 @@ function DevicesDialog({ state, onClose }) {
           {state.items.map((device) => (
             <li key={device.id} className="monitor-device-row">
               <strong>{device.name}</strong>
+              <span className="monitor-device-owner">
+                {device.professional ? `${device.professional.name}, ${device.professional.role}` : 'sem vínculo'}
+              </span>
               <span>{device.last_sync_at ? `Sem enviar dados ${device.silence_text}.` : 'Nunca enviou dados.'}</span>
             </li>
           ))}
