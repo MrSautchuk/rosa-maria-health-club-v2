@@ -3,6 +3,21 @@
 
 export const STATUS_LEVELS = Object.freeze(['verde', 'amarelo', 'vermelho']);
 
+// Códigos da família de servidor que o catálogo descreve como 500 (sem o número 9xx no nome).
+const SEVERE_CATALOG_CODES = Object.freeze(['SYNC-101']);
+
+/**
+ * Erro grave (nunca pode ser ignorado e fica sempre vermelho): qualquer resposta 500 registrada com o código,
+ * a família 9xx do catálogo (inesperado), ERRO-5xx e os códigos de SEVERE_CATALOG_CODES. Função pura.
+ * @param {string} code código do erro (ex.: AUTH-306, ERRO-500)
+ * @param {number | null | undefined} maxStatus maior status HTTP já registrado com esse código
+ */
+export function isSevereCode(code, maxStatus) {
+  if (Number(maxStatus) >= 500) return true;
+  if (SEVERE_CATALOG_CODES.includes(code)) return true;
+  return /^[A-Z]+-9\d{2}$/.test(code) || /^ERRO-5\d{2}$/.test(code);
+}
+
 /** Posição do estado no semáforo (0 = verde). Estado desconhecido vale -1 e não conta como pior. */
 export function statusRank(status) {
   return STATUS_LEVELS.indexOf(status);

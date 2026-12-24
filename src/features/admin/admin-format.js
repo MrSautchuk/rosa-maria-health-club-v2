@@ -30,6 +30,8 @@ export const ACTION_LABELS = {
   configuracao_alterada: 'Alterou configurações',
   sessao_revogada: 'Encerrou uma sessão própria',
   celular_revogado: 'Revogou um celular',
+  erro_ignorado: 'Mandou ignorar um tipo de erro',
+  erro_volta_a_avisar: 'Voltou a avisar de um tipo de erro',
 };
 
 const toOptions = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));

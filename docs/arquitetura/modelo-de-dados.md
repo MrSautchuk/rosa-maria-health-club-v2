@@ -18,7 +18,7 @@
 
 > **REVISÃO 23/12/2026 (banco real).** O que vale é o que está em `server/db.js` e `server/migrations.js`.
 > Não existe tabela `schema_migrations`, nem arquivos `0001..0007`, nem `down`: `migrate()` roda em todo início,
-> é idempotente e a versão do esquema é `PRAGMA user_version` (`SCHEMA_VERSION = 1`, aparece como `schema_version`
+> é idempotente e a versão do esquema é `PRAGMA user_version` (`SCHEMA_VERSION = 2`, aparece como `schema_version`
 > em `GET /system/status`). Refeitas nesta data: §1, §2, §3, §4.1, §4.4, §4.5, §4.6, §4.7, §4.10, §4.11, §4.12,
 > §4.13, §5 (agora histórico), §7, §8, §9. Novas: §4.14 (tabelas que faltavam) e §4.15 (política de ids).
 > Itens que dependem de decisão do Allan: `docs/arquitetura/pendencias-de-decisao.md`.
@@ -107,8 +107,8 @@ Códigos de erro seguem RN-06: `CHECK (error_code IS NULL OR error_code GLOB '[A
 Não existe tabela `schema_migrations` no código (busca em `server`, `shared` e `tests`: nenhuma ocorrência).
 O controle real é este:
 - `migrate(db)` roda em todo `openDb()`. Cada passo confere antes de agir: `addColumnIfMissing` (colunas), `CREATE ... IF NOT EXISTS` (tabelas e índices) e `recriarTabela`/`migrateConflicts` só quando a estrutura ainda é a antiga. Rodar de novo não muda nada.
-- `SCHEMA_VERSION = 1` (`server/migrations.js`) é gravado em `PRAGMA user_version`, e só sobe: um app mais antigo não rebaixa um banco já atualizado.
-- Regra: quando uma mudança de estrutura entrar em `migrate()`, some 1 em `SCHEMA_VERSION` no mesmo commit. "1" é o esquema completo das migrações atuais (23/12/2026).
+- `SCHEMA_VERSION = 2` (`server/migrations.js`) é gravado em `PRAGMA user_version`, e só sobe: um app mais antigo não rebaixa um banco já atualizado.
+- Regra: quando uma mudança de estrutura entrar em `migrate()`, some 1 em `SCHEMA_VERSION` no mesmo commit. "1" é o esquema completo das migrações de 23/12/2026; "2" acrescenta a tabela `monitor_ignored_codes` (24/12/2026, §4.16).
 - A versão aparece em `GET /system/status` (`schema_version`) e no painel de Configurações (Sistema).
 
 ### 4.2 `auth_state` — [SUPERADO em 20/12/2026: ver aviso no topo] — 0002 (+ colunas de backup na 0007) · RF-13, RF-14, RNF-SEG-04/05
@@ -350,6 +350,18 @@ Ao iniciar, `running` que sobrou de queda vira `failed` com `BKP-901` (decisão 
 
 Entram em `DEFAULT_SETTINGS` (`db.js`), como as chaves atuais (`INSERT OR IGNORE` ao abrir). A **senha
 do e-mail não vai para o banco**: fica em `dados/segredos/email.json` (RNF-SEG-05, ADR-0005 §3). *(Superado em 21/12/2026: sem e-mail; ADR-0014.)*
+
+### 4.16 `monitor_ignored_codes` — 24/12/2026 (SCHEMA_VERSION 2) · Monitoramento do superuser
+
+Códigos de erro que o superuser mandou ignorar no semáforo do Monitoramento (botão "Ignorar este tipo de erro"). Uma linha por código; "Voltar a avisar" apaga a linha. O erro continua em `error_log` (log de Erros): a tabela só diz que o código não conta no semáforo nem dispara aviso. Sem chave estrangeira para `users`, como `audit_log`: a trilha sobrevive à exclusão de usuário.
+
+| Coluna | Tipo | Regra |
+| --- | --- | --- |
+| `code` | TEXT, PK | Código do erro (ex.: `AUTH-306`, `ERRO-422`), até 32 caracteres. Erro grave nunca entra aqui: o serviço recusa (400). |
+| `ignored_at` | TEXT NOT NULL | Quando foi ignorado (ISO). |
+| `ignored_by` | TEXT NOT NULL | Usuário que ignorou (padrão `''`). |
+
+Migração: `CREATE TABLE IF NOT EXISTS` dentro de `migrate()`, idempotente; `PRAGMA user_version` fica em 2. Ações na trilha de auditoria: `erro_ignorado` e `erro_volta_a_avisar`.
 
 ## 5. Plano original de migrations 0001..0007 (HISTÓRICO, não implementado)
 

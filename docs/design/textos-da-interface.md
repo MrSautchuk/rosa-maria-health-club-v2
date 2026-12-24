@@ -356,7 +356,7 @@ Tela /admin/monitoramento (item "Monitoramento" no menu do administrador). Semá
 - Aviso no celular: botão "Ativar avisos"; "Avisos ativados para esta tela."; "Avisos bloqueados no navegador. Libere nas configurações do navegador para receber."; "Este navegador não mostra avisos no celular."; "Avisa aqui quando algo piorar, enquanto esta tela estiver aberta."
 - "O que fazer:" seguido da orientação do item (ex.: "Libere espaço no computador ou avise o Allan.", "Avise o Allan agora.", "Veja em Configurações, aba Celulares.").
 
-Limites (a aprovar): disco amarelo abaixo de 1 GB ou 10% livre (o limite de 1 GB é o do alerta de disco do painel); vermelho abaixo de 256 MB. Backup amarelo sem sucesso há mais de 36 horas; vermelho se a última tentativa falhou. Erros: amarelo com erro comum nas últimas 24 horas; vermelho com erro do servidor (500). Celulares amarelo sem sincronizar há 3 dias ou mais. Sincronização: amarelo de 1 a 4 operações recusadas em 24 horas, vermelho a partir de 5.
+Limites (a aprovar): disco amarelo abaixo de 1 GB ou 10% livre (o limite de 1 GB é o do alerta de disco do painel); vermelho abaixo de 256 MB. Backup amarelo sem sucesso há mais de 36 horas; vermelho se a última tentativa falhou. Erros: amarelo com erro comum nas últimas 24 horas; vermelho com erro do servidor (500). Erros que o Allan mandou ignorar não contam (T-32). Celulares amarelo sem sincronizar há 3 dias ou mais. Sincronização: amarelo de 1 a 4 operações recusadas em 24 horas, vermelho a partir de 5.
 
 Pendente de aprovação: os limites acima e o texto "Avise o Allan agora." (quem recebe o aviso é o próprio Allan, no painel).
 
@@ -419,3 +419,25 @@ Pendente de aprovação: o texto acima. Também a forma técnica: a saída é o 
 | T-31.3 | Contador (acima da lista; some quando não há itens) | Mostrando {n} itens · com 1 item: Mostrando 1 item |
 
 Pendente de aprovação: o padrão é 25 itens e a escolha fica guardada neste navegador. O contador mostra quantos itens já aparecem, sem o total: a API de erros não informa o total de registros.
+
+## T-32 — Monitoramento: card Servidor, Backup, Erros, Celulares e Sincronização (a aprovar pelo Allan)
+
+Ajustes da tela de Monitoramento (T-28), pedidos de 24/12/2026. Sem barra colorida na lateral dos cards: o estado aparece no ícone e na palavra ("Tudo certo", "Atenção", "Urgente").
+
+- Servidor, linha extra: "Última atualização do sistema: {data e hora}". Fora de instalação publicada (desenvolvimento), acrescenta: "(hora em que o servidor iniciou; não é uma publicação)".
+- Backup, duas linhas extras: "Último backup: {data e hora}" (sem nenhum ainda: "Último backup: nenhum ainda") e "Próximo backup: {data e hora}" (sem backup configurado: "Próximo backup: não configurado").
+- Erros (24 h), lista por código com a contagem: "{código}", "{n} ocorrência" / "{n} ocorrências".
+- Botão em cada código que pode ser ignorado: "Ignorar este tipo de erro" (nome para leitor de tela: "Ignorar este tipo de erro: {código}").
+- Código ignorado: rótulo "Ignorado" e botão "Voltar a avisar" (nome para leitor de tela: "Voltar a avisar deste tipo de erro: {código}").
+- Código grave (erro do servidor): rótulo "Grave: não pode ser ignorado", sem botão.
+- Abaixo da lista, quando há erro que conta e também ignorados: "Ignorados nas últimas 24 horas: {n} ocorrência(s). Continuam no log de Erros."
+- Resumo do card quando só há ignorados: "Nenhum erro que conte nas últimas 24 horas. {n} erro(s) ignorado(s) (continuam no log de Erros)."
+- Aviso discreto (aria-live) ao ignorar: "Erro {código} ignorado. Ele continua no log de Erros, mas não conta no semáforo nem dispara aviso."
+- Aviso discreto ao voltar a avisar: "Erro {código} volta a avisar."
+- Celulares, só três linhas: "Personal: {n} conexão ativa" / "conexões ativas"; "Alunos: {n} conexões ativas"; "Nutricionista: {n} conexões ativas". Com 1 o singular é "conexão ativa". Alunos aparece sempre em 0, porque o aluno não tem sessão no sistema. O resumo e o "O que fazer" saem do card (seguem no aviso do celular).
+- Sincronização: botão "Ver aparelhos". Diálogo com o título "Aparelhos e envio de dados".
+- Linha de cada aparelho, do que está há mais tempo sem enviar para o que está há menos: "Sem enviar dados há {tempo}." ou "Nunca enviou dados." Lista vazia: "Nenhum celular registrado." Carregando: "Carregando…".
+- Mensagens do servidor que aparecem na tela: "Este erro é grave e não pode ser ignorado. Ele continua em destaque para o Allan verificar." e "Informe um código de erro válido, como AUTH-306."
+- Trilha de auditoria: "Mandou ignorar um tipo de erro" e "Voltou a avisar de um tipo de erro".
+
+Pendente de aprovação: todos os textos acima. Também fica pendente a decisão de o card Celulares ficar amarelo com aparelho parado sem mostrar o motivo no card (o motivo segue no aviso do celular, como o Allan pediu).

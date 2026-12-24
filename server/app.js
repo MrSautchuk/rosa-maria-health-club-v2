@@ -35,7 +35,7 @@ import { UPLOAD_ROLES } from '../shared/domain/permissions.js';
 import { getBackupStatus, runBackupNow } from './services/backup/index.js';
 import { readAdminSettings, saveAdminSettings } from './services/admin-settings.js';
 import { listSessions, revokeSession } from './services/admin-sessions.js';
-import { getAdminMonitor } from './services/admin-monitor.js';
+import { getAdminMonitor, ignoreErrorCode, monitorDevices, restoreErrorCode } from './services/admin-monitor.js';
 import { readNutritionistSettings, saveNutritionistSection } from './services/nutritionist-settings.js';
 import { seedDemo, clearAll } from './seed.js';
 import { validateCapacity } from '../shared/domain/validation.js';
@@ -300,6 +300,13 @@ export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}
   api.get('/admin/health', r(() => admin.health(db, { backup })));
   // Monitoramento (robô sentinela): semáforo por item e geral, atualizado pela tela a cada 30 s (só com a página visível).
   api.get('/admin/monitor', r(() => getAdminMonitor(db, { backup })));
+  // Ignorar erro (24/12/2026): o erro segue no log de Erros; só sai do semáforo e do aviso. Grave nunca é ignorado (400).
+  api.post('/admin/monitor/ignored-errors', r((req) => ignoreErrorCode(db, actorOf(req), req.body ?? {})));
+  api.delete('/admin/monitor/ignored-errors/:code', (req, res, next) => {
+    try { restoreErrorCode(db, actorOf(req), req.params.code); res.status(204).end(); } catch (err) { next(err); }
+  });
+  // Aparelhos para a Sincronização: do que está há mais tempo sem enviar para o que está há menos.
+  api.get('/admin/monitor/devices', r(() => monitorDevices(db)));
 
   api.use((req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
   app.use('/api', api);

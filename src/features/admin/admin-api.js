@@ -12,6 +12,9 @@ export const resetAdminUserPassword = (id) => api.post(`/admin/users/${id}/reset
 export const unlockAdminUser = (id) => api.post(`/admin/users/${id}/unlock`);
 export const getAdminHealth = () => api.get('/admin/health');
 export const getAdminMonitor = () => api.get('/admin/monitor');
+export const ignoreAdminMonitorError = (code) => api.post('/admin/monitor/ignored-errors', { code });
+export const restoreAdminMonitorError = (code) => api.del(`/admin/monitor/ignored-errors/${encodeURIComponent(code)}`);
+export const getAdminMonitorDevices = () => api.get('/admin/monitor/devices');
 export const runAdminBackup = () => api.post('/backup/run');
 
 export const listAdminAudit = (filters, offset) => api.get(`/admin/audit${buildQuery({ ...filters, limit: PAGE_SIZE, offset })}`);

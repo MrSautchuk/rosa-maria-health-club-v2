@@ -3045,6 +3045,90 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/ServerError"
+  "/admin/monitor/ignored-errors":
+    post:
+      tags:
+        - Painel
+      summary: "Ignora um código de erro no semáforo do monitoramento (o erro continua no log de Erros; não conta no semáforo nem dispara aviso). Erro grave não pode ser ignorado."
+      operationId: ignoreAdminMonitorError
+      x-requirement: "Painel administrativo, monitoramento (24/12/2026): card Erros (24 h), botão Ignorar este tipo de erro"
+      x-roles: [superuser]
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  pattern: '^([A-Z]{2,6}-\d{3}|[A-Z][A-Z0-9_]{2,31})$'
+                  example: AUTH-306
+      responses:
+        "200":
+          description: Ignorado (ou já estava ignorado; nada muda e nada é gravado de novo na auditoria)
+          content:
+            "application/json":
+              schema:
+                type: object
+                required: [code, ignored]
+                properties:
+                  code:
+                    type: string
+                  ignored:
+                    type: boolean
+                    enum: [true]
+        "400":
+          description: "Código fora do formato, ou erro grave (status 500 registrado nas últimas 24 horas ou família 9xx do catálogo): não pode ser ignorado. Mensagem em AppError, com code SEVERE_ERROR."
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  "/admin/monitor/ignored-errors/{code}":
+    delete:
+      tags:
+        - Painel
+      summary: "Volta a avisar de um código de erro ignorado (ele volta a contar no semáforo e a disparar aviso)"
+      operationId: restoreAdminMonitorError
+      x-requirement: "Painel administrativo, monitoramento (24/12/2026): botão Voltar a avisar"
+      x-roles: [superuser]
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Voltou a avisar (ou já avisava; nada muda)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  "/admin/monitor/devices":
+    get:
+      tags:
+        - Painel
+      summary: "Celulares ativos com o tempo sem envio de dados, do que está há mais tempo para o que está há menos (nunca enviou vem primeiro)"
+      operationId: getAdminMonitorDevices
+      x-requirement: "Painel administrativo, monitoramento (24/12/2026): botão Ver aparelhos do card Sincronização"
+      x-roles: [superuser]
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminMonitorDevices"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   securitySchemes:
     cookieSession:
@@ -3874,6 +3958,51 @@ components:
               action:
                 type: [string, "null"]
                 description: O que fazer quando o estado não é verde; nulo quando está tudo certo
+              updated_at:
+                type: [string, "null"]
+                format: date-time
+                description: Servidor. Quando a versão instalada foi publicada (pasta da release); nulo se não souber.
+              updated_from:
+                type: [string, "null"]
+                enum: [release, inicio, null]
+                description: Servidor. release = data da pasta da release; inicio = hora em que o processo iniciou (desenvolvimento).
+              last_ok_at:
+                type: [string, "null"]
+                format: date-time
+                description: Backup. Último backup que deu certo; nulo se nunca deu certo.
+              next_run_at:
+                type: [string, "null"]
+                format: date-time
+                description: Backup. Próxima execução pelo horário configurado; nulo quando o backup não está configurado.
+              codes:
+                type: array
+                description: Erros (24 h). Códigos com ocorrência nas últimas 24 horas, mais os ignorados (mesmo sem ocorrência). Grave não é ignorável.
+                items:
+                  type: object
+                  required: [code, total, severe, can_ignore, ignored, ignored_at]
+                  properties:
+                    code:
+                      type: string
+                    total:
+                      type: integer
+                    severe:
+                      type: boolean
+                      description: "Grave (500 ou família 9xx): vermelho e sem botão de ignorar"
+                    can_ignore:
+                      type: boolean
+                    ignored:
+                      type: boolean
+                    ignored_at:
+                      type: [string, "null"]
+                      format: date-time
+              ignored_total:
+                type: integer
+                description: Erros (24 h). Ocorrências de códigos ignorados (não contam no semáforo). Mostrado com o card em atenção.
+              lines:
+                type: array
+                description: Celulares. As três linhas do card (Personal, Alunos, Nutricionista), com conexões ativas.
+                items:
+                  type: string
     AdminHealth:
       type: object
       required:
@@ -3944,6 +4073,30 @@ components:
         failures:
           type: integer
           description: Erros seguidos (401 de código)
+    AdminMonitorDevices:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: Celulares ativos, do que está há mais tempo sem enviar para o que está há menos. Nunca enviou vem primeiro.
+          items:
+            type: object
+            required: [id, name, last_sync_at, silence_text, professional]
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              last_sync_at:
+                type: [string, "null"]
+                format: date-time
+              silence_text:
+                type: [string, "null"]
+                description: "Há quanto tempo não envia dados, pronto para a tela (ex.: há 3 dias). Nulo quando nunca enviou."
+              professional:
+                type: [object, "null"]
+                description: Ponto reservado para o vínculo aparelho-profissional (decisão pendente do Allan). Hoje sempre nulo.
     Loose:
       type: object
       additionalProperties: true

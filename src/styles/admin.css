@@ -178,10 +178,11 @@
   background: var(--surface-card); border: 1px solid var(--line-strong); border-radius: var(--r-sm);
 }
 .monitor-overall { border-width: 2px; margin-bottom: var(--s-4); }
-.monitor-card { border-left-width: 6px; }
-.monitor-verde { border-color: var(--success-line); border-left-color: var(--success); }
-.monitor-amarelo { border-color: var(--warning-line); border-left-color: var(--warning); }
-.monitor-vermelho { border-color: var(--danger-line); border-left-color: var(--danger); }
+/* Cards: borda fina e igual para todos; o estado aparece no ícone e na palavra, sem barra lateral colorida (T-32). */
+.monitor-card.monitor-verde, .monitor-card.monitor-amarelo, .monitor-card.monitor-vermelho { border-color: var(--line-strong); }
+.monitor-verde { border-color: var(--success-line); }
+.monitor-amarelo { border-color: var(--warning-line); }
+.monitor-vermelho { border-color: var(--danger-line); }
 .monitor-overall.monitor-verde { background: var(--success-soft); }
 .monitor-overall.monitor-amarelo { background: var(--warning-soft); }
 .monitor-overall.monitor-vermelho { background: var(--danger-soft); }
@@ -193,6 +194,17 @@
 .monitor-title { margin: 0; font-size: var(--fs-md, 1.1rem); font-weight: 700; color: var(--text); }
 .monitor-card-title { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); }
 .monitor-action { margin: 0; font-size: var(--fs-sm); color: var(--text); overflow-wrap: anywhere; }
+.monitor-detail { margin: 0; font-size: var(--fs-sm); color: var(--text); overflow-wrap: anywhere; }
+.monitor-action-button { align-self: flex-start; min-height: 44px; }
+.monitor-codes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.monitor-code-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); font-size: var(--fs-sm); }
+.monitor-code { font-family: var(--font-mono, monospace); font-weight: 700; color: var(--text); }
+.monitor-code-count, .monitor-code-note { color: var(--text-muted); display: inline-flex; align-items: center; gap: var(--s-1); }
+.monitor-code-note svg { width: 16px; height: 16px; flex: none; }
+.monitor-code-action { min-height: 44px; }
+.monitor-device-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.monitor-device-row { display: flex; flex-direction: column; gap: var(--s-1); }
+.monitor-device-row span { color: var(--text-muted); font-size: var(--fs-sm); }
 .monitor-grid { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .monitor-controls .btn, .monitor-controls button { min-height: 44px; }
 @media (prefers-contrast: more) {

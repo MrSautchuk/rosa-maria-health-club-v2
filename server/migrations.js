@@ -265,11 +265,21 @@ function garantirIdsNaoReaproveitados(db) {
   }
 }
 
+// Monitoramento do painel (24/12/2026): códigos de erro que o Allan mandou ignorar. O erro continua no log de Erros;
+// só deixa de contar no semáforo e de disparar aviso. Uma linha por código; "voltar a avisar" apaga a linha.
+const MONITOR_SQL = `
+CREATE TABLE IF NOT EXISTS monitor_ignored_codes (
+  code       TEXT PRIMARY KEY CHECK (length(code) BETWEEN 1 AND 32),
+  ignored_at TEXT NOT NULL,
+  ignored_by TEXT NOT NULL DEFAULT ''
+);
+`;
+
 // Versão do esquema, gravada em PRAGMA user_version (painel: "Versão do banco", via GET /system/status).
 // É um contador próprio, não um número de migração: as migrações de migrate() não são numeradas.
-// Passos: 1 = esquema completo das migrações deste arquivo (23/12/2026).
+// Passos: 1 = esquema completo das migrações deste arquivo (23/12/2026); 2 = tabela monitor_ignored_codes (24/12/2026).
 // Regra: quando uma mudança de estrutura entrar em migrate(), some 1 aqui no mesmo commit.
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /** Grava a versão só se o banco estiver atrás: um app mais antigo não rebaixa um banco já atualizado. */
 function gravarVersaoDoEsquema(db) {
@@ -308,6 +318,8 @@ export function migrate(db) {
   db.exec(BACKUP_SQL);
   // Decisão de 22/12/2026: ids de aluno excluído nunca voltam (ver garantirIdsNaoReaproveitados).
   garantirIdsNaoReaproveitados(db);
+  // Monitoramento (24/12/2026): códigos de erro ignorados pelo superuser (SCHEMA_VERSION 2).
+  db.exec(MONITOR_SQL);
   gravarVersaoDoEsquema(db);
 }
 

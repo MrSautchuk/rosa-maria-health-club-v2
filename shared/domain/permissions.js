@@ -128,6 +128,9 @@ export const ROUTE_ROLES = Object.freeze({
   'GET /admin/errors': SUPERUSER,
   'GET /admin/health': SUPERUSER,
   'GET /admin/monitor': SUPERUSER,
+  'POST /admin/monitor/ignored-errors': SUPERUSER,
+  'DELETE /admin/monitor/ignored-errors/{code}': SUPERUSER,
+  'GET /admin/monitor/devices': SUPERUSER,
   'GET /admin/students': SUPERUSER,
   'DELETE /admin/students/{id}': SUPERUSER,
 
