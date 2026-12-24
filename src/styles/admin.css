@@ -74,7 +74,6 @@
 .admin-dl dt { font-size: var(--fs-sm); color: var(--text-muted); }
 .admin-dl dd { margin: 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .admin-code { font-weight: 700; letter-spacing: 0.02em; }
-.admin-summary { overflow-wrap: anywhere; }
 
 /* ---------- Detalhe aberto (erro e auditoria) ---------- */
 .admin-detail {
@@ -88,7 +87,8 @@
 .admin-filters { display: flex; flex-direction: column; gap: var(--s-3); }
 .admin-filter-toggle { display: none; min-height: var(--touch); }
 .admin-filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s-3); align-items: end; }
-.admin-filter-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+/* Espaço de 1 rem (--s-4) entre a linha de campos e a linha de botões. */
+.admin-filter-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); }
 .admin-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s-3); align-items: end; margin-bottom: var(--s-4); }
 
 /* ---------- Diálogos ---------- */
@@ -129,8 +129,9 @@
   .admin-head-actions, .admin-head-actions .btn { width: 100%; }
   .admin-filter-toggle { display: inline-flex; width: 100%; }
   .admin-filter-body { display: none; }
-  .admin-filter-body.is-open { display: flex; flex-direction: column; gap: var(--s-3); }
+  .admin-filter-body.is-open { display: flex; flex-direction: column; gap: var(--s-4); }
   .admin-filter-fields, .admin-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .admin-filter-actions { margin-top: 0; }
   .admin-filter-actions .btn { flex: 1 1 auto; }
   .admin-row-actions .btn { flex: 1 1 auto; }
 }
