@@ -21,12 +21,25 @@ const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const PUBLIC_RATE_WINDOW_MS = 15 * 60 * 1000;
 const PUBLIC_RATE_MAX = 40;
 const publicRateHits = new Map();
+const PUBLIC_RATE_SWEEP_MS = 60 * 1000;
+let lastPublicRateSweep = 0;
 
 const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
+
+// B8: tira do Map os IPs que não tentaram mais dentro da janela. Roda no máximo a cada minuto.
+function sweepPublicRateLimit(now) {
+  if (now - lastPublicRateSweep < PUBLIC_RATE_SWEEP_MS) return;
+  lastPublicRateSweep = now;
+  const cutoff = now - PUBLIC_RATE_WINDOW_MS;
+  for (const [key, hits] of publicRateHits) {
+    if (!hits.some((ts) => ts > cutoff)) publicRateHits.delete(key);
+  }
+}
 
 function assertPublicRateLimit(ip) {
   const key = String(ip || 'local');
   const now = Date.now();
+  sweepPublicRateLimit(now);
   const cutoff = now - PUBLIC_RATE_WINDOW_MS;
   const recent = (publicRateHits.get(key) ?? []).filter((ts) => ts > cutoff);
   if (recent.length >= PUBLIC_RATE_MAX) {

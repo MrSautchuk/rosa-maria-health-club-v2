@@ -24,8 +24,8 @@ Quem conecta é sempre o `ubuntu` (alias `oracle`). Como `rosa` não tem login, 
 os arquivos para `/tmp/rosa-pacote` (pasta que o `rosa` consegue ler) e o `atualizar.sh`, rodando como
 `ubuntu` com `sudo`, faz as tarefas da pasta do app com `sudo -u rosa`.
 
-**Senhas:** nunca escreva senha em arquivo, em chat ou no histórico do shell. Os comandos abaixo pedem a
-senha com `read -rs` (ela não aparece na tela) e guardam numa variável que é apagada logo depois.
+**Senhas:** nunca escreva senha em arquivo, em chat ou no histórico do shell. O `manage-users.js` pede a
+senha no terminal (ela não aparece na tela); nunca use a senha na linha de comando.
 
 ## 1. Primeira instalação
 
@@ -72,21 +72,17 @@ com as dependências de produção) e **não inicia o serviço**.
    `rosa` na primeira execução; por isso crie a sua antes. O comando roda como `rosa`, com o banco em
    `/home/rosa/app/data`. A senha é provisória: a Rosa troca no primeiro acesso.
    ```sh
-   read -rs -p "Senha provisória da Rosa (não aparece na tela): " SENHA; echo
    cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data \
      /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js \
-     create rosa "$SENHA" "Rosa Maria" "Personal Trainer"
-   unset SENHA
+     create rosa "Rosa Maria" --cargo "Personal Trainer"
    ```
    (sem `--role-code`, o papel é `personal`.)
 3. **Criar o superuser (Allan).** É a conta que usa o painel de administração, faz backup e vê a trilha.
    Escolha o nome de usuário com o Allan; a senha é digitada por ele, na hora, e não é anotada aqui:
    ```sh
-   read -rs -p "Senha provisória do superuser (não aparece na tela): " SENHA; echo
    cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data \
      /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js \
-     create <usuario-do-allan> "$SENHA" "Nome do Allan" "Superusuário" --role-code superuser
-   unset SENHA
+     create <usuario-do-allan> "Nome do Allan" --cargo "Superusuário" --role-code superuser
    ```
    Confira: `sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js list`.
    Na primeira entrada o sistema pede a troca da senha (padrão; não use `--keep`).
@@ -180,9 +176,7 @@ $M deactivate <usuario>
 Trocar a senha de alguém (a pessoa troca de novo no próximo acesso, a menos que se use `--keep`):
 
 ```sh
-read -rs -p "Nova senha provisória (não aparece na tela): " SENHA; echo
-$M passwd <usuario> "$SENHA"
-unset SENHA
+$M passwd <usuario>
 ```
 
 O `passwd` encerra as sessões anteriores da conta. Para papel diferente de `personal`, use

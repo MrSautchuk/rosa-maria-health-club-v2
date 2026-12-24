@@ -25,3 +25,13 @@ export const config = {
     publicKeyFile: process.env.BACKUP_CHAVE_PUBLICA_ARQUIVO ?? '',
   },
 };
+
+/**
+ * M3: em produção o app roda atrás do Caddy. Sem TRUST_PROXY, o IP do cliente e o HTTPS saem errados
+ * (limite por IP, cookie seguro). Devolve a mensagem para o terminal, ou null se pode subir.
+ */
+export function productionConfigError(env = process.env) {
+  if (env.NODE_ENV !== 'production') return null;
+  if (env.TRUST_PROXY === '1' || env.TRUST_PROXY === 'true') return null;
+  return 'Não deu para iniciar: em produção (NODE_ENV=production) o arquivo de configuração precisa de TRUST_PROXY=1, porque o sistema roda atrás do Caddy.';
+}

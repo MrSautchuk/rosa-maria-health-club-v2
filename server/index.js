@@ -1,7 +1,7 @@
 // Inicia o servidor em HTTP simples na porta configurada. Em produção, o HTTPS fica
 // por conta do Caddy na frente (certificado Let's Encrypt); o Node não faz TLS.
 import http from 'node:http';
-import { config } from './config.js';
+import { config, productionConfigError } from './config.js';
 import { openDb } from './db.js';
 import { createApp } from './app.js';
 import { seedDemo } from './seed.js';
@@ -10,6 +10,13 @@ import { wireSyncConflicts } from './services/sync-conflicts-wiring.js';
 import { backupDepsFromConfig, recoverInterruptedRuns, startBackupScheduler } from './services/backup/index.js';
 import { purgeExpiredLogs } from './services/admin-settings.js';
 import { startDeviceStaleJob } from './jobs/device-stale-check.js';
+
+// M3: produção sem TRUST_PROXY não sobe (antes de abrir o banco).
+const configError = productionConfigError();
+if (configError) {
+  console.error(configError);
+  process.exit(1);
+}
 
 const db = openDb(config.dbFile);
 // Conta inicial: a senha gerada aparece uma vez aqui (nunca é gravada em arquivo).
@@ -26,7 +33,7 @@ if (defaultUser.created) {
   const password = defaultUser.generatedPassword
     ? (process.stdout.isTTY
       ? `Senha: ${defaultUser.generatedPassword} (anote agora; ela não será mostrada de novo)`
-      : 'Senha não exibida (saída sem terminal). Defina uma com: npm run users -- passwd <usuário> <senha>.')
+      : 'Senha não exibida (saída sem terminal). Defina uma com: npm run users -- passwd <usuário> (a senha é pedida no terminal).')
     : 'Senha: a definida em AUTH_DEFAULT_PASSWORD.';
   console.log(`Conta inicial criada. Usuário: ${defaultUser.username}. ${password}`);
 }

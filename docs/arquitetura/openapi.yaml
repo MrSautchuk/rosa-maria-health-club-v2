@@ -99,6 +99,8 @@ paths:
           $ref: "#/components/responses/InvalidCredentials"
         "429":
           $ref: "#/components/responses/TooManyAttempts"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/ServerError"
   "/auth/logout":
@@ -125,6 +127,8 @@ paths:
                     type: boolean
                     enum:
                       - true
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/ServerError"
   "/auth/change-password":
@@ -158,6 +162,8 @@ paths:
                       - true
         "401":
           $ref: "#/components/responses/InvalidCredentials"
+        "429":
+          $ref: "#/components/responses/TooManyAttempts"
         "422":
           $ref: "#/components/responses/ValidationError"
         "500":
@@ -247,6 +253,8 @@ paths:
           $ref: "#/components/responses/ValidationError"
         "429":
           $ref: "#/components/responses/TooManyAttempts"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/ServerError"
   "/anamnesis-schema":
@@ -913,6 +921,8 @@ paths:
           $ref: "#/components/responses/SyncFormatError"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/ServerError"
   "/conflicts":
@@ -3142,7 +3152,7 @@ components:
       description: "Token do celular registrado (ADR-0004 §4); revogável"
   responses:
     Forbidden:
-      description: "Papel sem permissão para a rota (AUTH-306, 'Seu acesso não permite esta ação.') ou rota fora da tabela de permissões (fechado por padrão)"
+      description: "Papel sem permissão para a rota (AUTH-306, 'Seu acesso não permite esta ação.'), rota fora da tabela de permissões (fechado por padrão), ou escrita (POST, PUT, PATCH, DELETE) vinda de outra origem (Origin diferente do Host, também AUTH-306)"
       content:
         "application/json":
           schema:
@@ -3281,8 +3291,10 @@ components:
       properties:
         username:
           type: string
+          maxLength: 64
         password:
           type: string
+          maxLength: 128
         device_token:
           type: string
           description: "Opcional. Token do celular já registrado (só o celular manda). Não altera a resposta nem o cookie."

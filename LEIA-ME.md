@@ -38,7 +38,7 @@ npm start          # liga o servidor em http://localhost:3000
 
 **Primeiro acesso:** o sistema exige login. Na primeira vez que o servidor liga com o banco vazio, ele cria a conta
 inicial e mostra a **senha provisória uma única vez, no terminal** (quando a saída não é um terminal, ela não é mostrada;
-nesse caso defina uma com `npm run users -- passwd <usuário> <senha>`). Essa senha precisa ser trocada no primeiro login.
+nesse caso defina uma com `npm run users -- passwd <usuário>`). Essa senha precisa ser trocada no primeiro login.
 A senha nova deve ter de 10 a 128 caracteres e não pode ser uma senha comum nem igual ao nome de usuário.
 
 | Comando | Para quê |
@@ -48,7 +48,7 @@ A senha nova deve ter de 10 a 128 caracteres e não pode ser uma senha comum nem
 | `npm test` | Testes automatizados das regras críticas |
 | `npm run seed` | Restaura os dados de demonstração (com o servidor parado ou ligado) |
 | `npm run icons` | Regenera ícones e ilustrações de demonstração |
-| `npm run users` | Gerencia usuários pela linha de comando (ex.: `passwd <usuário> <senha>`) |
+| `npm run users` | Gerencia usuários pela linha de comando (ex.: `passwd <usuário>`) |
 | `npm run build:apk` | Gera o APK do celular (exige `APK_KEYSTORE_PASSWORD` no `.env`; ver `env.exemplo`) |
 | `npm run lint` | ESLint: erros reprovam, avisos são limpeza de código |
 | `npm run test:lock` | Confere se os testes travados continuam intactos |

@@ -100,6 +100,19 @@ export function revokeDevice(db, deviceId) {
 }
 
 /**
+ * M1: desativar ou excluir o profissional revoga os celulares dele (o token deixa de valer).
+ * Usa revokeDevice, para o aviso de 3 dias também se resolver. Chamar ANTES de apagar o usuário,
+ * senão o ON DELETE SET NULL solta o celular e ele volta a valer sem dono.
+ */
+export function revokeDevicesOfUser(db, userId) {
+  const rows = db.prepare('SELECT id FROM devices WHERE user_id = ? AND revoked_at IS NULL').all(userId);
+  return tx(db, () => {
+    for (const row of rows) revokeDevice(db, row.id);
+    return { revoked: rows.length };
+  });
+}
+
+/**
  * Vínculo aparelho-profissional (24/12/2026): o celular passa a ser do usuário que acabou de entrar nele.
  * Quem chega por último vence. Só mexe em celular ativo; token desconhecido ou revogado não faz nada.
  * Chamado no login que traz o device_token do celular (POST /auth/login) e no registro (POST /devices).

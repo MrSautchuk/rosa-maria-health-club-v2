@@ -26,6 +26,7 @@ import { listConflicts, resolveConflict } from './services/conflicts.js';
 import { buildSnapshot } from './services/sync-snapshot.js';
 import { pushOps } from './services/sync-push.js';
 import { requireDevice } from './middleware/require-device.js';
+import { sameOriginGuard } from './middleware/same-origin.js';
 import * as auth from './services/auth.js';
 import { clearSessionCookie, readSessionCookie, requireAuth, writeSessionCookie } from './middleware/require-auth.js';
 import { securityHeaders } from './middleware/security-headers.js';
@@ -55,7 +56,8 @@ const actorOf = (req) => ({ id: req.user?.id, username: req.user?.username, role
 export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}) {
   const app = express();
   app.disable('x-powered-by');
-  if (process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true') app.set('trust proxy', 1);
+  const trustProxy = process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true';
+  if (trustProxy) app.set('trust proxy', 1);
   // Número do pedido (8 caracteres): vai no cabeçalho X-Request-Id e no registro de erros.
   app.use((req, res, next) => {
     req.requestId = randomUUID().slice(0, 8);
@@ -64,6 +66,8 @@ export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}
   });
   // Cabeçalhos de segurança em toda resposta (CSP, nosniff, HSTS só em HTTPS etc.)
   app.use(securityHeaders());
+  // M4: escrita de outro site (Origin diferente do Host) não passa na API.
+  app.use('/api', sameOriginGuard({ trustProxy }));
   app.use('/api', express.json({ limit: '200kb' }));
 
   const api = express.Router();
@@ -315,7 +319,14 @@ export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}
 
   // Fotos dos aparelhos: sessão (401) e papel personal (403 para os demais). RN-S4
   if (uploadsDir) {
-    app.use('/uploads', requireAuth(db), requirePasswordChange(), requireAnyRole(UPLOAD_ROLES), express.static(uploadsDir, { maxAge: '30d', immutable: true, fallthrough: false }));
+    // B3: fotos são privadas: nada de cache público "immutable" (o nome do arquivo já muda a cada envio).
+    // O ETag segue valendo (volta 304 quando não mudou).
+    const privatePhotos = express.static(uploadsDir, {
+      fallthrough: false,
+      cacheControl: false,
+      setHeaders: (res) => res.set('Cache-Control', 'private, no-cache'),
+    });
+    app.use('/uploads', requireAuth(db), requirePasswordChange(), requireAnyRole(UPLOAD_ROLES), privatePhotos);
   }
 
   // APK Android do serviço de atendimento

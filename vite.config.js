@@ -96,7 +96,13 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
-    proxy: { '/api': API, '/uploads': API, '/rosa-maria-mobile.apk': API },
+    // changeOrigin false: o Host segue o do navegador (ex.: localhost:5173), igual ao Origin. Com true o Host
+    // vira localhost:3000 e a proteção de origem da API (M4) recusaria as escritas em desenvolvimento.
+    proxy: {
+      '/api': { target: API, changeOrigin: false },
+      '/uploads': { target: API, changeOrigin: false },
+      '/rosa-maria-mobile.apk': { target: API, changeOrigin: false },
+    },
   },
   build: { outDir: 'dist', sourcemap: false, assetsInlineLimit: 0 },
 });

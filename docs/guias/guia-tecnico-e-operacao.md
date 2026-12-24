@@ -259,7 +259,7 @@ npm run dev
   `http://localhost:5173`. O Vite repassa `/api` para a porta 3000.
 - Primeira execução com banco vazio: o servidor cria a conta inicial e **imprime a senha uma vez** no
   terminal. Se a saída não for um terminal, a senha não aparece: crie outra com
-  `npm run users -- create <usuario> <senha> "<Nome>"`. Nunca escreva senha em arquivo.
+  `npm run users -- create <usuario> "<Nome>"`. Nunca escreva senha em arquivo.
 - Banco vazio também carrega **dados de demonstração** (exceto se a chave `initialized` já existir em
   `settings`).
 - Para o celular de teste, use o mesmo endereço da rede local apenas em teste. A produção é só pela Oracle.
@@ -319,8 +319,8 @@ flowchart LR
   HC -- não --> VOLTA["volta para a release anterior"]
 ```
 
-**Senhas:** nunca escreva senha em arquivo nem no histórico do shell. Os comandos pedem a senha com
-`read -rs` (não aparece na tela) e apagam a variável logo depois (`unset`). Comece sempre com `cd /tmp`:
+**Senhas:** nunca escreva senha em arquivo nem no histórico do shell. O comando `manage-users.js` pede a senha no
+terminal (não aparece na tela); ela nunca vai na linha de comando. Comece sempre com `cd /tmp`:
 a pasta pessoal do `ubuntu` não é legível pelo `rosa`.
 
 ### 9.1 Primeira instalação (do zero)
@@ -373,21 +373,17 @@ Instala a release em `releases/` e **não inicia o serviço**.
    e é provisória (a Rosa troca no primeiro acesso):
 
    ```sh
-   read -rs -p "Senha provisória da Rosa (não aparece na tela): " SENHA; echo
    cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data \
      /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js \
-     create rosa "$SENHA" "Rosa Maria" "Personal Trainer"
-   unset SENHA
+     create rosa "Rosa Maria" --cargo "Personal Trainer"
    ```
 
 3. **Criar o superuser (Allan)**, o usuário do painel de administração. A senha é digitada por ele:
 
    ```sh
-   read -rs -p "Senha provisória do superuser (não aparece na tela): " SENHA; echo
    cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data \
      /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js \
-     create <usuario-do-allan> "$SENHA" "Nome do Allan" "Superusuário" --role-code superuser
-   unset SENHA
+     create <usuario-do-allan> "Nome do Allan" --cargo "Superusuário" --role-code superuser
    ```
 
    Conferir com `... manage-users.js list`. Não use `--keep`: a troca no primeiro acesso é o padrão.
@@ -493,8 +489,8 @@ curl -fsS http://127.0.0.1:3100/api/health
 3. `sudo systemctl restart rosa` e **Fazer backup agora**. Confira o resultado.
 4. Só então revogue a chave antiga na Cloudflare.
 
-**Senha de usuário:** `read -rs -p "Nova senha provisória: " SENHA; echo` e depois
-`cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js passwd <usuario> "$SENHA"`, seguido de `unset SENHA`.
+**Senha de usuário:** rode o comando abaixo e digite a senha quando ele pedir (não aparece na tela).
+`cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js passwd <usuario>`.
 `passwd` encerra as sessões da conta.
 
 ### 9.6 Conferir o que está rodando

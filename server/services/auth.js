@@ -6,11 +6,18 @@ import { AppError, assertValid, notFound } from './errors.js';
 import { findPasswordProblem } from './password-policy.js';
 import { DEFAULT_ROLE_CODE, ROLE_CODES } from '../../shared/domain/permissions.js';
 import { SESSION_TTL_MS } from '../../shared/domain/session.js';
+import { assertNotBlocked, clearLoginFailures, recordLoginAttempt, recordLoginFailure } from './login-limiter.js';
+import { revokeDevicesOfUser } from './devices.js';
+
+// Os contadores de tentativas ficam em login-limiter.js; estes nomes continuam vindo daqui (os testes usam).
+export { clearRateLimit, isLoginLocked, unlockLogin } from './login-limiter.js';
+
+// Teto de tamanho (A1): acima disso a entrada é recusada antes de qualquer chave ou scrypt.
+const USERNAME_MAX_LENGTH = 64;
+const PASSWORD_LOGIN_MAX_LENGTH = 128;
 
 const SCRYPT_OPTS = { N: 16384, r: 8, p: 1 };
 const TOUCH_INTERVAL_MS = 5 * 60 * 1000;
-const MAX_FAILS = 5;
-const LOCK_WINDOW_MS = 15 * 60 * 1000;
 
 const hashToken = (token) => createHash('sha256').update(String(token)).digest('hex');
 
@@ -32,56 +39,6 @@ export function verifyPassword(password, stored) {
 // Executado quando o usuário não existe para evitar enumeração por diferença de tempo.
 const DUMMY_HASH = hashPassword('dummy-timing-guard-password');
 
-const attempts = new Map();
-
-export function clearRateLimit() {
-  attempts.clear();
-}
-
-// A chave do limitador é "usuário|ip" (o '|' não aparece em nome de usuário). O painel do superuser
-// usa estes dois helpers para ver quem está travado e destravar, sem mexer no resto do limitador.
-const keysOfUser = (username) => {
-  const prefix = `${String(username ?? '').trim().toLowerCase()}|`;
-  return [...attempts.keys()].filter((key) => key.startsWith(prefix));
-};
-
-/** true se o usuário está travado por tentativas erradas agora (qualquer IP). */
-export function isLoginLocked(username, now = Date.now()) {
-  return keysOfUser(username).some((key) => {
-    const entry = attempts.get(key);
-    return entry.count >= MAX_FAILS && now < entry.resetAt;
-  });
-}
-
-/** Limpa o limitador do usuário em todos os IPs (ação de desbloquear no painel). */
-export function unlockLogin(username) {
-  for (const key of keysOfUser(username)) attempts.delete(key);
-}
-
-function checkRateLimit(key, now = Date.now()) {
-  const entry = attempts.get(key);
-  if (!entry) return;
-  if (now >= entry.resetAt) {
-    attempts.delete(key);
-    return;
-  }
-  if (entry.count >= MAX_FAILS) {
-    const retryAfter = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
-    throw new AppError(429, 'Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.', {
-      retry_after_seconds: retryAfter,
-    });
-  }
-}
-
-function recordFailure(key, now = Date.now()) {
-  const entry = attempts.get(key);
-  if (!entry || now >= entry.resetAt) {
-    attempts.set(key, { count: 1, resetAt: now + LOCK_WINDOW_MS });
-  } else {
-    entry.count += 1;
-  }
-}
-
 const sanitizeUser = (row) => ({
   id: row.id,
   username: row.username,
@@ -96,6 +53,8 @@ function validateUsername(raw) {
   if (username.length < 3 || !/^[a-z0-9._-]+$/.test(username)) {
     assertValid({ username: 'Usuário deve ter ao menos 3 caracteres (letras, números, ".", "_" ou "-").' });
   }
+  // Mesmo teto do login (A1): conta com nome maior que isso nunca conseguiria entrar.
+  if (username.length > USERNAME_MAX_LENGTH) assertValid({ username: `Usuário deve ter no máximo ${USERNAME_MAX_LENGTH} caracteres.` });
   return username;
 }
 
@@ -149,7 +108,10 @@ export function setUserActive(db, username, active) {
   if (!user) throw notFound('Usuário');
   const now = nowIso();
   db.prepare('UPDATE users SET active = ?, updated_at = ? WHERE id = ?').run(active ? 1 : 0, now, user.id);
-  if (!active) db.prepare('UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL').run(now, user.id);
+  if (!active) {
+    db.prepare('UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL').run(now, user.id);
+    revokeDevicesOfUser(db, user.id);
+  }
   return { ok: true };
 }
 
@@ -199,30 +161,36 @@ export function ensureDefaultUser(db, overrides = {}) {
     : { created: true, username: created.username, generatedPassword: password };
 }
 
+// Credencial que não pode existir (vazia ou longa demais): mesma resposta de senha errada, sem scrypt.
+const invalidCredentials = () => new AppError(401, 'Usuário ou senha inválidos.', { code: 'AUTH-302' });
+
 export function login(db, { username, password, ip = '' }) {
   const userKey = String(username ?? '').trim().toLowerCase();
-  const rateKey = `${userKey}|${ip}`;
-  checkRateLimit(rateKey);
+  const pass = String(password ?? '');
+  // A1: recusa antes de montar qualquer chave do limitador ou rodar o scrypt. Não conta falha.
+  if (userKey.length === 0 || userKey.length > USERNAME_MAX_LENGTH || pass.length > PASSWORD_LOGIN_MAX_LENGTH) {
+    throw invalidCredentials();
+  }
+  assertNotBlocked(userKey, ip);
+  recordLoginAttempt(ip);
 
-  const row = userKey
-    ? db.prepare('SELECT * FROM users WHERE username = ? COLLATE NOCASE').get(userKey)
-    : null;
+  const row = db.prepare('SELECT * FROM users WHERE username = ? COLLATE NOCASE').get(userKey);
 
   // Falha na própria conferência (não é senha errada): AUTH-901, com a causa preservada para o log.
   let passwordValid;
   try {
-    passwordValid = verifyPassword(String(password ?? ''), row ? row.password_hash : DUMMY_HASH);
+    passwordValid = verifyPassword(pass, row ? row.password_hash : DUMMY_HASH);
   } catch (cause) {
     const failure = new AppError(500, 'Não deu para entrar agora.', { code: 'AUTH-901' });
     failure.cause = cause;
     throw failure;
   }
   if (!row || row.active !== 1 || !passwordValid) {
-    recordFailure(rateKey);
-    throw new AppError(401, 'Usuário ou senha inválidos.', { code: 'AUTH-302' });
+    recordLoginFailure(userKey, ip);
+    throw invalidCredentials();
   }
 
-  attempts.delete(rateKey);
+  clearLoginFailures(userKey, ip);
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
   db.prepare('INSERT INTO sessions (user_id, token_hash, expires_at) VALUES (?, ?, ?)').run(row.id, hashToken(token), expiresAt);
@@ -265,12 +233,18 @@ export function logout(db, token) {
 export function changePassword(db, userId, currentSessionId, { current_password, new_password }) {
   const row = db.prepare('SELECT id, username, password_hash FROM users WHERE id = ?').get(userId);
   if (!row) throw notFound('Usuário');
-  if (!verifyPassword(String(current_password ?? ''), row.password_hash)) {
+  // B2: a senha atual também tem limite (mesmo contador da conta usado no login).
+  assertNotBlocked(row.username);
+  // Senha atual longa demais não é conferida (nem gasta scrypt): conta como errada.
+  const current = String(current_password ?? '');
+  if (current.length > PASSWORD_LOGIN_MAX_LENGTH || !verifyPassword(current, row.password_hash)) {
+    recordLoginFailure(row.username);
     throw new AppError(401, 'Senha atual incorreta.', {
       code: 'AUTH-302',
       errors: { current_password: 'Senha atual incorreta.' },
     });
   }
+  clearLoginFailures(row.username);
   const cleanNew = validatePassword(new_password, row.username, 'new_password');
   // A nova senha tem de ser diferente da atual (confere com o hash guardado, sem guardar nada em claro).
   if (verifyPassword(cleanNew, row.password_hash)) {

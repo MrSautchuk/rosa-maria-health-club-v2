@@ -237,12 +237,12 @@ antes da homologação e uma vez por mês.
 
 ## 11. Linha de comando (quando o painel não basta)
 
-No servidor, como o usuário `rosa` (o app roda com ele). Substitua `<usuario>` e a senha pelos seus
-valores. **Nunca escreva a senha em arquivo.**
+No servidor, como o usuário `rosa` (o app roda com ele). Substitua `<usuario>` pelo seu valor. A senha é pedida no terminal (não aparece na tela).
+**Nunca escreva a senha em arquivo nem na linha de comando.**
 
 ```
 cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js list
-cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js passwd <usuario> <novaSenha>
+cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js passwd <usuario>
 cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js deactivate <usuario>
 cd /tmp && sudo -u rosa -H env DATA_DIR=/home/rosa/app/data /opt/node22/bin/node /home/rosa/app/current/scripts/manage-users.js activate <usuario>
 ```
