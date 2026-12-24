@@ -367,6 +367,17 @@ Códigos de erro que o superuser mandou ignorar no semáforo do Monitoramento (b
 
 Migração: `CREATE TABLE IF NOT EXISTS` dentro de `migrate()`, idempotente; `PRAGMA user_version` fica em 2. Ações na trilha de auditoria: `erro_ignorado` e `erro_volta_a_avisar`.
 
+### 4.17 Consentimento da anamnese pública — 24/12/2026 (sem migration) · LGPD art. 8º §2º, art. 11, I
+
+Guardado em `students.extra` (JSON já existente), na chave `anamnesis_consent`, ao lado de `anamnesis`. Não é coluna nova e não muda `SCHEMA_VERSION`.
+
+| Campo (JSON) | Tipo | Regra |
+| --- | --- | --- |
+| `accepted_at` | texto ISO 8601 (UTC) | Instante do envio público em que `consent` veio `true` |
+| `version` | texto | Versão do texto da caixa, 1 a 40 caracteres: letras, números, ponto e hífen (ex.: `2026-12-24-v1`) |
+
+Só é gravado se o envio trouxer `consent: true` e `consent_version` válida; caso contrário nada é gravado e o envio segue (a API não exige a caixa). A trilha (`audit_log`) registra só a ação `anamnese_consentimento`, sem texto nem resposta de saúde. A chave fica fora da normalização de `anamnesis`, então a edição pelo profissional não a apaga.
+
 ## 5. Plano original de migrations 0001..0007 (HISTÓRICO, não implementado)
 
 **Situação real (23/12/2026):** este plano (29/11/2026) não foi seguido. Não existem arquivos de migração, `schema_migrations`, `down` nem baseline. As mudanças estão em `migrate()` (`server/migrations.js`), idempotentes, com a versão em `PRAGMA user_version` (§4.1). Esta seção fica só como registro: não usar como referência de implementação. A decisão de estrutura (ADR-0007) está pendente de revisão: [DECISÃO PENDENTE DO ALLAN: status do ADR-0007; ver pendencias-de-decisao.md].

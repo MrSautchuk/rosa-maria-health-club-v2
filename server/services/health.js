@@ -2,6 +2,8 @@
 import crypto from 'node:crypto';
 import { getSetting, nowIso, setSetting, tx } from '../db.js';
 import { AppError, assertValid, notFound } from './errors.js';
+import { writeAudit } from './admin-logs.js';
+import { buildConsentRecord } from './consentimento-anamnese.js';
 import { toISODate } from '../../shared/domain/time.js';
 import {
   DEFAULT_ANAMNESIS_SCHEMA,
@@ -310,6 +312,8 @@ export function submitPublicAnamnesis(db, rawToken, data, ip = 'local') {
     if (activeKeys.has(k)) filteredAnswers[k] = v;
   }
   const firstName = String(row.student_name ?? '').trim().split(/\s+/)[0] || 'Aluno(a)';
+  // LGPD art. 8º §2º: o aceite (data/hora UTC e versão) fica junto da anamnese, fora da normalização.
+  const consent = buildConsentRecord(data, now);
 
   tx(db, () => {
     let extra;
@@ -326,11 +330,16 @@ export function submitPublicAnamnesis(db, rawToken, data, ip = 'local') {
       updated_at: now,
     });
     extra.anamnesis = anamnesis;
+    if (consent) extra.anamnesis_consent = consent;
     db.prepare('UPDATE students SET extra = ?, updated_at = ? WHERE id = ?')
       .run(JSON.stringify(extra), now, row.student_id);
     db.prepare('UPDATE anamnesis_invites SET used_at = ? WHERE id = ?')
       .run(now, row.id);
   });
+  // Trilha: só o fato do consentimento, sem texto nem resposta de saúde.
+  if (consent) {
+    writeAudit(db, { action: 'anamnese_consentimento', target_type: 'aluno', target_id: String(row.student_id), detail: 'consentimento registrado no envio da anamnese', ip });
+  }
 
   return {
     ok: true,

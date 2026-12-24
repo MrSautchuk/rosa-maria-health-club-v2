@@ -452,3 +452,33 @@ Pedidos de 24/12/2026. Complementa T-32: onde T-32 diz que o resumo e o "O que f
 - O vínculo é o último profissional que entrou no celular (ou que registrou o celular). Quem entra de novo no mesmo celular passa a ser o profissional do aparelho. Não aparece texto de senha, token ou CPF em nenhuma dessas telas.
 
 Pendente de aprovação: todos os textos acima.
+
+## T-34 — Consentimento para dados de saúde na ficha pública e Política de privacidade (a aprovar pelo Allan)
+
+Pedido de 24/12/2026 (M11, LGPD art. 11). Textos novos da ficha de anamnese (link público, `/anamnese/...`) e da página `/privacidade`. Copiados do código (`src/features/public/PublicAnamnesisPage.jsx`, `src/features/public/PoliticaPrivacidadePage.jsx`).
+
+| ID | Onde | Texto |
+| --- | --- | --- |
+| T-34.1 | Título da seção, acima da caixa | Uso dos seus dados de saúde |
+| T-34.2 | Caixa de consentimento (obrigatória, começa desmarcada) | Autorizo o uso dos meus dados de saúde desta ficha, conforme explicado abaixo. |
+| T-34.3 | Explicação abaixo da caixa, primeiro parágrafo | Quem usa: o estúdio Rosa Maria Health Club. Para quê: montar treinos seguros para você e acompanhar sua saúde. Por quanto tempo: enquanto você for atendido. Depois, apagamos os dados se você pedir. |
+| T-34.4 | Explicação abaixo da caixa, segundo parágrafo | Você pode pedir ao estúdio acesso, correção e exclusão dos seus dados, e pode retirar este consentimento. Leia a política de privacidade (abre em outra aba). |
+| T-34.5 | Link dentro do T-34.4 | política de privacidade (abre em outra aba) |
+| T-34.6 | Aviso ao tentar enviar sem marcar a caixa (anunciado pelo leitor de tela) | Marque a caixa de consentimento para enviar sua ficha. |
+| T-34.7 | Página `/privacidade`, aviso no topo | Rascunho: texto sujeito à aprovação do Allan e revisão jurídica. |
+| T-34.8 | Página `/privacidade`, título | Política de privacidade |
+| T-34.9 | Página `/privacidade`, linha de rodapé | Rascunho de 24/12/2026. Última atualização: A PREENCHER pelo Allan. |
+
+Texto completo da página `/privacidade` (cada seção é um título e um parágrafo ou uma lista):
+
+- **Quem cuida dos seus dados:** O estúdio Rosa Maria Health Club é o responsável pelos seus dados. Contato do estúdio: A PREENCHER pelo Allan.
+- **O que coletamos:** Dados de identificação e de contato, como nome e telefone. Ficha de anamnese, com perguntas sobre sua saúde, lesões, medicamentos e restrições. Avaliações e medidas do corpo, inclusive resultados de exames de bioimpedância, quando forem enviados. Treinos, presença nas aulas e evolução. Fotos enviadas para o seu cadastro, quando houver.
+- **Para que usamos:** Para montar treinos seguros para você, acompanhar a sua saúde e organizar os seus atendimentos. Não usamos os seus dados para outra finalidade sem avisar você antes.
+- **Base legal:** Usamos os dados de saúde com o seu consentimento, que você dá ao marcar a caixa na ficha de anamnese, e para a tutela da saúde (LGPD, art. 11). Você pode retirar o consentimento a qualquer momento.
+- **Com quem compartilhamos:** Não vendemos nem repassamos os seus dados a outras pessoas ou empresas. Os dados ficam no servidor do estúdio. O estúdio também mantém cópias de segurança em um provedor de armazenamento em nuvem contratado, com o arquivo cifrado antes do envio. Esse provedor guarda o arquivo, mas não tem como lê-lo. [A confirmar antes da publicação: a cópia na nuvem ainda depende de configuração e teste.]
+- **Por quanto tempo guardamos:** Guardamos os seus dados enquanto você for atendido pelo estúdio. Se você pedir a exclusão, apagamos os seus dados. Os dados apagados podem continuar nas cópias de segurança até essas cópias serem substituídas pelas mais novas.
+- **Seus direitos:** Você pode pedir ao estúdio, pelo contato acima: confirmação de que tratamos seus dados e acesso a eles; correção de dados incompletos ou errados; exclusão dos seus dados; informação sobre com quem os dados foram compartilhados (no caso, ninguém); retirada do consentimento, a qualquer momento. Isso não desfaz o que já foi feito com base nele.
+- **Segurança:** O acesso ao sistema é feito com senha e só por pessoas autorizadas pelo estúdio. Aparelhos que deixam de ser usados podem ser desconectados. Se houver um incidente que possa causar risco a você, avisaremos você e a Autoridade Nacional de Proteção de Dados (ANPD) dentro do prazo da lei.
+- **Mudanças nesta política:** Se esta política mudar de forma importante, avisaremos você antes de a mudança valer.
+
+Pendente de aprovação: todos os textos acima, inclusive a política inteira. Também fica pendente a revisão jurídica da base legal (a tutela da saúde, art. 11, II, f, costuma exigir procedimento de profissional de saúde) e o canal de aviso das mudanças.

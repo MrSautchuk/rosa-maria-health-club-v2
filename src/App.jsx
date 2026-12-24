@@ -31,6 +31,7 @@ import { Atendimento } from './features/mobile/Atendimento.jsx';
 import { LoginPage } from './features/auth/LoginPage.jsx';
 import { FirstLoginPage } from './features/auth/FirstLoginPage.jsx';
 import { PublicAnamnesisPage } from './features/public/PublicAnamnesisPage.jsx';
+import { PoliticaPrivacidadePage } from './features/public/PoliticaPrivacidadePage.jsx';
 import { AppLockGate } from './features/lock/AppLockGate.jsx';
 import { IdleLockGate } from './features/lock/IdleLockGate.jsx';
 import { AdminRoutes } from './features/admin/AdminRoutes.jsx';
@@ -191,6 +192,8 @@ export default function App() {
     <ToastProvider>
       <Routes>
         <Route path="/anamnese/:token" element={<PublicAnamnesisPage />} />
+        {/* Política de privacidade (M11): pública, sem login. É rota do front; a API não participa. */}
+        <Route path="/privacidade" element={<PoliticaPrivacidadePage />} />
         <Route
           path="*"
           element={(

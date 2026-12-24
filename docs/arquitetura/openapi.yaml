@@ -3350,6 +3350,15 @@ components:
         declaration_accepted:
           type: boolean
           description: Tem de ser true
+        consent:
+          type: boolean
+          description: "Caixa de consentimento para dado sensível de saúde (LGPD art. 11, I). Só true é gravado, com consent_version. Não é obrigatório na API (o front exige). Sem valor válido, o envio segue e o aceite não é gravado"
+        consent_version:
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: "^[A-Za-z0-9.-]{1,40}$"
+          description: "Versão do texto da caixa (ex.: 2026-12-24-v1). Gravada junto com a data/hora UTC do aceite em students.extra.anamnesis_consent"
         parq:
           type: object
           description: Respostas do PAR-Q (sim/não por pergunta), usadas só se include_parq estiver ligado

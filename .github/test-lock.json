@@ -37,6 +37,8 @@
     "conflict-rule.test.js": "56c1e9a450e9d3314a46387e1b676f2f6e1d4c2604a3b3c7bf796a72c0d2abab",
     "conflicts.test.js": "532fff60d3279aa0da85c19561fb0e990d4615bb90c053c8606cd4e546167742",
     "conflitos-fk-migracao.test.js": "bd933a74caabbe00cc5f969b3281426c666ac92f725dbc4ac6516aba92eb31db",
+    "consentimento-anamnese.test.js": "e8111511e220511abf84c4b893de0d33c2ea7574b4274eec92c89da172a84eed",
+    "consentimento-gravado.test.js": "60373aeaadbf0890691cedc4cc0a1ee4bd65b72226a256b932a9708e9843fbe5",
     "contrast-tokens.test.js": "1697af3d1d8c3b3e87e7f3670102b7a6aa36dc250b8b3263167cb27f986cd269",
     "demo-fora-da-producao.test.js": "3a1eed1f506c2333dabb45f3faa64231aa95bfaec1ca34772c1d036c2b089ab8",
     "demo-somente-superuser.test.js": "7b01cdf880c55af185c38ca7eaab59bc7fcdcaee26e61af84664cd8d11c071a2",
