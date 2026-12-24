@@ -7,15 +7,18 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -26,10 +29,9 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
-import java.util.HashMap;
 import java.util.Locale;
-import java.util.Map;
 
 public class MainActivity extends Activity {
     private static final String PREFS_NAME = "rm_prefs";
@@ -98,7 +100,13 @@ public class MainActivity extends Activity {
             1f
         ));
 
+        // Android 15+ (target 35) desenha de ponta a ponta: o conteúdo recebe padding das barras e do teclado.
+        column.setOnApplyWindowInsetsListener((v, insets) -> {
+            applySystemInsets(v, insets);
+            return insets;
+        });
         setContentView(column);
+        column.requestApplyInsets();
         webView.clearCache(true);
         loadTargetPage();
     }
@@ -115,12 +123,12 @@ public class MainActivity extends Activity {
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setUserAgentString("RosaMariaMobileApp/1.0 (Android)");
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
-        cookies.setAcceptThirdPartyCookies(view, true);
+        cookies.setAcceptThirdPartyCookies(view, false);
 
         view.setWebChromeClient(new WebChromeClient());
         view.setWebViewClient(new StudioWebViewClient(this));
@@ -281,7 +289,11 @@ public class MainActivity extends Activity {
             .setMessage("Informe a URL do servidor do estúdio (sem /atendimento no final):")
             .setView(wrapper)
             .setPositiveButton("Salvar e conectar", (dialog, which) -> {
-                String normalized = normalizeBaseUrl(input.getText().toString());
+                String typed = input.getText().toString().trim();
+                if (typed.regionMatches(true, 0, "http://", 0, 7) && !isLocalDevHost(extractHost(typed))) {
+                    Toast.makeText(this, "Endereço trocado para https:// (http só vale para o próprio aparelho).", Toast.LENGTH_LONG).show();
+                }
+                String normalized = normalizeBaseUrl(typed);
                 if (!normalized.isEmpty()) {
                     SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
                     prefs.edit().putString(KEY_BASE_URL, normalized).apply();
@@ -302,9 +314,7 @@ public class MainActivity extends Activity {
         errorOverlay.setVisibility(View.GONE);
         loadingOverlay.setVisibility(View.VISIBLE);
 
-        Map<String, String> headers = new HashMap<>();
-        headers.put("ngrok-skip-browser-warning", "true");
-        webView.loadUrl(getBaseUrl() + "/atendimento", headers);
+        webView.loadUrl(getBaseUrl() + "/atendimento");
     }
 
     private String getBaseUrl() {
@@ -324,7 +334,9 @@ public class MainActivity extends Activity {
         if (raw == null) return "";
         String url = raw.trim();
         if (url.isEmpty()) return "";
-        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+        if (url.regionMatches(true, 0, "http://", 0, 7) && !isLocalDevHost(extractHost(url))) {
+            url = "https://" + url.substring(7);
+        } else if (!url.regionMatches(true, 0, "http://", 0, 7) && !url.regionMatches(true, 0, "https://", 0, 8)) {
             url = "https://" + url;
         }
         while (url.endsWith("/")) {
@@ -353,22 +365,30 @@ public class MainActivity extends Activity {
         return parsed.getHost() == null ? "" : parsed.getHost().toLowerCase(Locale.US);
     }
 
-    static boolean isPrivateLanHost(String host) {
-        if (host == null || host.isEmpty()) return false;
-        if ("localhost".equals(host) || "127.0.0.1".equals(host)) return true;
-        if (host.startsWith("192.168.") || host.startsWith("10.")) return true;
-        if (host.startsWith("172.")) {
-            String[] parts = host.split("\\.");
-            if (parts.length >= 2) {
-                try {
-                    int second = Integer.parseInt(parts[1]);
-                    return second >= 16 && second <= 31;
-                } catch (NumberFormatException ignored) {
-                    return false;
-                }
-            }
+    // Único endereço em texto claro (http) permitido: o próprio aparelho e o emulador Android.
+    static boolean isLocalDevHost(String host) {
+        return "localhost".equals(host) || "127.0.0.1".equals(host) || "10.0.2.2".equals(host);
+    }
+
+    private static void applySystemInsets(View v, WindowInsets insets) {
+        int left;
+        int top;
+        int right;
+        int bottom;
+        if (Build.VERSION.SDK_INT >= 30) {
+            Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+            Insets ime = insets.getInsets(WindowInsets.Type.ime());
+            left = bars.left;
+            top = bars.top;
+            right = bars.right;
+            bottom = Math.max(bars.bottom, ime.bottom);
+        } else {
+            left = insets.getSystemWindowInsetLeft();
+            top = insets.getSystemWindowInsetTop();
+            right = insets.getSystemWindowInsetRight();
+            bottom = insets.getSystemWindowInsetBottom();
         }
-        return false;
+        v.setPadding(left, top, right, bottom);
     }
 
     private int dp(int value) {
