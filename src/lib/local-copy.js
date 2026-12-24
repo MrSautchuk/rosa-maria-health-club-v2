@@ -7,6 +7,8 @@ import { getErrorCode } from '../../shared/domain/error-codes.js';
 export const META_KEY = 'rm_sync_meta_v1';
 /** Cache de leitura da API do service worker (runtimeCaching "api" em vite.config.js). */
 export const API_CACHE = 'api';
+/** Cache de fotos autenticadas do service worker (runtimeCaching "fotos" em vite.config.js). */
+export const CACHE_FOTOS = 'fotos';
 export const COPY_KEYS = Object.freeze([META_KEY]);
 
 /**
@@ -79,6 +81,15 @@ export function revokedMessage({ discarded = 0, code = null } = {}) {
 export function wipePlan(reason) {
   const storageKeys = reason === 'revoked' ? [...COPY_KEYS, OUTBOX_KEY] : [...COPY_KEYS];
   return { storageKeys, cacheNames: [API_CACHE] };
+}
+
+/**
+ * Plano do Sair comum (M7, auditoria): além da cópia e do cache da API, apaga as fotos. A fila e o aparelho
+ * continuam. A revogação usa wipePlan('revoked') e segue como antes.
+ */
+export function logoutWipePlan() {
+  const plan = wipePlan('logout');
+  return { ...plan, cacheNames: [...plan.cacheNames, CACHE_FOTOS] };
 }
 
 /** Apaga o que o plano manda. Sem cache no navegador não é erro; falha ao apagar um cache também não para o resto. */

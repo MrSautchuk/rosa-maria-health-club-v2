@@ -2,7 +2,8 @@ import { detectPlatform, ensureDevice, clearRevokedMarker, loadDevice, clearDevi
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, setUnauthorizedHandler } from './api.js';
 import { readQueue } from './sync-outbox.js';
-import { applyWipe, logoutAction, pendingLogoutText, revokedMessage, wipePlan } from './local-copy.js';
+import { applyWipe, logoutAction, logoutWipePlan, pendingLogoutText, revokedMessage } from './local-copy.js';
+import { planoApagarDoAparelho } from './saida-tela-erro.js';
 import { sessionExpiredNotice } from './session.js';
 import { flushOutbox } from './sync-loop.js';
 import { forgetLockCredentialAfterPasswordLogin, markUnlockedThisSession } from './app-lock.js';
@@ -70,7 +71,8 @@ export function AuthProvider({ children }) {
     } catch {
       // mesmo se a rede falhar, limpa a sessão local na tela
     }
-    await applyWipe(wipePlan(revoked ? 'revoked' : 'logout'), storage);
+    // Sair também apaga as fotos (cache "fotos", M7). Revogação (celular perdido) apaga a cópia, a fila e as fotos.
+    await applyWipe(revoked ? planoApagarDoAparelho() : logoutWipePlan(), storage);
   }, []);
 
   const finishLogout = useCallback(async ({ revoked = false, discarded = 0, code = null } = {}) => {

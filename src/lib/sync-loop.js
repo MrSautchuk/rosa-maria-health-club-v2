@@ -9,7 +9,8 @@
 import { backoffMs, nextBatch, buildPushBody, applyResults, markAttempt } from './sync-queue.js';
 import { readQueue, writeQueue, OUTBOX_EVENT } from './sync-outbox.js';
 import { loadDevice, clearDevice, markRevoked } from './device-token.js';
-import { META_KEY, applyWipe, wipePlan, copyOverLimit, measureCopy } from './local-copy.js';
+import { META_KEY, applyWipe, copyOverLimit, measureCopy } from './local-copy.js';
+import { planoApagarDoAparelho } from './saida-tela-erro.js';
 import { getSyncStatus, publishSyncStatus, SYNC_RETRY_EVENT } from './sync-status.js';
 import { withBgStore, defaultBgStore, reconcileOutbox, mirrorDevice, clearOutboxMirror } from './bg-sync-store.js';
 import { requestBgSync } from './bg-sync-core.js';
@@ -171,7 +172,8 @@ export function createSyncLoop({
     clearDevice(storage);
     markRevoked(storage);
     stopped = true;
-    await applyWipe(wipePlan('revoked'), storage);
+    // M7: aparelho revogado também perde as fotos (cache "fotos").
+    await applyWipe(planoApagarDoAparelho(), storage);
     await withBgStore((store) => clearOutboxMirror(store));
     onRevoked(code ? { discarded, code } : { discarded });
   };

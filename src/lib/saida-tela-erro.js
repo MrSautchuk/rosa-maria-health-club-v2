@@ -2,10 +2,9 @@
 // - Sair: encerra a sessão e mantém a cópia local e a fila (marcações não enviadas continuam guardadas).
 // - Sair e apagar os dados deste aparelho: pede confirmação e apaga a cópia, a fila e as fotos guardadas.
 // O aparelho (identidade do envio) fica, como no Sair normal. Esta parte é pura; o efeito fica no ErrorBoundary.
-import { wipePlan } from './local-copy.js';
+import { wipePlan, CACHE_FOTOS } from './local-copy.js';
 
-/** Cache de fotos do service worker (runtimeCaching "fotos" em vite.config.js). */
-export const CACHE_FOTOS = 'fotos';
+export { CACHE_FOTOS };
 
 /**
  * O que apagar no "Sair e apagar". Parte do plano do revogado (cópia, fila e cache da API), que é o que o
