@@ -17,14 +17,26 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $raiz = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-# Pasta em /tmp do servidor: o rosa precisa ler o pacote, e o diretório pessoal do ubuntu é 750.
-$destino = '/tmp/rosa-pacote'
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $pasta = Join-Path $raiz 'deploy\oracle'
 $sshOpts = @('-o', 'BatchMode=yes')
 
 function Invoke-Remoto([string]$comando) {
   & ssh @sshOpts $Alias $comando
   if ($LASTEXITCODE -ne 0) { throw "Comando no servidor falhou (código $LASTEXITCODE): $comando" }
+}
+
+# Pasta de trabalho no servidor: dentro da pasta pessoal do ubuntu, com nome único (data-hora) e
+# permissão 700. O rosa não lê essa pasta; quem abre o pacote é o atualizar.sh, como ubuntu.
+function Obter-DestinoRemoto {
+  $dirPessoal = (& ssh @sshOpts $Alias 'printf %s "$HOME"' | Select-Object -First 1)
+  if ($LASTEXITCODE -ne 0 -or -not $dirPessoal) { throw 'Não consegui descobrir a pasta pessoal no servidor.' }
+  return ('{0}/rosa-pacote-{1}' -f $dirPessoal.Trim(), $stamp)
+}
+
+# Cria a pasta nova (sem -p: falha se já existir) com permissão 700.
+function Criar-DestinoRemoto([string]$destino) {
+  Invoke-Remoto "umask 077; mkdir '$destino' && chmod 700 '$destino'"
 }
 
 # Copia um arquivo texto garantindo fim de linha LF (o servidor usa bash; o Git no Windows pode trocar para CRLF).
@@ -35,17 +47,23 @@ function Copiar-LF([string]$origem, [string]$alvo) {
 
 if ($Voltar) {
   Write-Host 'Voltando para a versão anterior no servidor...'
-  # O atualizar.sh vai junto (a pasta /tmp pode ter sido limpa desde a última publicação).
+  $destino = Obter-DestinoRemoto
+  # O atualizar.sh vai junto (a pasta do servidor pode ter sido limpa desde a última publicação).
   $atualizarVoltar = Join-Path ([IO.Path]::GetTempPath()) 'rosa-atualizar-voltar.sh'
   try {
     Copiar-LF (Join-Path $pasta 'atualizar.sh') $atualizarVoltar
-    Invoke-Remoto "mkdir -p $destino"
+    Criar-DestinoRemoto $destino
     & scp @sshOpts $atualizarVoltar "${Alias}:$destino/atualizar.sh"
     if ($LASTEXITCODE -ne 0) { throw 'Falha no envio do atualizar.sh.' }
   } finally {
     Remove-Item -Force -ErrorAction SilentlyContinue $atualizarVoltar
   }
-  Invoke-Remoto "bash $destino/atualizar.sh --voltar"
+  try {
+    Invoke-Remoto "bash '$destino/atualizar.sh' --voltar"
+  } finally {
+    # Limpeza da pasta que este comando criou (só o atualizar.sh e a pasta; nada além disso).
+    & ssh @sshOpts $Alias "rm -f '$destino/atualizar.sh'; rmdir '$destino'" | Out-Null
+  }
   Write-Host 'Pronto.'
   exit 0
 }
@@ -62,7 +80,6 @@ if (-not $SemBuild) {
 }
 if (-not (Test-Path (Join-Path $raiz 'dist\index.html'))) { throw 'Falta dist\index.html. Rode sem -SemBuild.' }
 
-$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $nomePacote = "rosa-v2-$stamp.tar.gz"
 $tmp = Join-Path ([IO.Path]::GetTempPath()) "rosa-pacote-$stamp"
 $pacote = Join-Path ([IO.Path]::GetTempPath()) $nomePacote
@@ -91,8 +108,9 @@ try {
   $atualizarLF = Join-Path $tmp 'atualizar.sh'
   Copiar-LF (Join-Path $pasta 'atualizar.sh') $atualizarLF
 
-  Write-Host "Enviando para o servidor (alias ssh: $Alias)..."
-  Invoke-Remoto "mkdir -p $destino"
+  $destino = Obter-DestinoRemoto
+  Write-Host "Enviando para o servidor (alias ssh: $Alias, pasta: $destino)..."
+  Criar-DestinoRemoto $destino
   & scp @sshOpts $pacote "${Alias}:$destino/"
   if ($LASTEXITCODE -ne 0) { throw 'Falha no envio do pacote.' }
   & scp @sshOpts $atualizarLF "${Alias}:$destino/atualizar.sh"
@@ -109,8 +127,8 @@ try {
   Write-Host 'Atualizando no servidor (atualizar.sh)...'
   $flag = ''
   if ($PrimeiraVez) { $flag = ' --primeira-vez' }
-  Invoke-Remoto "bash $destino/atualizar.sh $destino/$nomePacote$flag"
-  Write-Host 'Publicação concluída.'
+  Invoke-Remoto "bash '$destino/atualizar.sh' '$destino/$nomePacote'$flag"
+  Write-Host "Publicação concluída. Arquivos de configuração para copiar à mão (LEIA-ME-DEPLOY.md): $destino"
 } finally {
   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $tmp
   Remove-Item -Force -ErrorAction SilentlyContinue $pacote

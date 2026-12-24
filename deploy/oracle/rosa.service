@@ -1,7 +1,7 @@
 # Serviço systemd do Rosa Maria Health Club (versão nova, pasta /home/rosa/app).
 # O app roda com o usuário próprio `rosa` (sistema, sem login). O `ubuntu` só administra.
 # Instalação (uma vez, e de novo se este arquivo mudar):
-#   sudo cp /tmp/rosa-pacote/rosa.service /etc/systemd/system/rosa.service
+#   sudo cp <pasta do pacote>/rosa.service /etc/systemd/system/rosa.service   (a pasta é a rosa-pacote-<data-hora> do ubuntu)
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now rosa        (só depois do primeiro usuário, ver LEIA-ME-DEPLOY.md)
 # A porta (PORT) e o endereço (HOST) vêm do arquivo /home/rosa/app/.env, fora do Git (dono rosa, modo 600).
@@ -12,6 +12,9 @@ Description=Rosa Maria Health Club (v2)
 Documentation=file:///home/rosa/app/current/LEIA-ME-DEPLOY.md
 After=network-online.target
 Wants=network-online.target
+# Limite de reinícios (fica na seção [Unit], onde o systemd espera estes campos).
+StartLimitIntervalSec=300
+StartLimitBurst=5
 
 [Service]
 Type=simple
@@ -28,8 +31,6 @@ Environment=NODE_OPTIONS=--max-old-space-size=256
 ExecStart=/opt/node22/bin/node server/index.js
 Restart=on-failure
 RestartSec=5
-StartLimitIntervalSec=300
-StartLimitBurst=5
 
 # Memória: avisa acima de 300 MB e corta acima de 400 MB, para não derrubar o MercadoFácil.
 MemoryHigh=300M
@@ -50,6 +51,15 @@ LockPersonality=yes
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 CapabilityBoundingSet=
 UMask=0027
+# Endurecimento extra (B6). ATENÇÃO: o SystemCallFilter precisa de teste no servidor real (o node pode
+# usar chamadas fora de @system-service). Se o serviço não subir, tire a linha SystemCallFilter e teste de novo.
+PrivateDevices=yes
+ProtectClock=yes
+ProtectKernelLogs=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
 
 StandardOutput=journal
 StandardError=journal

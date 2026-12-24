@@ -11,6 +11,7 @@ import { getErrorCode } from '../../../shared/domain/error-codes.js';
 import { getSetting, nowIso } from '../../db.js';
 import { encryptBackup, loadPublicKey } from './crypto.js';
 import { BackupError } from './errors.js';
+import { limparResiduosDeBackup } from './residuos.js';
 // node:sqlite pelo createRequire, como em server/db.js (o vitest não resolve o import direto).
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
 
@@ -132,6 +133,8 @@ async function applyRetention(client, now) {
 async function executeBackup(db, deps, now) {
   loadPublicKey(deps.publicKeyPem);
   if (!deps.client) throw new BackupError('BKP-101', 'Hospedagem de backup não configurada.');
+  // Antes de criar a cópia de trabalho, apaga resíduos de backups que caíram no meio (M6). Nunca lança erro.
+  limparResiduosDeBackup({ tmpDir: os.tmpdir() });
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'rosa-backup-'));
   try {
     const copy = path.join(work, 'rosamaria.db');

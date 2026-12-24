@@ -12,7 +12,7 @@ Arquivos desta pasta:
 
 | Arquivo | Onde roda | Para que |
 | --- | --- | --- |
-| `publicar.ps1` | Windows do Allan | build, pacote, envio para `/tmp/rosa-pacote` e chamada do `atualizar.sh` |
+| `publicar.ps1` | Windows do Allan | build, pacote, envio para uma pasta nova `~/rosa-pacote-<data-hora>` (700) e chamada do `atualizar.sh` |
 | `atualizar.sh` | servidor (como `ubuntu`) | cria a release como `rosa`, ensaia, troca `current`, confere e reverte se falhar |
 | `rosa.service` | servidor (`/etc/systemd/system`) | serviço do app (roda como `rosa`) |
 | `Caddyfile.oracle` | servidor (`/etc/caddy/Caddyfile`) | HTTPS e proxy |
@@ -21,8 +21,9 @@ Arquivos desta pasta:
 | `backup-banco.mjs` | enviado dentro do pacote | cópia do banco (usado pelo `atualizar.sh`) |
 
 Quem conecta é sempre o `ubuntu` (alias `oracle`). Como `rosa` não tem login, o `publicar.ps1` envia
-os arquivos para `/tmp/rosa-pacote` (pasta que o `rosa` consegue ler) e o `atualizar.sh`, rodando como
-`ubuntu` com `sudo`, faz as tarefas da pasta do app com `sudo -u rosa`.
+os arquivos para uma pasta nova na pasta pessoal do `ubuntu`, `~/rosa-pacote-<data-hora>` (permissão 700;
+o `rosa` não lê essa pasta, e o pacote é aberto pelo `ubuntu`). O `atualizar.sh`, rodando como `ubuntu`
+com `sudo`, faz as tarefas da pasta do app com `sudo -u rosa`.
 
 **Senhas:** nunca escreva senha em arquivo, em chat ou no histórico do shell. O `manage-users.js` pede a
 senha no terminal (ela não aparece na tela); nunca use a senha na linha de comando.
@@ -51,23 +52,24 @@ senha no terminal (ela não aparece na tela); nunca use a senha na linha de coma
 powershell -NoProfile -ExecutionPolicy Bypass -File deploy\oracle\publicar.ps1 -PrimeiraVez
 ```
 
-Isso envia tudo para `/tmp/rosa-pacote`, instala a release em `/home/rosa/app/releases` (como `rosa`,
+Isso envia tudo para `~/rosa-pacote-<data-hora>` (o caminho aparece no fim da publicação), instala a release em `/home/rosa/app/releases` (como `rosa`,
 com as dependências de produção) e **não inicia o serviço**.
 
 **C. Configurar no servidor**
 
 1. Serviço, log e Caddy (copiar sem apagar nada):
    ```sh
-   sudo cp /tmp/rosa-pacote/rosa.service /etc/systemd/system/rosa.service
+   # P = a pasta do pacote que o publicar.ps1 mostrou no fim (ex.: ~/rosa-pacote-AAAAMMDD-HHMMSS)
+   sudo cp P/rosa.service /etc/systemd/system/rosa.service
    sudo systemctl daemon-reload
    sudo mkdir -p /etc/systemd/journald.conf.d
-   sudo cp /tmp/rosa-pacote/journald-rosa.conf /etc/systemd/journald.conf.d/rosa.conf
+   sudo cp P/journald-rosa.conf /etc/systemd/journald.conf.d/rosa.conf
    sudo systemctl restart systemd-journald
-   sudo sh -c 'cat /tmp/rosa-pacote/Caddyfile.oracle >> /etc/caddy/Caddyfile'
+   sudo sh -c 'cat P/Caddyfile.oracle >> /etc/caddy/Caddyfile'
    sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
    ```
    Se a validação falhar, não recarregue: corrija o trecho colado no fim do Caddyfile.
-   Se `/tmp/rosa-pacote` tiver sido limpo (reinício da máquina), rode o `publicar.ps1` de novo antes.
+   Se a pasta `P` tiver sido apagada, rode o `publicar.ps1` de novo antes (ele cria uma pasta nova).
 2. **Criar a conta da Rosa (papel personal) antes de subir o serviço.** Sem usuário, o app cria uma conta
    `rosa` na primeira execução; por isso crie a sua antes. O comando roda como `rosa`, com o banco em
    `/home/rosa/app/data`. A senha é provisória: a Rosa troca no primeiro acesso.
@@ -112,7 +114,7 @@ No Windows, na raiz do projeto:
 powershell -NoProfile -ExecutionPolicy Bypass -File deploy\oracle\publicar.ps1
 ```
 
-O script faz o build, empacota, envia para `/tmp/rosa-pacote` e roda o `atualizar.sh`, que:
+O script faz o build, empacota, envia para uma pasta nova `~/rosa-pacote-<data-hora>` (700) e roda o `atualizar.sh`, que:
 
 1. cria a release (como `rosa`) e roda `npm ci --omit=dev`;
 2. copia o banco para `/home/rosa/app/data/backups-pre-deploy/` (sem parar o app);
@@ -120,7 +122,8 @@ O script faz o build, empacota, envia para `/tmp/rosa-pacote` e roda o `atualiza
 4. troca o link `current`, reinicia o serviço e confere `/api/health`;
 5. se a versão nova não responder, volta sozinha para a anterior (a volta automática só troca a versão, **não** o banco).
 
-Guarda as 3 últimas releases e os 10 últimos backups pré-deploy.
+Guarda as 3 últimas releases. Backups pré-deploy: no máximo 3, e apaga os com mais de 7 dias (o mais recente
+nunca é apagado). A pasta `backups-pre-deploy` é 700 e os arquivos são 600.
 
 **Atenção sobre o banco no deploy:** as migrações podem recriar tabelas (por exemplo, `sync_conflicts` e as
 tabelas com ids que não se reaproveitam). Por isso uma versão antiga pode não entender o banco já migrado.
@@ -146,7 +149,7 @@ Isso só troca a versão de código. **O banco não volta sozinho.** Escolha com
 
 Como escolher o backup: o nome é `rosamaria-AAAAMMDD-HHMMSS.db`, e a data e a hora são as do deploy que
 criou a cópia. Escolha a cópia imediatamente anterior ao deploy que deu problema:
-`ls -lt /home/rosa/app/data/backups-pre-deploy/`.
+`sudo -u rosa ls -lt /home/rosa/app/data/backups-pre-deploy/` (a pasta é do `rosa`, então o `ls` roda como ele).
 
 ```sh
 sudo systemctl stop rosa
@@ -304,9 +307,10 @@ Domínio próprio: item 7 de `docs/arquitetura/implementacoes-futuras.md`.
 - O APK (`rosa-maria-mobile.apk`) não vai no pacote. Se o app precisar servir o APK por esta máquina,
   enviar à mão para `/home/rosa/app/data/` e ajustar o dono com `sudo chown rosa:rosa`.
 - Fotos (`data/uploads`) ficam na pasta de dados (`/home/rosa/app/data`) e não são apagadas pelo deploy.
-- As cópias de `backups-pre-deploy` são bancos inteiros em texto puro, no mesmo disco, com dados de saúde.
-  Não estão no R2. [DECISÃO PENDENTE DO ALLAN: criptografar com a chave pública ou apagar após N dias;
-  ver `docs/arquitetura/pendencias-de-decisao.md`.]
+- As cópias de `backups-pre-deploy` são bancos inteiros em texto claro, no mesmo disco, com dados de saúde.
+  Não estão no R2 e **não são cifradas de propósito**: o servidor só tem a chave pública e não conseguiria
+  restaurar. A proteção é: pasta 700 e arquivos 600 (só o `rosa` lê), no máximo 3 cópias e apagamento após
+  7 dias. Ver `docs/arquitetura/pendencias-de-decisao.md`.
 - `AUTH_DEFAULT_PASSWORD` é lida pelo app (se não houver nenhum usuário, cria a conta inicial com essa senha).
   Ela não está no `env.exemplo` de propósito: não usar em produção. Crie as contas com os comandos da seção 1.
 - O backup automático só sai com o R2 e a chave pública configurados (seção 6).

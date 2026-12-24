@@ -1,0 +1,26 @@
+# Dependabot: atualizações semanais de npm (raiz) e das actions do GitHub.
+# Atualizações de versão menor e de correção (minor e patch) saem agrupadas, para revisar de uma vez.
+# Atualizações de versão maior (major) saem em PR separado, porque podem quebrar.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      dependencias-menores:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      actions-menores:
+        update-types:
+          - minor
+          - patch

@@ -24,6 +24,7 @@
     "auth.test.js": "a55c92638e4b6a7e472e234924bbcf701e85d41e754da9d8ddbef2be8e8fd5e1",
     "backup-crypto.test.js": "fb92b12715659289890f4e3b28352200ed277ba6b779205b4b04cddd5a816ed0",
     "backup-r2.test.js": "6e8bc753b872957e865bd2a32d16245f08ecd6d96ab1feba3402bd397910d8c3",
+    "backup-residuos.test.js": "e15b77eb57387367bbf0dd07394a35b311a80761c6d61c2fbc099e892dfca718",
     "backup-servico.test.js": "c6d29502dadad44e5e0bac28be71a6a806a4f587a609569677eed3808ee8131b",
     "bg-sync.test.js": "4bb2a3a398fc99c848fb1212b78393f0bfc77405122118e98b8ea437e3e294af",
     "codigos-auth-305-aparelho.test.js": "c1de0b95daf75f0b600451b01fa529a43d46f2f6da180511cd1f692c33f89271",

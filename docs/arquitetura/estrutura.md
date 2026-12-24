@@ -111,7 +111,7 @@ já usado em `notification-queries.js` e `conflict-queries.js`). Não criar repo
 /home/rosa/app/
   current/                            release ativa (server/, shared/, dist/, scripts/manage-users.js)
   releases/<versão>/                  até 3 releases (retenção de atualizar.sh)
-  data/                               DATA_DIR: rosamaria.db (e -wal/-shm), uploads/alunos/, backups-pre-deploy/ (até 10)
+  data/                               DATA_DIR: rosamaria.db (e -wal/-shm), uploads/alunos/, backups-pre-deploy/ (até 3; apaga com mais de 7 dias)
   .env                                segredos e configuração (600, dono rosa); só o serviço e o superuser da máquina leem
 /etc/systemd/system/rosa.service      serviço (usuário rosa, PORT 3100)
 /etc/caddy/Caddyfile                  HTTPS e proxy do endereço sslip.io (o Caddy também serve outro site, do MercadoFácil)
