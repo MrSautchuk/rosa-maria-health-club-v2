@@ -409,3 +409,13 @@ Decisão do Allan (23/12/2026): no computador, a trava por falta de uso (T-03.1 
 - Tela de login, depois do redirecionamento automático por ociosidade (texto comum, sem cor de alarme; some depois de mostrado uma vez): "Usuário bloqueado por ociosidade."
 
 Pendente de aprovação: o texto acima. Também a forma técnica: a saída é o Sair normal, sem pergunta de confirmação (apaga só a cópia local; as marcações não enviadas continuam guardadas no aparelho), e o motivo fica na sessão do navegador até a tela de login mostrar.
+
+## T-31 — Painel administrativo: Erros, itens por página (a aprovar pelo Allan)
+
+| ID | Onde | Texto |
+| --- | --- | --- |
+| T-31.1 | Seletor, rótulo (acima da lista de erros, ao lado do contador) | Mostrar até |
+| T-31.2 | Seletor, opções (valor {n} da lista) | {n} itens: 5 itens · 10 itens · 25 itens · 50 itens |
+| T-31.3 | Contador (acima da lista; some quando não há itens) | Mostrando {n} itens · com 1 item: Mostrando 1 item |
+
+Pendente de aprovação: o padrão é 25 itens e a escolha fica guardada neste navegador. O contador mostra quantos itens já aparecem, sem o total: a API de erros não informa o total de registros.

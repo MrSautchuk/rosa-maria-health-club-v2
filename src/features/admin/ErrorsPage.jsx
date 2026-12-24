@@ -1,7 +1,9 @@
 // Erros (W20): procura pelo código que a pessoa viu na tela (ex.: AUTH-306). O detalhe abre na própria lista,
 // porque o servidor não tem rota de detalhe por código (pergunta 5 do pacote).
-import { useEffect, useId, useState } from 'react';
+// A quantidade por página (Mostrar até) vale só aqui e fica guardada no navegador (T-31).
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Field } from '../../components/ui.jsx';
+import { ItensPorPagina } from '../../components/ItensPorPagina.jsx';
 import { AdminPageHeader } from './AdminLayout.jsx';
 import { AdminFilterBar } from './AdminFilterBar.jsx';
 import { DateRangeFields, PersonField } from './AdminFilterFields.jsx';
@@ -12,10 +14,11 @@ import { useAdminUsers, usePagedList } from './admin-hooks.js';
 import { listAdminErrors } from './admin-api.js';
 import { actorLabel, countFilters, formatDayTimeAt, routeLabel } from './admin-format.js';
 import { dateRangeError } from './admin-rules.js';
+import { armazenamentoLocal } from '../../lib/armazenamento-local.js';
+import { gravarItensPorPagina, lerItensPorPagina, rotuloContador } from '../../lib/itens-por-pagina.js';
 
 const EMPTY = { code: '', user: '', from: '', to: '' };
 const COLUMNS = ['Código', 'Quando', 'Pessoa', 'Tela', 'Detalhes'];
-const fetchPage = (filters, offset) => listAdminErrors(filters, offset);
 
 function ErrorDetail({ id, item }) {
   return (
@@ -34,6 +37,9 @@ function ErrorDetail({ id, item }) {
 export function ErrorsPage() {
   const idBase = useId();
   const { users } = useAdminUsers();
+  const [itensPorPagina, setItensPorPagina] = useState(() => lerItensPorPagina(armazenamentoLocal()));
+  // Trocar a quantidade muda fetchPage, o que refaz a busca desde a primeira página (efeito abaixo).
+  const fetchPage = useCallback((filters, offset) => listAdminErrors(filters, offset, itensPorPagina), [itensPorPagina]);
   const list = usePagedList(fetchPage);
   const { search, loadMore } = list;
   const [draft, setDraft] = useState(EMPTY);
@@ -60,6 +66,11 @@ export function ErrorsPage() {
     setOpenId(null);
     setDraft(EMPTY);
     setApplied(EMPTY);
+  }
+
+  function changeItensPorPagina(value) {
+    setOpenId(null);
+    setItensPorPagina(gravarItensPorPagina(armazenamentoLocal(), value));
   }
 
   const renderCells = (item) => (
@@ -104,6 +115,10 @@ export function ErrorsPage() {
         <PersonField users={users} value={draft.user} onChange={(value) => setField('user', value)} />
         <DateRangeFields draft={draft} onField={setField} error={rangeError} />
       </AdminFilterBar>
+      <div className="admin-list-toolbar">
+        <p className="admin-counter">{rotuloContador(list.items.length)}</p>
+        <ItensPorPagina value={itensPorPagina} onChange={changeItensPorPagina} />
+      </div>
       <PagedResults
         list={list}
         onRetry={() => search(applied)}

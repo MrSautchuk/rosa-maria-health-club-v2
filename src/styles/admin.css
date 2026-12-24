@@ -34,6 +34,13 @@
 .admin-atalho svg { width: 22px; height: 22px; }
 .admin-row-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .admin-more { display: flex; justify-content: center; padding-top: var(--s-4); }
+
+/* Barra acima da lista: contador à esquerda, "Mostrar até" à direita (quebra linha no celular). */
+.admin-list-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-3); }
+.admin-counter { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.itens-por-pagina { display: flex; align-items: center; gap: var(--s-2); margin-left: auto; }
+.itens-por-pagina .field-label { white-space: nowrap; }
+.itens-por-pagina-select { width: auto; min-width: 120px; min-height: var(--touch); }
 .admin-copy-fail { margin: var(--s-2) 0 0; font-size: var(--fs-sm); color: var(--danger); }
 
 /* Indisponível: continua legível e focável; o motivo aparece em texto ao lado, nunca só pela cor. */
@@ -86,7 +93,8 @@
 /* ---------- Filtros ---------- */
 .admin-filters { display: flex; flex-direction: column; gap: var(--s-3); }
 .admin-filter-toggle { display: none; min-height: var(--touch); }
-.admin-filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s-3); align-items: end; }
+/* align-items: start alinha rótulo e campo pelo topo; a dica "Ex.: AUTH-306" cresce só para baixo e não desloca os outros campos. */
+.admin-filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s-3); align-items: start; }
 /* Espaço de 1 rem (--s-4) entre a linha de campos e a linha de botões. */
 .admin-filter-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); }
 .admin-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s-3); align-items: end; margin-bottom: var(--s-4); }

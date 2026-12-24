@@ -15,4 +15,5 @@ export const getAdminMonitor = () => api.get('/admin/monitor');
 export const runAdminBackup = () => api.post('/backup/run');
 
 export const listAdminAudit = (filters, offset) => api.get(`/admin/audit${buildQuery({ ...filters, limit: PAGE_SIZE, offset })}`);
-export const listAdminErrors = (filters, offset) => api.get(`/admin/errors${buildQuery({ ...filters, limit: PAGE_SIZE, offset })}`);
+// limit: quantos erros por página (o servidor aceita de 1 a 200). A tela de erros passa o seu limite (Mostrar até, padrão 25).
+export const listAdminErrors = (filters, offset, limit = PAGE_SIZE) => api.get(`/admin/errors${buildQuery({ ...filters, limit, offset })}`);
