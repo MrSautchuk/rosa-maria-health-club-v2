@@ -71,3 +71,7 @@ Alguns pontos foram mantidos de propósito, com motivo e mitigação registrados
 ---
 
 **Nota sobre M12:** o código de referência tem M12 em dois commits, um de dependências e outro de redirecionamento e cache. Este relatório usa o mesmo número para as dependências, como foi pedido. *Conferir com o quadro original da auditoria.*
+
+## 6. Teste de invasão (pentest)
+
+Um pentest foi feito em 29/12/2026 numa cópia local, com dados falsos, e não encontrou falha crítica. Os resultados, os achados P-01 a P-06 e as pendências estão em `docs/seguranca/relatorio-pentest.md`. Os riscos aceitos dele (P-01 e P-02) estão em `docs/seguranca/riscos-aceitos.md`.

@@ -3152,7 +3152,7 @@ components:
       description: "Token do celular registrado (ADR-0004 §4); revogável"
   responses:
     Forbidden:
-      description: "Papel sem permissão para a rota (AUTH-306, 'Seu acesso não permite esta ação.'), rota fora da tabela de permissões (fechado por padrão), ou escrita (POST, PUT, PATCH, DELETE) vinda de outra origem (Origin diferente do Host, também AUTH-306)"
+      description: "Papel sem permissão para a rota (AUTH-306, 'Seu acesso não permite esta ação.'), rota fora da tabela de permissões (fechado por padrão), ou escrita (POST, PUT, PATCH, DELETE) vinda de outra origem (Origin diferente do Host, ou Sec-Fetch-Site cross-site; também AUTH-306)"
       content:
         "application/json":
           schema:

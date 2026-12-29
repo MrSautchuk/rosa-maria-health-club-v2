@@ -27,6 +27,7 @@ import { buildSnapshot } from './services/sync-snapshot.js';
 import { pushOps } from './services/sync-push.js';
 import { requireDevice } from './middleware/require-device.js';
 import { sameOriginGuard } from './middleware/same-origin.js';
+import { apiNoStore } from './middleware/api-no-store.js';
 import * as auth from './services/auth.js';
 import { clearSessionCookie, readSessionCookie, requireAuth, writeSessionCookie } from './middleware/require-auth.js';
 import { securityHeaders } from './middleware/security-headers.js';
@@ -66,7 +67,9 @@ export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}
   });
   // Cabeçalhos de segurança em toda resposta (CSP, nosniff, HSTS só em HTTPS etc.)
   app.use(securityHeaders());
-  // M4: escrita de outro site (Origin diferente do Host) não passa na API.
+  // P-03: nenhuma resposta da API fica em cache (definido antes das rotas, que podem sobrescrever).
+  app.use('/api', apiNoStore);
+  // M4: escrita de outro site (Origin diferente do Host, ou Sec-Fetch-Site cross-site) não passa na API.
   app.use('/api', sameOriginGuard({ trustProxy }));
   app.use('/api', express.json({ limit: '200kb' }));
 

@@ -93,3 +93,23 @@ Status de todos: **aceito, ainda não publicado no servidor** (as correções do
 - **Mitigação:** limite de tentativas de login por conta e por IP (A1); bloqueio temporário após erros seguidos (M2); senha forte obrigatória.
 - **Rever:** antes de o painel receber mais de um administrador.
 - **Decisão:** fora do escopo por enquanto (a confirmar pelo Allan).
+
+---
+
+## P-01. Limite de login por IP contornável se o app for acessado direto
+
+- **Risco:** com `TRUST_PROXY=1` e acesso direto à porta do app (sem o Caddy na frente), quem acessa pode trocar o cabeçalho `X-Forwarded-For` a cada pedido e contornar o limite de tentativas por IP. O limite por conta continua valendo. Gravidade: média; baixa atrás do Caddy.
+- **Motivo:** atrás do Caddy, o cabeçalho é reposto pelo próprio Caddy para quem vem de fora, então o cliente não controla o valor. Achado do pentest de 29/12/2026 (ver `docs/seguranca/relatorio-pentest.md`, item P-01).
+- **Mitigação:** o app escuta só em `127.0.0.1:3100`, atrás do Caddy. **Regra de operação: nunca expor a porta do app diretamente**, e manter `TRUST_PROXY=1` só com o app atrás do Caddy.
+- **Rever:** se o servidor de entrada mudar, se o app passar a receber acesso direto, ou se a configuração de `TRUST_PROXY` mudar. Confirmar no servidor depois do deploy (o teste foi feito numa cópia local, não na homologação).
+- **Decisão:** aceito na rodada de pentest de 29/12/2026 (a confirmar pelo Allan).
+
+---
+
+## P-02. Trava por conta pode ser usada para atrapalhar um usuário por 15 minutos
+
+- **Risco:** 15 senhas erradas, vindas de qualquer IP, travam a conta por 15 minutos. Quem não conhece a senha pode, assim, atrapalhar o acesso de um profissional ou de um aluno por esse tempo.
+- **Motivo:** é o custo do limite por conta, que protege contra adivinhação de senha vinda de vários IPs. Achado do pentest de 29/12/2026 (ver `docs/seguranca/relatorio-pentest.md`, item P-02).
+- **Mitigação:** a trava termina sozinha depois de 15 minutos. O superusuário pode destravar a conta pelo painel.
+- **Rever:** se houver queixa de bloqueio indevido, ou se o painel passar a ter mais de um administrador.
+- **Decisão:** aceito na rodada de pentest de 29/12/2026 (a confirmar pelo Allan).
