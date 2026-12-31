@@ -1,0 +1,29 @@
+/* Trava por falta de uso no computador (RN-11, W16). Aviso antes de sair: alvos de 44 px; aviso com texto, não só cor. */
+
+.trava-aviso {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 900;
+  width: min(480px, calc(100% - 32px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--warning-line);
+  border-radius: 10px;
+  color: var(--text);
+}
+
+.trava-aviso p {
+  margin: 0;
+  flex: 1 1 240px;
+}
+
+.trava-aviso .btn {
+  min-height: 44px;
+}

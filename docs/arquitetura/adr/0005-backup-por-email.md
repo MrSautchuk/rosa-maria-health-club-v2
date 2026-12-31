@@ -1,4 +1,4 @@
-# ADR-0005: Backup diário por Gmail, criptografado para o código de recuperação
+# ADR-0005: Backup diário por Gmail, criptografado para o código de recuperação (substituído pelo ADR-0014)
 
 **Status:** DESCARTADO em 20/12/2026 (substituído pelo ADR-0014, backup em outra hospedagem) · **Data:** 29/11/2026 · **Requisitos:** RF-14 (CA-14.1 a 14.6), RN-06, RN-07,
 RN-08, RN-10, RNF-15, RNF-SEG-04, RNF-SEG-05 · **Card:** #35
@@ -73,9 +73,9 @@ backup dá certo.
   limite de RN-04) → decifra e descompacta → `PRAGMA integrity_check` → aplica as migrations que
   faltarem → guarda o banco atual em `copias\` → troca o arquivo → reinicia a conexão.
 - Fotos ficam em branco (o banco aponta para arquivos que não existem; a tela mostra "sem foto").
-- Depois de restaurar, valem o código de acesso e os aparelhos do backup: o celular da Rosa continua
+- ~~Depois de restaurar, valem o código de acesso e os aparelhos do backup: o celular da Rosa continua
   sincronizando com o computador novo sem nova configuração (o certificado, sim, precisa ser instalado
-  de novo, porque a CA é do computador).
+  de novo, porque a CA é do computador).~~ *(substituído em 21/12/2026: ADR-0012 tira o código de acesso e ADR-0003 tira o certificado local; a restauração no novo servidor passa pelo login e senha, e o backup vai para o Cloudflare R2, ADR-0014.)*
 
 ## Opções consideradas
 

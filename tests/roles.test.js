@@ -19,13 +19,13 @@ beforeEach(() => {
 
 describe('papel de acesso (role_code)', () => {
   it('usuário criado sem papel entra como personal', () => {
-    const created = auth.createUser(db, { username: 'rosa', password: 'cafe-da-manha-2026', name: 'Rosa Maria' });
+    const created = auth.createUser(db, { username: 'rosa', password: 'Cafe-da-manha-2026', name: 'Rosa Maria' });
     expect(created.role_code).toBe('personal');
   });
 
   it('aceita nutritionist e superuser, e guarda o texto de exibição em role', () => {
-    const nut = auth.createUser(db, { username: 'nut', password: 'cafe-da-manha-2026', name: 'Nutri', role: 'Nutricionista', roleCode: 'nutritionist' });
-    const sup = auth.createUser(db, { username: 'allan', password: 'cafe-da-manha-2026', name: 'Allan', roleCode: 'superuser' });
+    const nut = auth.createUser(db, { username: 'nut', password: 'Cafe-da-manha-2026', name: 'Nutri', role: 'Nutricionista', roleCode: 'nutritionist' });
+    const sup = auth.createUser(db, { username: 'allan', password: 'Cafe-da-manha-2026', name: 'Allan', roleCode: 'superuser' });
     expect(nut.role_code).toBe('nutritionist');
     expect(nut.role).toBe('Nutricionista');
     expect(sup.role_code).toBe('superuser');
@@ -35,7 +35,7 @@ describe('papel de acesso (role_code)', () => {
   it('recusa papel fora da lista com 422 no campo role_code', () => {
     const err = (() => {
       try {
-        auth.createUser(db, { username: 'xadrez', password: 'cafe-da-manha-2026', name: 'X', roleCode: 'admin' });
+        auth.createUser(db, { username: 'xadrez', password: 'Cafe-da-manha-2026', name: 'X', roleCode: 'admin' });
       } catch (e) { return e; }
     })();
     expect(err.status).toBe(422);
@@ -43,15 +43,15 @@ describe('papel de acesso (role_code)', () => {
   });
 
   it('a sessão e o login devolvem role_code, e a listagem também', () => {
-    auth.createUser(db, { username: 'nut', password: 'cafe-da-manha-2026', name: 'Nutri', roleCode: 'nutritionist' });
-    const logged = auth.login(db, { username: 'nut', password: 'cafe-da-manha-2026' });
+    auth.createUser(db, { username: 'nut', password: 'Cafe-da-manha-2026', name: 'Nutri', roleCode: 'nutritionist' });
+    const logged = auth.login(db, { username: 'nut', password: 'Cafe-da-manha-2026' });
     expect(logged.user.role_code).toBe('nutritionist');
     expect(auth.authenticateSession(db, logged.token).user.role_code).toBe('nutritionist');
     expect(auth.listUsers(db)[0].role_code).toBe('nutritionist');
   });
 
   it('GET /api/auth/me devolve role_code da sessão', async () => {
-    auth.createUser(db, { username: 'rosa', password: 'cafe-da-manha-2026', name: 'Rosa Maria' });
+    auth.createUser(db, { username: 'rosa', password: 'Cafe-da-manha-2026', name: 'Rosa Maria' });
     const server = http.createServer(createApp(db));
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     const base = `http://127.0.0.1:${server.address().port}`;
@@ -59,7 +59,7 @@ describe('papel de acesso (role_code)', () => {
       const login = await fetch(`${base}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: 'rosa', password: 'cafe-da-manha-2026' }),
+        body: JSON.stringify({ username: 'rosa', password: 'Cafe-da-manha-2026' }),
       });
       const cookie = login.headers.get('set-cookie').split(';')[0];
       const me = await (await fetch(`${base}/api/auth/me`, { headers: { Cookie: cookie } })).json();

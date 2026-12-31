@@ -26,8 +26,21 @@
 /* ---------- Ações: alvo de toque de 48 px (44 px mínimo) ---------- */
 .admin-action { min-height: var(--touch); }
 .admin-icon-action { width: var(--touch); height: var(--touch); padding: 0; }
+/* Atalho "Administração" no cabeçalho do celular: 48 px, como os demais alvos de toque do painel. */
+.admin-atalho {
+  display: inline-grid; place-items: center; width: var(--touch); height: var(--touch); border-radius: 50%;
+  color: var(--gold-on-dark); text-decoration: none; flex: none;
+}
+.admin-atalho svg { width: 22px; height: 22px; }
 .admin-row-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .admin-more { display: flex; justify-content: center; padding-top: var(--s-4); }
+
+/* Barra acima da lista: contador à esquerda, "Mostrar até" à direita (quebra linha no celular). */
+.admin-list-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-3); }
+.admin-counter { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.itens-por-pagina { display: flex; align-items: center; gap: var(--s-2); margin-left: auto; }
+.itens-por-pagina .field-label { white-space: nowrap; }
+.itens-por-pagina-select { width: auto; min-width: 120px; min-height: var(--touch); }
 .admin-copy-fail { margin: var(--s-2) 0 0; font-size: var(--fs-sm); color: var(--danger); }
 
 /* Indisponível: continua legível e focável; o motivo aparece em texto ao lado, nunca só pela cor. */
@@ -68,7 +81,6 @@
 .admin-dl dt { font-size: var(--fs-sm); color: var(--text-muted); }
 .admin-dl dd { margin: 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .admin-code { font-weight: 700; letter-spacing: 0.02em; }
-.admin-summary { overflow-wrap: anywhere; }
 
 /* ---------- Detalhe aberto (erro e auditoria) ---------- */
 .admin-detail {
@@ -80,9 +92,11 @@
 
 /* ---------- Filtros ---------- */
 .admin-filters { display: flex; flex-direction: column; gap: var(--s-3); }
-.admin-filter-toggle { display: none; }
-.admin-filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s-3); align-items: end; }
-.admin-filter-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.admin-filter-toggle { display: none; min-height: var(--touch); }
+/* align-items: start alinha rótulo e campo pelo topo; a dica "Ex.: AUTH-306" cresce só para baixo e não desloca os outros campos. */
+.admin-filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s-3); align-items: start; }
+/* Espaço de 1 rem (--s-4) entre a linha de campos e a linha de botões. */
+.admin-filter-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); }
 .admin-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s-3); align-items: end; margin-bottom: var(--s-4); }
 
 /* ---------- Diálogos ---------- */
@@ -109,6 +123,8 @@
   display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4);
   background: var(--surface-card); border: 1px solid var(--line-strong); border-radius: var(--r-sm);
 }
+/* Card largo (Versão): ocupa as 2 colunas e não estica para igualar a linha; mantém a altura do conteúdo */
+.admin-health-card-wide { align-self: start; }
 .admin-health-card h2 { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); }
 .admin-health-card h2 svg { width: 18px; height: 18px; flex: none; }
 .admin-health-value { margin: 0; display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-lg); font-weight: 700; overflow-wrap: anywhere; }
@@ -123,8 +139,9 @@
   .admin-head-actions, .admin-head-actions .btn { width: 100%; }
   .admin-filter-toggle { display: inline-flex; width: 100%; }
   .admin-filter-body { display: none; }
-  .admin-filter-body.is-open { display: flex; flex-direction: column; gap: var(--s-3); }
+  .admin-filter-body.is-open { display: flex; flex-direction: column; gap: var(--s-4); }
   .admin-filter-fields, .admin-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .admin-filter-actions { margin-top: 0; }
   .admin-filter-actions .btn { flex: 1 1 auto; }
   .admin-row-actions .btn { flex: 1 1 auto; }
 }
@@ -133,6 +150,7 @@
 @media (min-width: 761px) {
   .admin-tabs { display: none; }
   .admin-health-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-health-card-wide { grid-column: 1 / -1; }
 }
 
 @media (forced-colors: active) {
@@ -141,4 +159,54 @@
 
 @media (prefers-reduced-motion: reduce) {
   .admin-root *, .admin-standalone * { transition: none !important; animation: none !important; }
+}
+
+/* Configurações: abas com alvo de toque de 44 px e a lista de dados do Sistema. */
+.tabs-acessiveis .tab { min-height: 44px; }
+.admin-config-link { margin: 0 0 var(--s-3); }
+.admin-config-link a { display: inline-flex; align-items: center; }
+.nutri-title { margin: 0 0 var(--s-3); }
+.admin-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; }
+.admin-dl dt { color: var(--text-muted); }
+.admin-dl dd { margin: 0; overflow-wrap: anywhere; }
+
+/* ---------- Monitoramento (robô sentinela): semáforo com cor, ícone e texto ---------- */
+.monitor-controls { display: flex; flex-direction: column; gap: var(--s-2); margin-bottom: var(--s-4); }
+.monitor-controls .admin-updated { margin: 0; }
+.monitor-overall, .monitor-card {
+  display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4);
+  background: var(--surface-card); border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+}
+.monitor-overall { border-width: 2px; margin-bottom: var(--s-4); }
+/* Cards: borda fina e igual para todos; o estado aparece no ícone e na palavra, sem barra lateral colorida (T-32). */
+.monitor-card.monitor-verde, .monitor-card.monitor-amarelo, .monitor-card.monitor-vermelho { border-color: var(--line-strong); }
+.monitor-verde { border-color: var(--success-line); }
+.monitor-amarelo { border-color: var(--warning-line); }
+.monitor-vermelho { border-color: var(--danger-line); }
+.monitor-overall.monitor-verde { background: var(--success-soft); }
+.monitor-overall.monitor-amarelo { background: var(--warning-soft); }
+.monitor-overall.monitor-vermelho { background: var(--danger-soft); }
+.monitor-status { margin: 0; display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-lg); font-weight: 700; color: var(--text); }
+.monitor-status svg { width: 22px; height: 22px; flex: none; }
+.monitor-verde .monitor-status svg { color: var(--success); }
+.monitor-amarelo .monitor-status svg { color: var(--warning); }
+.monitor-vermelho .monitor-status svg { color: var(--danger); }
+.monitor-title { margin: 0; font-size: var(--fs-md, 1.1rem); font-weight: 700; color: var(--text); }
+.monitor-card-title { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); }
+.monitor-action { margin: 0; font-size: var(--fs-sm); color: var(--text); overflow-wrap: anywhere; }
+.monitor-detail { margin: 0; font-size: var(--fs-sm); color: var(--text); overflow-wrap: anywhere; }
+.monitor-action-button { align-self: flex-start; min-height: 44px; }
+.monitor-codes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.monitor-code-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); font-size: var(--fs-sm); }
+.monitor-code { font-family: var(--font-mono, monospace); font-weight: 700; color: var(--text); }
+.monitor-code-count, .monitor-code-note { color: var(--text-muted); display: inline-flex; align-items: center; gap: var(--s-1); }
+.monitor-code-note svg { width: 16px; height: 16px; flex: none; }
+.monitor-code-action { min-height: 44px; }
+.monitor-device-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.monitor-device-row { display: flex; flex-direction: column; gap: var(--s-1); }
+.monitor-device-row span { color: var(--text-muted); font-size: var(--fs-sm); }
+.monitor-grid { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.monitor-controls .btn, .monitor-controls button { min-height: 44px; }
+@media (prefers-contrast: more) {
+  .monitor-overall, .monitor-card { border-width: 2px; }
 }

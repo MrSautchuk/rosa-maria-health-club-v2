@@ -1,4 +1,4 @@
-// Hooks de dados do painel: lista completa de pessoas e listas paginadas (auditoria e erros, 50 por vez).
+// Hooks de dados do painel: lista completa de pessoas e listas paginadas (auditoria: 50 por vez; erros: conforme o seletor).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { listAdminUsers } from './admin-api.js';
 

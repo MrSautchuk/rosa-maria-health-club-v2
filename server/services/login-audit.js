@@ -9,7 +9,9 @@ import { writeAudit } from './admin-logs.js';
 function writeFailure(db, username, err, ip) {
   const name = String(username ?? '').trim().toLowerCase();
   const exists = name && db.prepare('SELECT 1 FROM users WHERE username = ? COLLATE NOCASE').get(name);
-  const reason = err.status === 429 ? 'bloqueio por tentativas' : 'usuário ou senha inválidos';
+  const reason = err.status === 429 ? 'bloqueio por tentativas'
+    : err.status === 500 ? 'falha ao conferir o login'
+      : 'usuário ou senha inválidos';
   writeAudit(db, {
     actor: { username: exists ? name : null },
     action: 'login_falha',

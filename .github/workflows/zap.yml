@@ -1,0 +1,84 @@
+# ZAP passivo (baseline) contra a aplicação rodando DENTRO do próprio job, com banco falso temporário.
+# Só observa as respostas (não ataca) e não usa nenhum alvo externo. Roda à mão e toda semana.
+# O relatório sai como artefato do job. Não é gate de PR (o gate passivo do CI fica no ci.yml, se o Allan decidir).
+name: ZAP passivo
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  zap-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Instalar Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências e gerar o build
+        run: |
+          npm ci
+          npm run build
+
+      # Banco falso e temporário: nada de dado real. NODE_ENV fica de fora de "production" de propósito.
+      - name: Criar banco falso e usuários de teste
+        env:
+          DATA_DIR_TESTE: ${{ runner.temp }}/rosa-zap-dados
+        run: |
+          set -euo pipefail
+          mkdir -p "$DATA_DIR_TESTE"
+          echo "DATA_DIR_TESTE=$DATA_DIR_TESTE" >> "$GITHUB_ENV"
+          # A senha vai pela entrada padrão (o manage-users.js não aceita senha na linha de comando).
+          # Não é segredo: é uma senha aleatória só para este banco temporário.
+          printf '%s\n' "$(openssl rand -hex 16)" | DATA_DIR="$DATA_DIR_TESTE" NODE_ENV=development \
+            node scripts/manage-users.js create zap-personal "Usuario Teste Personal" --role-code personal --keep
+          printf '%s\n' "$(openssl rand -hex 16)" | DATA_DIR="$DATA_DIR_TESTE" NODE_ENV=development \
+            node scripts/manage-users.js create zap-superuser "Usuario Teste Superuser" --role-code superuser --keep
+
+      # O alvo é o endereço da bridge do Docker no runner, e não "localhost": o ZAP roda num contêiner,
+      # que não enxerga o localhost do runner. O servidor escuta nesse endereço só durante o job.
+      - name: Subir a aplicação para o teste
+        run: |
+          set -euo pipefail
+          IP_ALVO=$(ip -4 -o addr show docker0 | awk '{print $4}' | cut -d/ -f1)
+          echo "ZAP_ALVO=http://${IP_ALVO}:3100" >> "$GITHUB_ENV"
+          DATA_DIR="$DATA_DIR_TESTE" NODE_ENV=development HOST=0.0.0.0 PORT=3100 \
+            nohup node server/index.js > "$RUNNER_TEMP/app-zap.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/app-zap.pid"
+          for _ in $(seq 1 60); do
+            if curl -fsS "http://${IP_ALVO}:3100/api/health" >/dev/null 2>&1; then
+              echo "Aplicação no ar em ${IP_ALVO}:3100"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "A aplicação não respondeu. Log:"
+          cat "$RUNNER_TEMP/app-zap.log"
+          exit 1
+
+      # Só varredura passiva (baseline). allow_issue_writing: false, porque o token deste job é só de leitura.
+      - name: ZAP baseline (passivo)
+        uses: zaproxy/action-baseline@7c4deb10e6261301961c86d65d54a516394f9aed # v0.14.0
+        with:
+          target: ${{ env.ZAP_ALVO }}
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: zap-baseline
+
+      - name: Parar a aplicação e apagar o banco falso
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/app-zap.pid" ]; then kill "$(cat "$RUNNER_TEMP/app-zap.pid")" 2>/dev/null || true; fi
+          rm -rf "$DATA_DIR_TESTE"

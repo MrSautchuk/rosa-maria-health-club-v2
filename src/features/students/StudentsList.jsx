@@ -59,7 +59,7 @@ export function StudentsList() {
             ) : (
               <div className="table-wrap">
                 <table className="table">
-                  <thead><tr><th>Nome</th><th>Telefone</th><th>Programação</th><th>Situação</th></tr></thead>
+                  <thead><tr><th scope="col">Nome</th><th scope="col">Telefone</th><th scope="col">Programação</th><th scope="col">Situação</th></tr></thead>
                   <tbody>
                     {list.map((s) => (
                       <tr key={s.id} className="clickable" onClick={() => navigate(`/alunos/${s.id}`)}>

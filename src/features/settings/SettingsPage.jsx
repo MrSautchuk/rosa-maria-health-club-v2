@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Download, RotateCcw, Smartphone, Monitor } from 'lucide-react';
+import { Download, Smartphone, Monitor } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { useApi, useInstallPrompt } from '../../lib/hooks.js';
 import { useSettings } from '../../lib/settings.jsx';
 import { useToast } from '../../components/Toast.jsx';
-import { PageHeader, Field, ConfirmDialog } from '../../components/ui.jsx';
+import { PageHeader, Field } from '../../components/ui.jsx';
 import { NewMeasurementType } from '../evolution/AssessmentForm.jsx';
 import { AnamnesisSettings } from './AnamnesisSettings.jsx';
 import { PasswordSettings } from './PasswordForm.jsx';
@@ -174,44 +174,6 @@ function InstallHelp() {
   );
 }
 
-function DemoReset() {
-  const [open, setOpen] = useState(null); // 'reset' | 'clear'
-  const [busy, setBusy] = useState(false);
-  const toast = useToast();
-  async function run() {
-    setBusy(true);
-    try {
-      await api.post(open === 'reset' ? '/demo/reset' : '/demo/clear');
-      toast.success(open === 'reset' ? 'Demonstração restaurada.' : 'Dados apagados. Sistema pronto para uso real.');
-      setOpen(null);
-      setTimeout(() => window.location.assign('/'), 400);
-    } catch (e) { toast.error(e.message); } finally { setBusy(false); }
-  }
-  return (
-    <section className="card">
-      <div className="card-head"><h2>Dados</h2></div>
-      <div className="card-body stack">
-        <div className="row-between">
-          <p className="muted grow">Restaurar a demonstração apaga os dados atuais e recarrega alunos, treinos, agenda e avaliações fictícios, com datas ajustadas para hoje.</p>
-          <button className="btn btn-danger" onClick={() => setOpen('reset')}><RotateCcw aria-hidden="true" />Restaurar demonstração</button>
-        </div>
-        <div className="row-between">
-          <p className="muted grow">Começar do zero apaga tudo (inclusive a demonstração) para cadastrar os alunos reais.</p>
-          <button className="btn btn-danger" onClick={() => setOpen('clear')}>Apagar tudo e começar do zero</button>
-        </div>
-      </div>
-      <ConfirmDialog open={!!open} danger busy={busy}
-        title={open === 'reset' ? 'Restaurar a demonstração?' : 'Apagar todos os dados?'}
-        confirmLabel={open === 'reset' ? 'Apagar tudo e restaurar' : 'Apagar todos os dados'}
-        message={<>
-          <p>{open === 'reset' ? 'Todos os dados atuais serão substituídos pelos dados fictícios de demonstração.' : 'Alunos, exercícios, treinos, agenda, frequência e avaliações serão apagados.'}</p>
-          <p className="strong">Esta ação não pode ser desfeita.</p>
-        </>}
-        onCancel={() => setOpen(null)} onConfirm={run} />
-    </section>
-  );
-}
-
 export function SettingsPage() {
   return (
     <>
@@ -223,7 +185,6 @@ export function SettingsPage() {
         <DevicesSettings />
         <MeasurementTypes />
         <InstallHelp />
-        <DemoReset />
       </div>
     </>
   );

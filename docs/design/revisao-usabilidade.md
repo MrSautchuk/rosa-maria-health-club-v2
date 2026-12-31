@@ -2,13 +2,15 @@
 
 Feita sobre as telas implementadas (capturas em 1440 px e 390 px). Resultado: passa / falha (com correção) / n.a.
 
+> **Revisão de 23/12/2026 (docs, #133):** termo "Bloco" trocado por "Treino" (glossário). As seções que tratam de código de acesso, código de recuperação, e-mail de backup, endereço por IP e certificado local estão marcadas como **histórico**: foram superadas pelo ADR-0012 (login e senha), ADR-0013 (nuvem, sem rede local) e ADR-0014 (backup no Cloudflare R2). Os resultados abaixo são registros da época, não a regra atual.
+
 ## Atendimento no celular (`/atendimento`, `/atendimento/:id`)
 
 | Regra | Resultado | Evidência / correção |
 | --- | --- | --- |
 | N1 Visibilidade do estado | passa | Horário em foco com "Em andamento / Próximo / Encerrado", ocupação "1 de 4", etiquetas de presença e execução, avisos após cada ação |
 | N3 Controle e liberdade | passa | "Desfazer" no aviso de presença; desfazer execução com confirmação; tocar de novo limpa a presença |
-| N5 Prevenção de erros | passa | "Marcar bloco" bloqueado com falta registrada; remarcação em horário cheio pede confirmação |
+| N5 Prevenção de erros | passa | "Marcar treino" bloqueado com falta registrada; remarcação em horário cheio pede confirmação |
 | Fitts | passa | Alvos de 48–52 px; ações principais (Presente/Falta, Marcar bloco) largas e na metade inferior |
 | Hick | passa | Tela inicial mostra só alunos do horário; detalhes aparecem ao expandir (revelação progressiva) |
 | Miller | passa | Cartão compacto: nome, blocos e no máximo 3 etiquetas |
@@ -22,11 +24,11 @@ Feita sobre as telas implementadas (capturas em 1440 px e 390 px). Resultado: pa
 
 | Regra | Resultado | Evidência / correção |
 | --- | --- | --- |
-| N2 Linguagem do usuário | passa | "Bloco", "Remarcação", "Presença pendente"; datas dd/mm/aaaa, 24 h |
+| N2 Linguagem do usuário | passa | "Treino", "Remarcação", "Presença pendente"; datas dd/mm/aaaa, 24 h |
 | N4 Consistência | passa | Mesmo formulário de programação na ficha do aluno e na agenda; mesmas etiquetas em todas as telas |
 | N5/N9 Erros | passa | Validação junto ao campo (mesma regra no servidor); mensagens dizem como corrigir |
-| N6 Reconhecer em vez de lembrar | passa | Atalhos de horário (chips), lista de categorias, uso do bloco exibido antes de editar |
-| Tesler (complexidade) | passa | Escolha "atualizar para todos x cópia" só aparece quando o bloco está em uso e a estrutura mudou |
+| N6 Reconhecer em vez de lembrar | passa | Atalhos de horário (chips), lista de categorias, uso do treino exibido antes de editar |
+| Tesler (complexidade) | passa | Escolha "atualizar para todos x cópia" só aparece quando o treino está em uso e a estrutura mudou |
 | Gestalt (proximidade/região) | passa | Cartões com bordas finas agrupando cada assunto; grade semanal com célula por horário |
 | Confirmação em ações destrutivas | passa | Inativar aluno, remover dia, arquivar bloco, restaurar/limpar dados |
 | Teclado | passa | Navegação por Tab com foco visível dourado, diálogos nativos (Esc fecha), "Pular para o conteúdo", setas ← → no Atendimento |
@@ -54,6 +56,8 @@ Acessibilidade WCAG 2.2 AA: `revisao-acessibilidade.md`.
 
 ## Tela: Código de acesso, travado e espera (W02, W03, W03b, W04, W16)
 
+> *HISTÓRICO nas partes de código (ADR-0012 substitui por usuário e senha). Só a regra de travar após 15 min sem uso (W16) segue válida.*
+
 | Regra | Resultado | Evidência / correção |
 | --- | --- | --- |
 | N1 Visibilidade do estado | passa | "Conferindo…" no botão; contagem "Tente de novo em 0:30" visível; a tela diz por que travou (15 min sem uso) |
@@ -73,6 +77,8 @@ Acessibilidade WCAG 2.2 AA: `revisao-acessibilidade.md`.
 | Pico-fim | passa | Erro mais provável (código errado) tem mensagem calma; a espera diz quando volta; fim do W02 com a anilha "Tudo pronto" |
 
 ## Tela: Digital no celular (W05, W05b, W05c)
+
+> *HISTÓRICO parcial: W05c e as linhas sobre código de acesso e endereço por IP estão superadas (ADR-0012 e ADR-0013). A digital segue como regra (ADR-0015).*
 
 | Regra | Resultado | Evidência / correção |
 | --- | --- | --- |
@@ -158,6 +164,8 @@ Acessibilidade WCAG 2.2 AA: `revisao-acessibilidade.md`.
 
 ## Tela: Configurações › Backup e alerta (W12)
 
+> *HISTÓRICO: o backup por e-mail foi superado (ADR-0014, Cloudflare R2). O alerta de backup e de disco fica só no painel admin (decisão (f)). Linhas abaixo sobre e-mail, senha de e-mail, faixa vermelha e "o backup sai quando ligar" não valem mais.*
+
 | Regra | Resultado | Evidência / correção |
 | --- | --- | --- |
 | N1 | passa | "Último backup que deu certo · Hoje às 05:00 (há 5 horas)"; teste mostra "Enviando… pode levar até 1 minuto." |
@@ -169,6 +177,8 @@ Acessibilidade WCAG 2.2 AA: `revisao-acessibilidade.md`.
 | Hick | passa | 4 abas nas Configurações (Acesso, Backup, Celular, Sistema) |
 
 ## Telas: Restaurar, atualização e disco (W14, W17, aviso DISK)
+
+> *Nota: "código de recuperação" e "não desligue o computador" foram substituídos por "chave de restauração" e "servidor" (ADR-0014). O aviso de disco fica só no painel admin.*
 
 | Regra | Resultado | Evidência / correção |
 | --- | --- | --- |
@@ -199,6 +209,8 @@ nome acessível e alvo: sem falhas) e revisado com a skill `usability-hci-laws`.
 
 ## Tela: Seus códigos com "Copiar" (W02 e variante código novo)
 
+> *HISTÓRICO: superado pelo ADR-0012 (não há códigos de acesso nem de recuperação).*
+
 | Regra | Resultado | Evidência / correção |
 | --- | --- | --- |
 | N1 / S3 Feedback | passa | "Copiar" vira "Copiado ✓" em verde por 2 s; o leitor de tela ouve "Código copiado." |
@@ -220,6 +232,8 @@ nome acessível e alvo: sem falhas) e revisado com a skill `usability-hci-laws`.
 | N3 | passa | "Usar o código" sempre visível como saída |
 
 ## Tela: Configurações › Backup › Trocar a senha (W12b)
+
+> *HISTÓRICO: superado (ADR-0014 e ADR-0012). Não há senha de e-mail de backup.*
 
 | Regra | Resultado | Evidência / correção |
 | --- | --- | --- |

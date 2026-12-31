@@ -1,7 +1,9 @@
 // Confirmações de Redefinir senha e Excluir. Foco começa em "Voltar" (a ação segura).
 // Redefinir devolve a senha nova para o diálogo de senha provisória; excluir avisa o resultado (T-19.12).
+// Excluir pede a digitação do nome de usuário (TypeToConfirmDialog, T-19.17).
 import { useRef, useState } from 'react';
 import { useToast } from '../../components/Toast.jsx';
+import { TypeToConfirmDialog } from '../../components/TypeToConfirmDialog.jsx';
 import { AdminDialog } from './AdminDialog.jsx';
 import { ErrorNotice } from './AdminStatus.jsx';
 import { deleteAdminUser, resetAdminUserPassword } from './admin-api.js';
@@ -51,7 +53,6 @@ export function ResetPasswordDialog({ user, onClose, onDone }) {
 }
 
 export function DeleteUserDialog({ user, onClose, onDone }) {
-  const backRef = useRef(null);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(null);
@@ -72,10 +73,16 @@ export function DeleteUserDialog({ user, onClose, onDone }) {
   }
 
   return (
-    <AdminDialog title={`Excluir ${user.name}?`} onClose={onClose} initialFocusRef={backRef}
-      footer={<ConfirmFooter backRef={backRef} onBack={onClose} confirmLabel="Excluir" busyLabel="Excluindo…" busy={busy} onConfirm={confirm} danger />}>
-      <p>A pessoa perde o acesso agora. Se ela já tiver histórico no sistema, ela só é desativada e o histórico fica guardado.</p>
-      {failure && <ErrorNotice failure={failure} />}
-    </AdminDialog>
+    <TypeToConfirmDialog
+      title={`Excluir ${user.name}?`}
+      consequence="A pessoa perde o acesso agora. Se ela não tiver histórico no sistema, a conta é apagada. Se tiver, ela só é desativada e o histórico fica guardado."
+      expected={user.username}
+      fieldLabel={`Para confirmar, digite o usuário ${user.username}`}
+      confirmLabel="Excluir usuário"
+      busy={busy}
+      error={failure && <ErrorNotice failure={failure} />}
+      onConfirm={confirm}
+      onCancel={onClose}
+    />
   );
 }

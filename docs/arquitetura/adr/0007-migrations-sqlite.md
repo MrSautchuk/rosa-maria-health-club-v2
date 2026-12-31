@@ -1,6 +1,8 @@
 # ADR-0007: Migrations versionadas e reversíveis no SQLite, sem biblioteca
 
-**Status:** Aceito · **Data:** 29/11/2026 · **Requisitos:** RNF-10, RNF-11, CA-15.2, CA-14.6
+**Status:** [DECISÃO PENDENTE DO ALLAN: este ADR diz "Aceito", mas o mecanismo descrito não foi implementado; ver pendencias-de-decisao.md] · **Data:** 29/11/2026 · **Requisitos:** RNF-10, RNF-11, CA-15.2, CA-14.6
+
+**Situação real (23/12/2026):** não existe pasta `server/migrations/`, nem `migrate.js`, nem arquivos `up`/`down`, nem tabela `schema_migrations`. O que existe é `migrate(db)` em `server/migrations.js`: idempotente, roda em todo `openDb()`, e a versão fica em `PRAGMA user_version` (`SCHEMA_VERSION = 1`). A volta de versão é por backup, não por `down`. O texto abaixo é o plano de 29/11/2026, mantido como histórico.
 **Cards:** #27 (cria o mecanismo), #28, #29, #30, #31, #33, #34, #35
 
 ## Contexto
@@ -18,8 +20,7 @@ A revisão de PR exige mudança de banco "versionada e reversível".
   (RNF-10). Roda ao iniciar o servidor, antes de abrir as portas.
 - **Baseline:** `0001-baseline.js` contém o esquema atual. Banco existente sem `schema_migrations`, mas
   com a tabela `students`, é marcado como "0001 aplicada" sem rodar nada.
-- `down` existe e é testado nos testes de migration (o QA trava). Na atualização por pendrive **não** se
-  usa `down`: a volta é pela cópia dos dados (ADR-0006).
+- `down` existe e é testado nos testes de migration (o QA trava). Na atualização **não** se usa `down`: a volta é pela cópia dos dados (ADR-0006, descartado; hoje o deploy usa o backup pré-deploy, ver LEIA-ME-DEPLOY).
 - SQLite do Node 22 suporta `ALTER TABLE ... DROP COLUMN`, então `down` de coluna nova é direto.
 - Migration já publicada **nunca é editada**; correção = migration nova.
 - `PRAGMA foreign_keys = ON` continua. Esse pragma não muda dentro de transação: a migration que precisar
@@ -41,7 +42,9 @@ backup antigo num sistema novo aplica o que falta.
 
 **Ruins:** quem escreve a migration escreve o `down` à mão. Revisão do Arquiteto confere.
 
-## Plano de migrations desta rodada
+## Plano de migrations desta rodada (HISTÓRICO: não executado como descrito)
+
+> Situação real em 23/12/2026: nenhuma linha desta tabela existe como arquivo. As colunas e tabelas estão em `server/migrations.js` e `server/db.js`. Ver `docs/arquitetura/modelo-de-dados.md` §4.1 e §5.
 
 Detalhe de colunas em `docs/arquitetura/modelo-de-dados.md`.
 

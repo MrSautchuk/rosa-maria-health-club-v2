@@ -6,6 +6,7 @@ import { AssessmentMobile } from './AssessmentMobile.jsx';
 import { StatusBanners } from '../shell/DesktopShell.jsx';
 import PendingSyncBadge from '../../components/PendingSyncBadge.jsx';
 import SyncNetNotice from '../../components/SyncNetNotice.jsx';
+import SyncStorageNotice from '../../components/SyncStorageNotice.jsx';
 
 /**
  * Experiência de consulta durante o atendimento (pensada para o celular PWA).
@@ -24,6 +25,7 @@ export function Atendimento({ framed, assessment = false }) {
       <StatusBanners compact />
       <PendingSyncBadge />
       <SyncNetNotice />
+      <SyncStorageNotice />
       {assessment ? <AssessmentMobile id={id} /> : id ? <AppointmentDetail id={id} /> : <SlotBrowser />}
     </div>
   );

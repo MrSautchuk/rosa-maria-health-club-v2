@@ -10,6 +10,7 @@ export const DEFAULT_ROLE_CODE = 'personal';
 
 const PERSONAL = Object.freeze(['personal']);
 const SUPERUSER = Object.freeze(['superuser']);
+const NUTRITIONIST = Object.freeze(['nutritionist']);
 const EVERY_ROLE = Object.freeze([...ROLE_CODES]);
 
 // Fotos dos aparelhos (/uploads, fora da API): só o personal. Nutricionista e superuser recebem 403.
@@ -39,8 +40,6 @@ export const ROUTE_ROLES = Object.freeze({
   // Configurações e demonstração (a Rosa).
   'GET /settings': PERSONAL,
   'PUT /settings': PERSONAL,
-  'POST /demo/reset': PERSONAL,
-  'POST /demo/clear': PERSONAL,
   'GET /anamnesis-schema': PERSONAL,
   'PUT /anamnesis-schema': PERSONAL,
   'POST /anamnesis-schema/reset': PERSONAL,
@@ -50,6 +49,7 @@ export const ROUTE_ROLES = Object.freeze({
   'GET /notifications': PERSONAL,
   'POST /notifications/{id}/read': PERSONAL,
   'POST /notifications/{id}/dismiss': PERSONAL,
+  'POST /notifications/{id}/undo': PERSONAL,
 
   // Conflitos de alterações (RF-12): conferir as duas versões.
   'GET /conflicts': PERSONAL,
@@ -96,6 +96,7 @@ export const ROUTE_ROLES = Object.freeze({
 
   // Celulares (ADR-0011, RF-13): lista, registro pelo celular, renomear e revogar.
   'GET /devices': PERSONAL,
+  'GET /system/status': SUPERUSER,
   'POST /devices': PERSONAL,
   'PATCH /devices/{deviceId}': PERSONAL,
   'DELETE /devices/{deviceId}': PERSONAL,
@@ -112,6 +113,10 @@ export const ROUTE_ROLES = Object.freeze({
   'PUT /appointments/{id}/feedback': PERSONAL,
   'GET /attendance': PERSONAL,
 
+  // Apagar tudo e restaurar a demonstração apagam dados reais: só o superuser (decisão do Allan, 23/12/2026).
+  'POST /demo/reset': SUPERUSER,
+  'POST /demo/clear': SUPERUSER,
+
   // Painel administrativo do Allan (docs/spec/painel-administrativo.md): só o superuser.
   'GET /admin/users': SUPERUSER,
   'POST /admin/users': SUPERUSER,
@@ -122,6 +127,28 @@ export const ROUTE_ROLES = Object.freeze({
   'GET /admin/audit': SUPERUSER,
   'GET /admin/errors': SUPERUSER,
   'GET /admin/health': SUPERUSER,
+  'GET /admin/monitor': SUPERUSER,
+  'POST /admin/monitor/ignored-errors': SUPERUSER,
+  'DELETE /admin/monitor/ignored-errors/{code}': SUPERUSER,
+  'GET /admin/monitor/devices': SUPERUSER,
+  'GET /admin/students': SUPERUSER,
+  'DELETE /admin/students/{id}': SUPERUSER,
+
+  // Backup em outra hospedagem (RF-14, ADR-0014): situação e rodar agora, só o superuser.
+  'GET /backup': SUPERUSER,
+  'POST /backup/run': SUPERUSER,
+
+  // Configurações do painel (Administração > Configurações): só o superuser.
+  'GET /admin/settings': SUPERUSER,
+  'PUT /admin/settings': SUPERUSER,
+  'GET /admin/devices': SUPERUSER,
+  'DELETE /admin/devices/{deviceId}': SUPERUSER,
+  'GET /admin/sessions': SUPERUSER,
+  'DELETE /admin/sessions/{id}': SUPERUSER,
+
+  // Configurações da nutricionista (perfil, balança, laudo, avisos): só a nutricionista.
+  'GET /nutritionist/settings': NUTRITIONIST,
+  'PUT /nutritionist/settings/{section}': NUTRITIONIST,
 });
 
 // Caminho depois de normalizado: só estes caracteres. Qualquer outro (%, ;, espaço, acento...) não

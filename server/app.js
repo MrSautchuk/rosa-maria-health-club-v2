@@ -9,6 +9,7 @@ import { loginAndAudit } from './services/login-audit.js';
 import { logRequestError } from './middleware/error-log.js';
 import { getSetting, setSetting } from './db.js';
 import * as students from './services/students.js';
+import * as adminStudents from './services/admin-students.js';
 import * as exercises from './services/exercises.js';
 import * as blocks from './services/blocks.js';
 import * as schedules from './services/schedules.js';
@@ -18,18 +19,26 @@ import { markExercise, undoExerciseMark } from './services/exercise-marks.js';
 import * as assessments from './services/assessments.js';
 import * as health from './services/health.js';
 import { dashboard } from './services/dashboard.js';
-import { listNotifications, markNotificationRead, dismissNotification } from './services/notifications.js';
+import { listNotifications, markNotificationRead, dismissNotification, undoNotification } from './services/notifications.js';
 import * as devices from './services/devices.js';
+import { systemStatus } from './services/system.js';
 import { listConflicts, resolveConflict } from './services/conflicts.js';
 import { buildSnapshot } from './services/sync-snapshot.js';
 import { pushOps } from './services/sync-push.js';
 import { requireDevice } from './middleware/require-device.js';
+import { sameOriginGuard } from './middleware/same-origin.js';
+import { apiNoStore } from './middleware/api-no-store.js';
 import * as auth from './services/auth.js';
 import { clearSessionCookie, readSessionCookie, requireAuth, writeSessionCookie } from './middleware/require-auth.js';
 import { securityHeaders } from './middleware/security-headers.js';
 import { requireAnyRole, requireRole } from './middleware/require-role.js';
 import { requirePasswordChange } from './middleware/require-password-change.js';
 import { UPLOAD_ROLES } from '../shared/domain/permissions.js';
+import { getBackupStatus, runBackupNow } from './services/backup/index.js';
+import { readAdminSettings, saveAdminSettings } from './services/admin-settings.js';
+import { listSessions, revokeSession } from './services/admin-sessions.js';
+import { getAdminMonitor, ignoreErrorCode, monitorDevices, restoreErrorCode } from './services/admin-monitor.js';
+import { readNutritionistSettings, saveNutritionistSection } from './services/nutritionist-settings.js';
 import { seedDemo, clearAll } from './seed.js';
 import { validateCapacity } from '../shared/domain/validation.js';
 import { assertValid } from './services/errors.js';
@@ -45,10 +54,11 @@ const clientIp = (req) => req.ip || req.socket?.remoteAddress || '';
 // Quem fez a ação, para a trilha do painel (o usuário da sessão e o IP).
 const actorOf = (req) => ({ id: req.user?.id, username: req.user?.username, role_code: req.user?.role_code, ip: clientIp(req) });
 
-export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
+export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}) {
   const app = express();
   app.disable('x-powered-by');
-  if (process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true') app.set('trust proxy', 1);
+  const trustProxy = process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true';
+  if (trustProxy) app.set('trust proxy', 1);
   // Número do pedido (8 caracteres): vai no cabeçalho X-Request-Id e no registro de erros.
   app.use((req, res, next) => {
     req.requestId = randomUUID().slice(0, 8);
@@ -57,6 +67,10 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
   });
   // Cabeçalhos de segurança em toda resposta (CSP, nosniff, HSTS só em HTTPS etc.)
   app.use(securityHeaders());
+  // P-03: nenhuma resposta da API fica em cache (definido antes das rotas, que podem sobrescrever).
+  app.use('/api', apiNoStore);
+  // M4: escrita de outro site (Origin diferente do Host, ou Sec-Fetch-Site cross-site) não passa na API.
+  app.use('/api', sameOriginGuard({ trustProxy }));
   app.use('/api', express.json({ limit: '200kb' }));
 
   const api = express.Router();
@@ -77,6 +91,8 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
       password: req.body?.password,
       ip: clientIp(req),
     });
+    // Entrou pelo celular (o navegador manda o device_token guardado): o celular passa a ser deste profissional.
+    devices.vincularAparelhoPeloToken(db, req.body?.device_token, user.id);
     writeSessionCookie(req, res, token);
     return { user };
   }));
@@ -148,9 +164,13 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
       assessment_interval_days: Number(getSetting(db, 'assessment_interval_days') ?? 60),
     };
   }));
-  api.post('/demo/reset', r(() => { seedDemo(db, uploadsDir); return { ok: true }; }));
+  // Decisão do Allan (23/12/2026): apagar e restaurar demonstração não existem em produção (404, sem executar nada).
+  const foraDeProducao = (handler) => (req, res, next) => (
+    process.env.NODE_ENV === 'production' ? res.status(404).json({ error: 'Rota não encontrada.' }) : handler(req, res, next)
+  );
+  api.post('/demo/reset', foraDeProducao(r(() => { seedDemo(db, uploadsDir); return { ok: true }; })));
   // Começar do zero: apaga tudo e mantém só as medidas padrão (uso real).
-  api.post('/demo/clear', r(() => { clearAll(db, uploadsDir); return { ok: true }; }));
+  api.post('/demo/clear', foraDeProducao(r(() => { clearAll(db, uploadsDir); return { ok: true }; })));
 
   // Modelo configurável da anamnese
   api.get('/anamnesis-schema', r(() => health.getAnamnesisSchema(db)));
@@ -159,19 +179,48 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
 
   api.get('/dashboard', r(() => dashboard(db)));
 
+  // Backup em outra hospedagem (RF-14, ADR-0014): situação e rodar agora (só o superuser).
+  api.get('/backup', r(() => getBackupStatus(db, backup)));
+  api.post('/backup/run', async (req, res, next) => {
+    try { res.json(await runBackupNow(db, backup, { trigger: 'manual' })); } catch (err) { next(err); }
+  });
+
+  // Configurações do painel do superuser (Administração > Configurações): horário do backup, alerta de disco,
+  // retenção. Celulares reaproveitam os serviços da Rosa; sessões: de todas as contas, menos a que está em uso.
+  api.get('/admin/settings', r(() => readAdminSettings(db)));
+  api.put('/admin/settings', r((req) => saveAdminSettings(db, actorOf(req), req.body ?? {})));
+  api.get('/admin/devices', r(() => ({ items: devices.listDevices(db) })));
+  api.delete('/admin/devices/:deviceId', (req, res, next) => {
+    try {
+      devices.revokeDevice(db, req.params.deviceId);
+      admin.writeAudit(db, { actor: actorOf(req), action: 'celular_revogado', target_type: 'celular', target_id: req.params.deviceId });
+      res.status(204).end();
+    } catch (err) { next(err); }
+  });
+  api.get('/admin/sessions', r((req) => ({ items: listSessions(db, req.sessionId) })));
+  api.delete('/admin/sessions/:id', (req, res, next) => {
+    try { revokeSession(db, actorOf(req), req.sessionId, id(req)); res.status(204).end(); } catch (err) { next(err); }
+  });
+
+  // Configurações da nutricionista (/nutritionist/settings): cada conta vê só a sua. Senha: POST /auth/change-password.
+  api.get('/nutritionist/settings', r((req) => readNutritionistSettings(db, req.user.id)));
+  api.put('/nutritionist/settings/:section', r((req) => saveNutritionistSection(db, actorOf(req), req.params.section, req.body ?? {})));
+
   // Central de avisos (RF-17, RF-18)
   api.get('/notifications', r((req) => listNotifications(db, req.query.status ?? 'open')));
   api.post('/notifications/:id/read', r((req) => markNotificationRead(db, id(req))));
   api.post('/notifications/:id/dismiss', r((req) => dismissNotification(db, id(req))));
+  api.post('/notifications/:id/undo', r((req) => undoNotification(db, id(req))));
 
   // Conflitos de alterações (RF-12, RN-01): conferir as duas versões e manter ou trocar.
   api.get('/conflicts', r((req) => listConflicts(db, req.query.status ?? 'open')));
   api.post('/conflicts/:id/resolve', r((req) => resolveConflict(db, id(req), req.body?.choice)));
 
   // Celulares (ADR-0011, RF-13): registro pelo celular (201), lista, renomear e revogar (204).
+  api.get('/system/status', r(() => systemStatus(db)));
   api.get('/devices', r(() => devices.listDevices(db)));
   api.post('/devices', (req, res, next) => {
-    try { res.status(201).json(devices.registerDevice(db, req.body ?? {})); } catch (err) { next(err); }
+    try { res.status(201).json(devices.registerDevice(db, req.body ?? {}, req.user?.id)); } catch (err) { next(err); }
   });
   api.patch('/devices/:deviceId', r((req) => devices.renameDevice(db, req.params.deviceId, req.body ?? {})));
   api.delete('/devices/:deviceId', (req, res, next) => {
@@ -253,14 +302,34 @@ export function createApp(db, { uploadsDir, distDir, apkFile } = {}) {
   api.post('/admin/users/:id/unlock', r((req) => admin.unlockUser(db, actorOf(req), id(req))));
   api.get('/admin/audit', r((req) => admin.listAudit(db, req.query)));
   api.get('/admin/errors', r((req) => admin.listErrors(db, req.query)));
-  api.get('/admin/health', r(() => admin.health(db)));
+  // Exclusão de aluno (decisão do Allan, 22/12/2026): só o superuser; a confirmação por nome é conferida aqui.
+  api.get('/admin/students', r((req) => adminStudents.listStudentsForAdmin(db, req.query.busca)));
+  api.delete('/admin/students/:id', r((req) => adminStudents.deleteStudentForAdmin(
+    db, { actor: actorOf(req), uploadsDir }, id(req), req.body?.confirmacao)));
+  api.get('/admin/health', r(() => admin.health(db, { backup })));
+  // Monitoramento (robô sentinela): semáforo por item e geral, atualizado pela tela a cada 30 s (só com a página visível).
+  api.get('/admin/monitor', r(() => getAdminMonitor(db, { backup })));
+  // Ignorar erro (24/12/2026): o erro segue no log de Erros; só sai do semáforo e do aviso. Grave nunca é ignorado (400).
+  api.post('/admin/monitor/ignored-errors', r((req) => ignoreErrorCode(db, actorOf(req), req.body ?? {})));
+  api.delete('/admin/monitor/ignored-errors/:code', (req, res, next) => {
+    try { restoreErrorCode(db, actorOf(req), req.params.code); res.status(204).end(); } catch (err) { next(err); }
+  });
+  // Aparelhos para a Sincronização: do que está há mais tempo sem enviar para o que está há menos.
+  api.get('/admin/monitor/devices', r(() => monitorDevices(db)));
 
   api.use((req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
   app.use('/api', api);
 
   // Fotos dos aparelhos: sessão (401) e papel personal (403 para os demais). RN-S4
   if (uploadsDir) {
-    app.use('/uploads', requireAuth(db), requirePasswordChange(), requireAnyRole(UPLOAD_ROLES), express.static(uploadsDir, { maxAge: '30d', immutable: true, fallthrough: false }));
+    // B3: fotos são privadas: nada de cache público "immutable" (o nome do arquivo já muda a cada envio).
+    // O ETag segue valendo (volta 304 quando não mudou).
+    const privatePhotos = express.static(uploadsDir, {
+      fallthrough: false,
+      cacheControl: false,
+      setHeaders: (res) => res.set('Cache-Control', 'private, no-cache'),
+    });
+    app.use('/uploads', requireAuth(db), requirePasswordChange(), requireAnyRole(UPLOAD_ROLES), privatePhotos);
   }
 
   // APK Android do serviço de atendimento

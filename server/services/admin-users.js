@@ -7,6 +7,7 @@ import { AppError, assertValid, notFound } from './errors.js';
 import { ROLE_CODES } from '../../shared/domain/permissions.js';
 import { generateTemporaryPassword } from './temporary-password.js';
 import { writeAudit } from './admin-logs.js';
+import { revokeDevicesOfUser } from './devices.js';
 
 const CONTACT_MAX = 120;
 const LAST_SUPERUSER = 'Não é possível rebaixar, desativar ou excluir o último superusuário ativo.';
@@ -47,6 +48,12 @@ function findUser(db, id) {
 
 function revokeSessions(db, userId, now = nowIso()) {
   db.prepare('UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL').run(now, userId);
+}
+
+// M1: desativar ou excluir também revoga os celulares do usuário (redefinir senha não revoga celular).
+function revokeAccess(db, userId) {
+  revokeSessions(db, userId);
+  revokeDevicesOfUser(db, userId);
 }
 
 const countActiveSuperusers = (db) =>
@@ -129,7 +136,7 @@ export function updateUser(db, actor, id, input = {}) {
   assertNotLastSuperuser(db, before, patch.role_code === 'superuser' && patch.active);
   db.prepare('UPDATE users SET name = ?, contact = ?, role_code = ?, active = ?, updated_at = ? WHERE id = ?')
     .run(patch.name, patch.contact, patch.role_code, patch.active ? 1 : 0, nowIso(), id);
-  if (!patch.active) revokeSessions(db, id);
+  if (!patch.active) revokeAccess(db, id);
   const changes = changedFields(before, patch);
   if (changes.length > 0) {
     writeAudit(db, { actor, action: 'usuario_alterado', target_type: 'usuario', target_id: id, detail: `campos: ${changes.join(', ')}` });
@@ -164,11 +171,14 @@ export function deleteUser(db, actor, id) {
   assertNotLastSuperuser(db, user, false);
   if (hasHistory(db, id)) {
     db.prepare('UPDATE users SET active = 0, updated_at = ? WHERE id = ?').run(nowIso(), id);
-    revokeSessions(db, id);
+    revokeAccess(db, id);
     writeAudit(db, { actor, action: 'usuario_desativado', target_type: 'usuario', target_id: id });
     return { deleted: false, deactivated: true };
   }
+  revokeDevicesOfUser(db, id); // antes de apagar: o ON DELETE SET NULL soltaria o celular
   db.prepare('DELETE FROM users WHERE id = ?').run(id);
+  // Dados de configuração da nutricionista (contato e registro) saem junto com a conta.
+  db.prepare('DELETE FROM settings WHERE key = ?').run(`nutritionist_settings:${Number(id)}`);
   writeAudit(db, { actor, action: 'usuario_excluido', target_type: 'usuario', target_id: id });
   return { deleted: true, deactivated: false };
 }

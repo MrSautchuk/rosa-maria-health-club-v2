@@ -15,6 +15,19 @@ falhou() {
   exit 1
 }
 
+# Segredos nos commits que ainda não estão no remoto (se o Gitleaks estiver instalado; senão, só avisa).
+# Gitleaks novo usa "git"; versões antigas usam "detect".
+if command -v gitleaks >/dev/null 2>&1; then
+  echo "[segredos] Gitleaks..."
+  if gitleaks git --help >/dev/null 2>&1; then
+    gitleaks git --redact --no-banner --log-opts="--branches --not --remotes" . || falhou "segredos (Gitleaks)"
+  else
+    gitleaks detect --redact --no-banner --log-opts="--branches --not --remotes" --source . || falhou "segredos (Gitleaks)"
+  fi
+else
+  echo "AVISO: gitleaks não instalado; a checagem de segredos local foi pulada (o CI continua checando)."
+fi
+
 echo "[1/4] Lint..."
 npm run lint || falhou "lint"
 

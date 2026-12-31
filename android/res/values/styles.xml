@@ -4,5 +4,8 @@
         <item name="android:windowBackground">@color/obsidian</item>
         <item name="android:statusBarColor">@color/obsidian</item>
         <item name="android:navigationBarColor">@color/obsidian</item>
+        <!-- App escuro: ícones claros nas barras do sistema (Android 15+ desenha por baixo delas). -->
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>

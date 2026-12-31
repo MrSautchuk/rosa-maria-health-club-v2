@@ -4,11 +4,12 @@
 import { enqueue } from './sync-queue.js';
 import { withBgStore, mirrorQueue } from './bg-sync-store.js';
 import { requestAfterMirror } from './bg-sync-core.js';
+import { armazenamentoLocal } from './armazenamento-local.js';
 
 export const OUTBOX_KEY = 'rm_outbox_v1';
 export const OUTBOX_EVENT = 'rm:outbox';
 
-const defaultStorage = () => (typeof localStorage === 'undefined' ? null : localStorage);
+const defaultStorage = () => armazenamentoLocal();
 
 export function readQueue(storage = defaultStorage()) {
   if (!storage) return [];

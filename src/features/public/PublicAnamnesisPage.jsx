@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Dumbbell, Send, ShieldAlert } from 'lucide-react';
 import { api } from '../../lib/api.js';
@@ -7,6 +7,7 @@ import { AnamnesisFields } from '../../components/AnamnesisFields.jsx';
 import { Monogram } from '../../components/ui.jsx';
 import { PARQ_QUESTIONS, validatePublicAnamnesisSubmission } from '../../../shared/domain/health.js';
 import { formatDateBR } from '../../../shared/domain/time.js';
+import { validarConsentimentoAnamnese, VERSAO_CONSENTIMENTO_ANAMNESE } from '../../lib/consentimento-anamnese.js';
 
 const EMPTY_PARQ = () => Object.fromEntries(PARQ_QUESTIONS.map((q) => [q.key, false]));
 
@@ -17,6 +18,9 @@ export function PublicAnamnesisPage() {
   const [parq, setParq] = useState(EMPTY_PARQ);
   const [answers, setAnswers] = useState({});
   const [declarationAccepted, setDeclarationAccepted] = useState(false);
+  // LGPD art. 11 (M11): consentimento específico para dado sensível de saúde. Começa desmarcado.
+  const [consentAccepted, setConsentAccepted] = useState(false);
+  const formRef = useRef(null);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(null);
@@ -37,13 +41,18 @@ export function PublicAnamnesisPage() {
   async function submit(e) {
     e.preventDefault();
     if (!state.data?.schema) return;
-    const errs = validatePublicAnamnesisSubmission(state.data.schema, {
-      answers,
-      declaration_accepted: declarationAccepted,
-    });
+    const errs = {
+      ...validatePublicAnamnesisSubmission(state.data.schema, {
+        answers,
+        declaration_accepted: declarationAccepted,
+      }),
+      ...validarConsentimentoAnamnese(consentAccepted),
+    };
     setErrors(errs);
     if (Object.keys(errs).length) {
       toast.error('Revise os campos obrigatórios destacados antes de enviar.');
+      // Leva o foco ao primeiro campo com erro (leitor de tela anuncia a mensagem ligada a ele).
+      formRef.current?.querySelector('[aria-invalid="true"]')?.focus();
       return;
     }
     setBusy(true);
@@ -52,6 +61,9 @@ export function PublicAnamnesisPage() {
         parq: state.data.schema.include_parq ? parq : {},
         answers,
         declaration_accepted: declarationAccepted,
+        // LGPD art. 8º §2º: o servidor guarda o aceite e a versão do texto que o aluno leu.
+        consent: true,
+        consent_version: VERSAO_CONSENTIMENTO_ANAMNESE,
       });
       setSubmitted(res);
     } catch (err) {
@@ -97,7 +109,7 @@ export function PublicAnamnesisPage() {
             </p>
           </div>
         ) : (
-          <form className="card card-pad stack-lg" noValidate onSubmit={submit}>
+          <form ref={formRef} className="card card-pad stack-lg" noValidate onSubmit={submit}>
             <div className="stack-sm">
               <span className="eyebrow">Ficha de saúde pré-treino</span>
               <h1 style={{ fontSize: 'var(--fs-xl)' }}>Olá, {state.data.first_name}!</h1>
@@ -159,6 +171,7 @@ export function PublicAnamnesisPage() {
                   type="checkbox"
                   checked={declarationAccepted}
                   disabled={busy}
+                  aria-invalid={errors.declaration_accepted ? 'true' : undefined}
                   onChange={(e) => {
                     setDeclarationAccepted(e.target.checked);
                     if (errors.declaration_accepted) setErrors((x) => ({ ...x, declaration_accepted: undefined }));
@@ -170,6 +183,46 @@ export function PublicAnamnesisPage() {
               </label>
               {errors.declaration_accepted && (
                 <span className="field-error"><AlertCircle size={14} aria-hidden="true" />{errors.declaration_accepted}</span>
+              )}
+            </div>
+
+            <div className="stack-sm" style={{ paddingTop: 8, borderTop: '1px solid var(--line)' }}>
+              <h2 style={{ fontSize: 'var(--fs-md)' }}>Uso dos seus dados de saúde</h2>
+              <label className="check" style={{ alignItems: 'flex-start' }}>
+                <input
+                  id="anamnese-consentimento"
+                  type="checkbox"
+                  checked={consentAccepted}
+                  disabled={busy}
+                  aria-invalid={errors.consent_accepted ? 'true' : undefined}
+                  aria-describedby={errors.consent_accepted
+                    ? 'anamnese-consentimento-texto anamnese-consentimento-erro'
+                    : 'anamnese-consentimento-texto'}
+                  onChange={(e) => {
+                    setConsentAccepted(e.target.checked);
+                    if (errors.consent_accepted) setErrors((x) => ({ ...x, consent_accepted: undefined }));
+                  }}
+                />
+                <span className="small">
+                  Autorizo o uso dos meus dados de saúde desta ficha, conforme explicado abaixo.
+                </span>
+              </label>
+              <div id="anamnese-consentimento-texto" className="xs muted stack-sm">
+                <p>
+                  <strong>Quem usa:</strong> o estúdio Rosa Maria Health Club.{' '}
+                  <strong>Para quê:</strong> montar treinos seguros para você e acompanhar sua saúde.{' '}
+                  <strong>Por quanto tempo:</strong> enquanto você for atendido. Depois, apagamos os dados se você pedir.
+                </p>
+                <p>
+                  Você pode pedir ao estúdio acesso, correção e exclusão dos seus dados, e pode retirar este consentimento.{' '}
+                  Leia a{' '}
+                  <a href="/privacidade" target="_blank" rel="noopener noreferrer">política de privacidade (abre em outra aba)</a>.
+                </p>
+              </div>
+              {errors.consent_accepted && (
+                <span id="anamnese-consentimento-erro" className="field-error" role="alert">
+                  <AlertCircle size={14} aria-hidden="true" />{errors.consent_accepted}
+                </span>
               )}
             </div>
 

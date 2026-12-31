@@ -38,7 +38,7 @@ export function BlocksList() {
                 ) : (
                   <div className="table-wrap">
                     <table className="table">
-                      <thead><tr><th>Treino</th><th>Exercícios</th><th className="right">Alunos</th><th className="right"><span className="sr-only">Ações</span></th></tr></thead>
+                      <thead><tr><th scope="col">Treino</th><th scope="col">Exercícios</th><th scope="col" className="right">Alunos</th><th scope="col" className="right"><span className="sr-only">Ações</span></th></tr></thead>
                       <tbody>
                         {visible.map((b) => (
                           <tr key={b.id} className="clickable" onClick={() => navigate(`/treinos/${b.id}`)}>

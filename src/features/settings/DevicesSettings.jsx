@@ -89,6 +89,9 @@ export function DevicesSettings() {
                   <span className="small muted">
                     Última conexão: {d.last_seen_at ? formatDateTimeBR(d.last_seen_at) : 'ainda não'}
                   </span>
+                  <span className="small muted">
+                    Profissional: {d.professional ? `${d.professional.name}, ${d.professional.role}` : 'sem vínculo'}
+                  </span>
                   {d.stale && (
                     <span className="tag tag-warning">
                       <AlertTriangle aria-hidden="true" />Não envia há {daysSince(d.last_sync_at ?? d.created_at)} dias

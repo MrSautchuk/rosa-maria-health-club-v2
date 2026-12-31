@@ -26,6 +26,12 @@ export const ACTION_LABELS = {
   usuario_desbloqueado: 'Desbloqueou usuário',
   usuario_desativado: 'Desativou usuário',
   usuario_excluido: 'Excluiu usuário',
+  aluno_excluido: 'Excluiu aluno',
+  configuracao_alterada: 'Alterou configurações',
+  sessao_revogada: 'Encerrou uma sessão própria',
+  celular_revogado: 'Revogou um celular',
+  erro_ignorado: 'Mandou ignorar um tipo de erro',
+  erro_volta_a_avisar: 'Voltou a avisar de um tipo de erro',
 };
 
 const toOptions = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));
@@ -44,9 +50,16 @@ export function actorLabel(username, roleCode) {
 }
 
 /** Alvo da ação na trilha. O tipo "usuario" vem do servidor; o número é o id da pessoa. */
+const SECTION_LABELS = { profile: 'Perfil', inbody: 'Balança InBody', report: 'Modelo do laudo', notices: 'Avisos' };
+
 export function targetLabel(targetType, targetId) {
+  if (targetType === 'configuracao_nutricionista') return SECTION_LABELS[targetId] ?? 'Configurações da nutricionista';
+  if (targetType === 'configuracao') return 'Configurações do sistema';
+  if (targetType === 'celular') return 'Celular';
   if (!targetId) return '—';
-  return targetType === 'usuario' ? `Usuário nº ${targetId}` : String(targetId);
+  if (targetType === 'usuario') return `Usuário nº ${targetId}`;
+  if (targetType === 'sessao') return `Sessão nº ${targetId}`;
+  return targetType === 'aluno' ? `Aluno nº ${targetId}` : String(targetId);
 }
 
 /** Tela informada no erro; quando o servidor não tem a rota, a lista diz isso. */

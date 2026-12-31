@@ -1,11 +1,13 @@
-import { Navigate, Route, Routes, Link } from 'react-router-dom';
+import { Navigate, Route, Routes, Link, useLocation } from 'react-router-dom';
 import { MonitorSmartphone } from 'lucide-react';
 import { ToastProvider, useToast } from './components/Toast.jsx';
-import { revokedNotice } from './lib/local-copy.js';
+import { revokedMessage } from './lib/local-copy.js';
 import { AuthProvider, useAuth } from './lib/auth.jsx';
 import { SettingsProvider } from './lib/settings.jsx';
 import { useMediaQuery } from './lib/hooks.js';
-import { useEffect } from 'react';
+import { CONSULTA_MODO_CELULAR } from './lib/modo-de-tela.js';
+import { deveMoverFocoNaTroca } from './lib/foco-na-troca.js';
+import { useEffect, useRef } from 'react';
 import { createSyncLoop } from './lib/sync-loop.js';
 import { detectPlatform, ensureDevice, isRevokedMarked } from './lib/device-token.js';
 import { api } from './lib/api.js';
@@ -29,14 +31,22 @@ import { Atendimento } from './features/mobile/Atendimento.jsx';
 import { LoginPage } from './features/auth/LoginPage.jsx';
 import { FirstLoginPage } from './features/auth/FirstLoginPage.jsx';
 import { PublicAnamnesisPage } from './features/public/PublicAnamnesisPage.jsx';
+import { PoliticaPrivacidadePage } from './features/public/PoliticaPrivacidadePage.jsx';
 import { AppLockGate } from './features/lock/AppLockGate.jsx';
+import { IdleLockGate } from './features/lock/IdleLockGate.jsx';
+import { AdminRoutes } from './features/admin/AdminRoutes.jsx';
+import { NutricionistaSettingsPage } from './features/nutricionista/NutricionistaSettingsPage.jsx';
+import { PortalEmPreparacao } from './features/nutricionista/PortalEmPreparacao.jsx';
+import { AdminAtalho } from './features/admin/AdminAtalho.jsx';
 import { EmptyState, Brand, Monogram } from './components/ui.jsx';
+import { armazenamentoLocal } from './lib/armazenamento-local.js';
+import { telaInicialDoPapel, TELA_PORTAL_EM_PREPARACAO } from '../shared/domain/tela-inicial-por-papel.js';
 
 /** Central de avisos no celular (mesma tela, largura de celular). */
 function MobileNotifications() {
   return (
     <div className="m-app">
-      <header className="m-head"><Brand to="/atendimento" /></header>
+      <header className="m-head"><Brand to="/atendimento" /><AdminAtalho /></header>
       <main className="m-body"><NotificationsPage /></main>
     </div>
   );
@@ -46,7 +56,7 @@ function MobileNotifications() {
 function MobileOnlyNotice() {
   return (
     <div className="m-app">
-      <header className="m-head"><Brand to="/atendimento" /></header>
+      <header className="m-head"><Brand to="/atendimento" /><AdminAtalho /></header>
       <main className="m-body">
         <EmptyState icon={MonitorSmartphone} title="Esta área é usada no computador"
           action={<Link className="btn btn-primary btn-lg" to="/atendimento">Ir para o atendimento</Link>}>
@@ -63,8 +73,8 @@ function MobileSync() {
   useEffect(() => {
     const platform = detectPlatform(globalThis.navigator?.userAgent);
     if (!platform) return undefined;
-    const storage = globalThis.localStorage;
-    const loop = createSyncLoop({ onRevoked: ({ discarded }) => toast.error(revokedNotice(discarded)) });
+    const storage = armazenamentoLocal();
+    const loop = createSyncLoop({ onRevoked: ({ discarded, code }) => toast.error(revokedMessage({ discarded, code })) });
     if (isRevokedMarked(storage)) { loop.start(); return () => loop.stop(); }
     ensureDevice({ storage, post: (url, body) => api.post(url, body), platform })
       .then(() => loop.kick())
@@ -75,27 +85,54 @@ function MobileSync() {
   return null;
 }
 
+/** Ao trocar de tela, leva o foco para o conteúdo principal (card #129). */
+function FocoNaTroca() {
+  const { pathname } = useLocation();
+  const anterior = useRef(pathname);
+  useEffect(() => {
+    if (!deveMoverFocoNaTroca(anterior.current, pathname)) return;
+    anterior.current = pathname;
+    document.getElementById('conteudo')?.focus({ preventScroll: true });
+  }, [pathname]);
+  return null;
+}
+
 function AuthenticatedApp() {
-  const isMobile = useMediaQuery('(max-width: 760px)');
+  const isMobile = useMediaQuery(CONSULTA_MODO_CELULAR);
   const { user } = useAuth();
   // Só o superuser tem as rotas do painel; para os outros, a rota cai no "não encontrada" de sempre.
+  // O superuser não usa os itens da Rosa (menu por papel): a página inicial dele é o painel.
   const isSuperuser = user?.role_code === 'superuser';
+  const isNutricionista = user?.role_code === 'nutritionist';
+  const paginaInicial = isSuperuser ? '/admin' : '/atendimento';
+  // Nutricionista sem portal (22/12/2026): nenhuma tela da Rosa é montada (sem SettingsProvider, sem casca,
+  // sem rotas de atendimento, agenda ou alunos). Qualquer endereço cai na tela "em preparação"; as configurações ficam acessíveis.
+  if (telaInicialDoPapel(user?.role_code) === TELA_PORTAL_EM_PREPARACAO) {
+    return (
+      <Routes>
+        <Route path="nutricionista/configuracoes" element={<NutricionistaSettingsPage standalone />} />
+        <Route path="*" element={<PortalEmPreparacao framed={!isMobile} />} />
+      </Routes>
+    );
+  }
   return (
     <SettingsProvider>
+      <FocoNaTroca />
       <Routes>
         <Route path="/atendimento" element={<Atendimento framed={!isMobile} />} />
         <Route path="/atendimento/:id" element={<Atendimento framed={!isMobile} />} />
         <Route path="/atendimento/:id/avaliacao" element={<Atendimento framed={!isMobile} assessment />} />
         {isMobile ? (
           <>
-            <Route index element={<Navigate to="/atendimento" replace />} />
+            <Route index element={<Navigate to={paginaInicial} replace />} />
             {isSuperuser && <Route path="admin/*" element={<AdminRoutes standalone />} />}
+            {isNutricionista && <Route path="nutricionista/configuracoes" element={<NutricionistaSettingsPage standalone />} />}
             <Route path="avisos" element={<MobileNotifications />} />
             <Route path="*" element={<MobileOnlyNotice />} />
           </>
         ) : (
           <Route element={<DesktopShell />}>
-            <Route index element={<Dashboard />} />
+            <Route index element={isSuperuser ? <Navigate to="/admin" replace /> : <Dashboard />} />
             <Route path="alunos" element={<StudentsList />} />
             <Route path="alunos/novo" element={<StudentNew />} />
             <Route path="alunos/:id" element={<StudentDetail />} />
@@ -111,6 +148,7 @@ function AuthenticatedApp() {
             <Route path="evolucao" element={<EvolutionPage />} />
             <Route path="configuracoes" element={<SettingsPage />} />
             {isSuperuser && <Route path="admin/*" element={<AdminRoutes />} />}
+            {isNutricionista && <Route path="nutricionista/configuracoes" element={<NutricionistaSettingsPage />} />}
             <Route path="avisos" element={<NotificationsPage />} />
             <Route path="remarcar/:appointmentId" element={<ReschedulePage />} />
             <Route path="conflitos" element={<ConflictsPage />} />
@@ -139,10 +177,12 @@ function AuthGate() {
   // Sincronização (ADR-0002) fica fora da trava: continua com a tela trancada (decisão do Allan, 21/12/2026).
   // MobileSync só age em celular (detectPlatform pelo user agent), não pela largura da tela.
   // Trava do celular (ADR-0015): tela trancada não mostra dados.
+  // Sincronização da Rosa (device, sync) não roda para a nutricionista sem portal (ela não usa essas rotas).
+  const sincroniza = telaInicialDoPapel(user.role_code) !== TELA_PORTAL_EM_PREPARACAO;
   return (
     <>
-      <MobileSync />
-      <AppLockGate><AuthenticatedApp /></AppLockGate>
+      {sincroniza && <MobileSync />}
+      <AppLockGate><IdleLockGate><AuthenticatedApp /></IdleLockGate></AppLockGate>
     </>
   );
 }
@@ -152,6 +192,8 @@ export default function App() {
     <ToastProvider>
       <Routes>
         <Route path="/anamnese/:token" element={<PublicAnamnesisPage />} />
+        {/* Política de privacidade (M11): pública, sem login. É rota do front; a API não participa. */}
+        <Route path="/privacidade" element={<PoliticaPrivacidadePage />} />
         <Route
           path="*"
           element={(

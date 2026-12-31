@@ -33,7 +33,7 @@ final class BiometricUnlock {
 
     void start() {
         signal = new CancellationSignal();
-        buildPrompt().authenticate(signal, activity.getMainExecutor(), new ResultListener());
+        buildPrompt().authenticate(signal, activity.getMainExecutor(), new ResultListener(callback));
     }
 
     // Chamado quando o app sai da tela: o prompt do sistema fecha sem deixar nada pendurado.
@@ -60,7 +60,8 @@ final class BiometricUnlock {
         return builder.build();
     }
 
-    private void handleError(int errorCode) {
+    // Estático e recebendo o Callback: a classe interna ResultListener não depende de membros privados da externa.
+    static void handleError(Callback callback, int errorCode) {
         switch (errorCode) {
             case ERROR_NEGATIVE_BUTTON:
                 // O botão já chamou onUseDeviceCredential; não faz nada aqui para não abrir duas vezes.
@@ -81,7 +82,14 @@ final class BiometricUnlock {
         }
     }
 
-    private final class ResultListener extends BiometricPrompt.AuthenticationCallback {
+    // Estática (sem acesso à instância externa): o D8 do build-tools 33 falha com NPE nos accessors sintéticos.
+    static final class ResultListener extends BiometricPrompt.AuthenticationCallback {
+        private final Callback callback;
+
+        ResultListener(Callback callback) {
+            this.callback = callback;
+        }
+
         @Override
         public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
             callback.onUnlocked();
@@ -89,7 +97,7 @@ final class BiometricUnlock {
 
         @Override
         public void onAuthenticationError(int errorCode, CharSequence errString) {
-            handleError(errorCode);
+            handleError(callback, errorCode);
         }
     }
 }

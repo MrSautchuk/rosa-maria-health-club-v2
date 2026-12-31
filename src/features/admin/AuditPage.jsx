@@ -9,7 +9,7 @@ import { DetailToggle } from './AdminStatus.jsx';
 import { useAdminUsers, usePagedList } from './admin-hooks.js';
 import { listAdminAudit } from './admin-api.js';
 import {
-  ACTION_OPTIONS, actionLabel, actorLabel, countFilters, formatDayTimeAt, summarize, targetLabel,
+  ACTION_OPTIONS, actionLabel, actorLabel, countFilters, formatDayTimeAt, targetLabel,
 } from './admin-format.js';
 import { dateRangeError } from './admin-rules.js';
 
@@ -81,9 +81,7 @@ export function AuditPage() {
       <td>{actorLabel(item.actor_username, item.actor_role)}</td>
       <td>{actionLabel(item.action)}</td>
       <td>{targetLabel(item.target_type, item.target_id)}</td>
-      <td>
-        <span className="admin-summary">{summarize(item.detail)}</span> {toggleFor(item)}
-      </td>
+      <td>{toggleFor(item)}</td>
     </>
   );
 

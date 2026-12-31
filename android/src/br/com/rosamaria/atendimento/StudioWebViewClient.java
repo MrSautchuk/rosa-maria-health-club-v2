@@ -36,14 +36,10 @@ final class StudioWebViewClient extends WebViewClient {
         return false;
     }
 
+    // Qualquer erro de certificado é recusado: sem exceção para rede local.
     @Override
     public void onReceivedSslError(WebView v, SslErrorHandler handler, SslError error) {
-        String host = MainActivity.extractHost(error != null ? error.getUrl() : null);
-        if (MainActivity.isPrivateLanHost(host)) {
-            handler.proceed();
-        } else {
-            handler.cancel();
-        }
+        handler.cancel();
     }
 
     @Override

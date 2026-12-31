@@ -11,7 +11,7 @@ import { setAttendance, ensureDay } from '../server/services/appointments.js';
 import { injectRecordConflict } from '../server/services/sync-conflicts-hook.js';
 import { toISODate, addDays } from '../shared/domain/time.js';
 
-const PASSWORD = 'cafe-da-manha-2026';
+const PASSWORD = 'Cafe-da-manha-2026';
 let db;
 let server;
 let base;

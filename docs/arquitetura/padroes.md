@@ -20,8 +20,7 @@ Etapa 2 · 29/11/2026. Vale para todo PR. A revisão do Arquiteto confere cada i
 
 - Erro inesperado: 500 com mensagem genérica ("Erro inesperado no servidor. Tente novamente."); o
   detalhe vai só para o log. Nunca mandar `stack`, SQL ou caminho de arquivo para a tela.
-- Códigos HTTP: 400 pedido malformado · 401 sem sessão/código errado (`AUTH-`) · 403 rota só do
-  computador (`x-local-only`) · 404 não encontrado · 409 regra de negócio impede · 413 arquivo grande ·
+- Códigos HTTP: 400 pedido malformado · 401 sem sessão ou senha errada (`AUTH-`) · 403 papel sem permissão (`AUTH-306`) ou senha provisória (`AUTH-307`) · 404 não encontrado · 409 regra de negócio impede · 413 arquivo grande ·
   422 validação · 429 espera crescente (com `Retry-After` e `retry_after_seconds`) · 500 inesperado.
 - A lista de códigos e o que fazer fica em `docs/suporte/codigos-de-erro.md` (card #26). **Nenhum código
   é usado no código sem estar na lista.** Faixas sugeridas por área: `x-1xx` conexão/envio,
@@ -83,11 +82,11 @@ Código (nomes) em inglês; comentários, mensagens e textos de tela em portugu�
 ## 5. Segurança no código
 
 - SQL só com parâmetros (`?`). Nunca montar SQL com texto vindo de fora.
-- Segredos só em `dados/segredos/` (fora do Git, com `icacls`) ou no gerenciador de senhas do Allan.
+- Segredos só no `.env` do servidor (dono `rosa`, modo 600) e no `.env` local, fora do Git, e no gerenciador de senhas do Allan. A chave privada do backup nunca vai para o servidor.
   Nunca em código, `.env` versionado, log ou resposta da API.
 - Toda rota nova é protegida por padrão (`require-auth`); rota pública precisa estar marcada
   `security: []` no `openapi.yaml`.
-- Rotas `x-local-only` usam o middleware `local-only` (só `127.0.0.1`/`::1`).
+- (Removido em 23/12/2026: não há rota só de loopback nem middleware `local-only`; todo pedido chega pelo Caddy.)
 
 ## 6. Dependências permitidas (lista fechada)
 
@@ -95,10 +94,10 @@ Código (nomes) em inglês; comentários, mensagens e textos de tela em portugu�
 | --- | --- | --- |
 | `express` | servidor | rotas HTTP |
 | ~~`node-forge`~~ | — | **REMOVIDO** (20/12/2026): sem certificado próprio, o HTTPS vem do Caddy |
-| `nodemailer` | servidor | só para o alerta de erro grave, no fim do projeto (backup por e-mail foi descartado) |
+| `nodemailer` | — | não está no `package.json` (conferido em 23/12/2026). O alerta por e-mail está em `implementacoes-futuras.md` |
 | ~~`multicast-dns`~~ | — | **NÃO ENTRA** (ADR-0003 descartado) |
 | `node-forge` | servidor | ~~certificados (já usado em `certs.js`)~~ *removido em 20/12/2026 (nuvem; certificado público do Caddy)* |
-| `nodemailer` | servidor | e-mail do backup (ADR-0005) |
+| ~~`nodemailer`~~ | ~~servidor~~ | ~~e-mail do backup (ADR-0005)~~ *(superado em 21/12/2026: backup no Cloudflare R2, ADR-0014)* |
 | ~~`multicast-dns`~~ | servidor | ~~anunciar `rosamaria.local` (ADR-0003)~~ *DESCARTADO em 20/12/2026 (nuvem)* |
 | `react`, `react-dom`, `react-router-dom` | telas | interface |
 | `lucide-react` | telas | ícones |

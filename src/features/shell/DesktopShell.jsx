@@ -3,6 +3,7 @@ import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import {
   LayoutGrid, Users, Dumbbell, Layers, CalendarDays, ClipboardCheck, LineChart, Settings,
   Smartphone, Download, WifiOff, Info, Plus, LogOut, ChevronDown, FolderKanban, CalendarRange, BarChart3,
+  HeartPulse, UserCog, TriangleAlert, ScrollText, ShieldCheck, IdCard,
 } from 'lucide-react';
 import { BrandPill, initialsOf } from '../../components/ui.jsx';
 import { BellLink } from '../notifications/BellLink.jsx';
@@ -10,41 +11,32 @@ import { SidebarContext } from './sidebar-context.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useInstallPrompt, useOnline } from '../../lib/hooks.js';
 import { useSettings } from '../../lib/settings.jsx';
-import { ADMIN_NAV_GROUP } from '../admin/admin-nav.js';
+import { menuDoPapel } from '../../../shared/domain/menu-por-papel.js';
+import { roleLabel } from '../admin/admin-format.js';
 
-const ACCORDIONS = [
-  {
-    id: 'cadastros',
-    label: 'Cadastros',
-    icon: FolderKanban,
-    items: [
-      { to: '/alunos', label: 'Alunos', icon: Users },
-      { to: '/exercicios', label: 'Exercícios', icon: Dumbbell },
-      { to: '/treinos', label: 'Treinos', icon: Layers },
-    ],
-  },
-  {
-    id: 'rotina',
-    label: 'Rotina',
-    icon: CalendarRange,
-    items: [
-      { to: '/agenda', label: 'Agenda', icon: CalendarDays },
-      { to: '/frequencia', label: 'Frequência', icon: ClipboardCheck },
-    ],
-  },
-  {
-    id: 'relatorios',
-    label: 'Relatórios',
-    icon: BarChart3,
-    items: [{ to: '/evolucao', label: 'Evolução física', icon: LineChart }],
-  },
-];
+// Ícones do menu. Itens e destinos vêm de shared/domain/menu-por-papel.js (uma lista por papel).
+const ICONES_GRUPO = {
+  cadastros: FolderKanban,
+  rotina: CalendarRange,
+  relatorios: BarChart3,
+  administracao: ShieldCheck,
+};
+const ICONES_ITEM = {
+  alunos: Users,
+  exercicios: Dumbbell,
+  treinos: Layers,
+  agenda: CalendarDays,
+  frequencia: ClipboardCheck,
+  evolucao: LineChart,
+  'admin-alunos': IdCard,
+  'admin-saude': HeartPulse,
+  'admin-usuarios': UserCog,
+  'admin-erros': TriangleAlert,
+  'admin-auditoria': ScrollText,
+};
 
-// O grupo Administração só aparece para o superuser (W22); a rota também recusa os outros papéis.
-const ALL_GROUPS = [...ACCORDIONS, ADMIN_NAV_GROUP];
-
-function groupForPath(pathname) {
-  const match = ALL_GROUPS.find((g) => g.items.some((it) => pathname === it.to || pathname.startsWith(`${it.to}/`)));
+function groupForPath(pathname, grupos) {
+  const match = grupos.find((g) => g.itens.some((it) => pathname === it.to || pathname.startsWith(`${it.to}/`)));
   return match?.id ?? null;
 }
 
@@ -68,7 +60,7 @@ export function StatusBanners({ compact = false }) {
       )}
       {demo && (
         <div className="banner">
-          <Info aria-hidden="true" />Dados demonstrativos e fictícios. Para recomeçar a demonstração, use Configurações → Restaurar demonstração.
+          <Info aria-hidden="true" />Dados demonstrativos e fictícios. Para recomeçar a demonstração, fale com o administrador.
         </div>
       )}
     </>
@@ -80,18 +72,21 @@ export function DesktopShell() {
   const { available, install } = useInstallPrompt();
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(false);
-  const [openGroup, setOpenGroup] = useState(() => groupForPath(pathname));
+  const menu = useMemo(() => menuDoPapel(user?.role_code), [user?.role_code]);
+  const [openGroup, setOpenGroup] = useState(() => groupForPath(pathname, menu.grupos));
 
   useEffect(() => {
-    const match = groupForPath(pathname);
+    const match = groupForPath(pathname, menu.grupos);
     if (match) setOpenGroup(match);
-  }, [pathname]);
+  }, [pathname, menu]);
 
   const sidebarCtx = useMemo(() => ({ collapsed, toggle: () => setCollapsed((c) => !c) }), [collapsed]);
   const displayName = user?.name ?? 'Rosa Maria';
-  const displayRole = user?.role ?? 'Personal Trainer';
-  const activeGroup = groupForPath(pathname);
-  const visibleGroups = user?.role_code === 'superuser' ? ALL_GROUPS : ACCORDIONS;
+  // Nome do papel vem de role_code (Personal, Nutricionista, Administrador), não do texto antigo do banco.
+  const displayRole = user?.role_code ? roleLabel(user.role_code) : 'Personal';
+  const activeGroup = groupForPath(pathname, menu.grupos);
+  const temAtendimento = menu.atalhos.some((it) => it.id === 'atendimento');
+  const temNovoAluno = menu.atalhos.some((it) => it.id === 'novo-aluno');
 
   return (
     <SidebarContext.Provider value={sidebarCtx}>
@@ -100,23 +95,32 @@ export function DesktopShell() {
         <aside className="sidebar" aria-label="Navegação principal">
           <div className="sidebar-brand"><BrandPill /></div>
 
-          <div className="sidebar-cta">
-            <Link to="/atendimento" className="btn btn-primary btn-sm sidebar-cta-main" title="Modo atendimento (celular)">
-              <Smartphone aria-hidden="true" /><span>Atendimento</span>
-            </Link>
-            <Link to="/alunos/novo" className="btn btn-secondary btn-icon sidebar-cta-sub" title="Novo aluno" aria-label="Cadastrar novo aluno">
-              <Plus aria-hidden="true" />
-            </Link>
-          </div>
+          {menu.atalhos.length > 0 && (
+            <div className="sidebar-cta">
+              {temAtendimento && (
+                <Link to="/atendimento" className="btn btn-primary btn-sm sidebar-cta-main" title="Modo atendimento (celular)">
+                  <Smartphone aria-hidden="true" /><span>Atendimento</span>
+                </Link>
+              )}
+              {temNovoAluno && (
+                <Link to="/alunos/novo" className="btn btn-secondary btn-icon sidebar-cta-sub" title="Novo aluno" aria-label="Cadastrar novo aluno">
+                  <Plus aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+          )}
 
           <nav className="nav">
-            <NavLink to="/" end title="Visão geral">
-              <LayoutGrid aria-hidden="true" /><span>Visão geral</span>
-            </NavLink>
-            <BellLink />
+            {menu.topo.map((item) => (item.id === 'avisos' ? (
+              <BellLink key={item.id} />
+            ) : (
+              <NavLink key={item.id} to={item.to} end title={item.label}>
+                <LayoutGrid aria-hidden="true" /><span>{item.label}</span>
+              </NavLink>
+            )))}
 
-            {visibleGroups.map((group) => {
-              const Icon = group.icon;
+            {menu.grupos.map((group) => {
+              const Icon = ICONES_GRUPO[group.id];
               const isOpen = openGroup === group.id;
               const isActive = activeGroup === group.id;
               const panelId = `nav-group-${group.id}`;
@@ -136,21 +140,30 @@ export function DesktopShell() {
                   </button>
                   <div id={panelId} className="nav-children" data-open={isOpen ? 'true' : 'false'}>
                     <div className="nav-children-inner">
-                      {group.items.map(({ to, label, icon: ItemIcon }) => (
-                        <NavLink key={to} to={to} title={label} tabIndex={!isOpen && !collapsed ? -1 : undefined}>
-                          <ItemIcon aria-hidden="true" /><span>{label}</span>
-                        </NavLink>
-                      ))}
+                      {group.itens.map(({ id, to, label }) => {
+                        const ItemIcon = ICONES_ITEM[id] ?? Icon;
+                        return (
+                          <NavLink key={to} to={to} title={label} tabIndex={!isOpen && !collapsed ? -1 : undefined}>
+                            <ItemIcon aria-hidden="true" /><span>{label}</span>
+                          </NavLink>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
               );
             })}
 
-            <div className="nav-sep" role="separator" />
-            <NavLink to="/configuracoes" title="Configurações">
-              <Settings aria-hidden="true" /><span>Configurações</span>
-            </NavLink>
+            {menu.rodape.length > 0 && (
+              <>
+                <div className="nav-sep" role="separator" />
+                {menu.rodape.map((item) => (
+                  <NavLink key={item.id} to={item.to} title={item.label}>
+                    <Settings aria-hidden="true" /><span>{item.label}</span>
+                  </NavLink>
+                ))}
+              </>
+            )}
           </nav>
 
           <div className="sidebar-foot">

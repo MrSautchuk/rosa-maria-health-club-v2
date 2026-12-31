@@ -1,5 +1,6 @@
-# Integração contínua: roda os testes e o gate da trava dos testes em cada pull request e push.
+# Integração contínua: roda os testes, o gate da trava dos testes e a checagem de segurança em cada pull request e push.
 # Se o gate "Testes intocados" reprovar, o PR não entra (o Allan decide mudanças em testes travados).
+# Actions fixadas por SHA de commit (o comentário diz a versão). O Dependabot propõe as atualizações.
 name: CI
 
 on:
@@ -15,10 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Instalar Node 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -34,3 +35,50 @@ jobs:
 
       - name: Conferir a trava dos testes
         run: npm run test:lock
+
+  seguranca:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código com o histórico completo (o Gitleaks lê os commits antigos)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Instalar Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Bloqueante: reprova se houver vulnerabilidade CRÍTICA nas dependências de produção.
+      # O react-router 6.x ainda tem advisory ALTO sem correção na linha 6, por isso o corte está em critical.
+      # Quando migrar para a v7 do react-router, subir para --audit-level=high.
+      - name: Auditoria das dependências de produção (falha só no crítico)
+        run: npm audit --omit=dev --audit-level=critical
+
+      # Gitleaks: o binário é baixado com a versão e o SHA-256 fixados aqui (se o hash não bater, o passo falha).
+      # Passo não bloqueante por enquanto: bloqueante depois da primeira execução limpa.
+      - name: Gitleaks (segredos no histórico do repositório)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          VERSAO=8.30.1
+          SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v${VERSAO}/gitleaks_${VERSAO}_linux_x64.tar.gz"
+          echo "${SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner .
+
+      - name: Instalar Python 3.12 (para o Semgrep)
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+
+      # Semgrep: regras OWASP Top 10 e de JavaScript, com versão fixada.
+      # Passo não bloqueante por enquanto: bloqueante depois da primeira execução limpa.
+      - name: Semgrep (OWASP Top 10 e JavaScript)
+        continue-on-error: true
+        run: |
+          pip install semgrep==1.190.0
+          semgrep scan --config p/owasp-top-ten --config p/javascript --error --metrics=off

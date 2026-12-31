@@ -32,7 +32,10 @@ export default defineConfig({
     react(),
     bgSyncCore(),
     VitePWA({
+      // autoUpdate: a versão nova assume sozinha (skipWaiting/clientsClaim, abaixo). Quem decide o reload é
+      // src/lib/atualizacao-app.js. injectRegister false: o registro é feito lá, sem o reload incondicional do plugin.
       registerType: 'autoUpdate',
+      injectRegister: false,
       includeAssets: ['favicon.ico', 'icons/*.png'],
       manifest: {
         id: '/',
@@ -65,11 +68,20 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /\.apk$/],
         // Envio em segundo plano (ADR-0016): núcleo empacotado e casca com o listener de 'sync'.
         importScripts: ['bg-sync-core.js', 'bg-sync-sw.js'],
+        // Atualização (ver registerType acima): a versão nova toma a página sem esperar a aba fechar.
+        skipWaiting: true,
+        clientsClaim: true,
         runtimeCaching: [
           {
             // Leitura da API: rede primeiro; sem conexão, usa a última resposta salva (exceto /api/auth).
+            // M7 (auditoria): nunca guardam resposta o admin, o superusuário (sistema e backup), a anamnese pública
+            // (o token vai na URL), o painel (dashboard), os conflitos (trazem a avaliação rejeitada) e a saúde do aluno
+            // (/students: aluno, anamnese, restrições, avaliações, evolução). O atendimento offline usa só /day,
+            // /appointments/{id}, /exercises e /measurement-types, além do /sync/snapshot (fora desta regra).
+            // O workbox converte esta função em texto no service worker: por isso a regra fica aqui, sem import.
             urlPattern: ({ url, request }) =>
-              url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/auth/') && request.method === 'GET',
+              url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/auth/') && request.method === 'GET' &&
+              !/^\/api\/(admin\/|system\/|backup|anamnesis-schema|public\/anamnesis|students(\/|$)|assessments\/|restrictions\/|conflicts(\/|$)|dashboard$)/.test(url.pathname),
             handler: 'NetworkFirst',
             options: {
               cacheName: 'api',
@@ -88,9 +100,16 @@ export default defineConfig({
     }),
   ],
   server: {
-    host: true,
+    // I3 (auditoria): só este computador. O LEIA-ME diz que o celular não usa o servidor de desenvolvimento.
+    host: '127.0.0.1',
     port: 5173,
-    proxy: { '/api': API, '/uploads': API, '/rosa-maria-mobile.apk': API },
+    // changeOrigin false: o Host segue o do navegador (ex.: localhost:5173), igual ao Origin. Com true o Host
+    // vira localhost:3000 e a proteção de origem da API (M4) recusaria as escritas em desenvolvimento.
+    proxy: {
+      '/api': { target: API, changeOrigin: false },
+      '/uploads': { target: API, changeOrigin: false },
+      '/rosa-maria-mobile.apk': { target: API, changeOrigin: false },
+    },
   },
   build: { outDir: 'dist', sourcemap: false, assetsInlineLimit: 0 },
 });

@@ -11,13 +11,15 @@ Telas: `wireframes/telas-rodada-2.md` (W01…W17). Textos: `textos-da-interface.
 Princípios aplicados já no fluxo:
 
 - **Hick:** uma decisão por tela; no máximo 2 botões com peso (principal + secundário).
-- **Tesler:** o sistema faz o trabalho — gera os códigos, envia as pendências sozinho, sugere os 3
-  melhores horários, recalcula o "treino realizado", tenta o backup de novo, reencontra o computador.
+- **Tesler:** o sistema faz o trabalho — gera as senhas provisórias, envia as pendências sozinho, sugere os 3
+  melhores horários, recalcula o "treino realizado", tenta o backup de novo, reconecta ao sistema na nuvem.
 - **Celular sem rede não é erro** (`padroes.md` §1): a marcação aparece na hora com "aguardando envio".
 
 ---
 
-## F1 — Primeira configuração (computador) · RF-13 CA-13.1, CA-14.6
+## ~~F1 — Primeira configuração (computador) · RF-13 CA-13.1, CA-14.6~~
+
+*Superado em 21/12/2026 (ADR-0012 e ADR-0014): não há mais código de acesso nem código de recuperação. Desenho abaixo é histórico; a primeira configuração passa pelo usuário e senha provisória (AUTH-307) e o backup vai para o Cloudflare R2.*
 
 ```mermaid
 flowchart TD
@@ -37,7 +39,9 @@ flowchart TD
 - Cada código tem botão "Copiar" ("Copiado ✓" por 2 s; leitor ouve "Código copiado") (Allan,
   29/11/2026). Copiar não substitui a caixa: o Continuar segue preso a ela. Sem imprimir.
 
-## F2 — Desbloqueio no computador · RF-13 CA-13.2, CA-13.4, RN-04, RN-11
+## ~~F2 — Desbloqueio no computador · RF-13 CA-13.2, CA-13.4, RN-04, RN-11~~
+
+*Superado em 21/12/2026 (ADR-0012): o desbloqueio por código de acesso foi abandonado; no computador vale o login e senha (30 dias desde o login). Desenho abaixo é histórico.*
 
 ```mermaid
 flowchart TD
@@ -79,6 +83,8 @@ flowchart TD
 
 ## F3 anterior (substituído pelo ADR-0009 em 20/12/2026; não usar)
 
+> *HISTÓRICO: o diagrama abaixo (código de acesso, endereço por IP, W05c, W16 no celular) não deve ser seguido.*
+
 
 ```mermaid
 flowchart TD
@@ -110,7 +116,9 @@ flowchart TD
 - **RNF-07 (3 s do ícone ao atendimento, contando o desbloqueio):** a tela travada é leve e não
   carrega dados; os dados do dia só são abertos depois da digital/código (`pacote-front.md` §6). *Revisado em 20/12/2026: o código foi superado por login e senha (ADR-0012); o desbloqueio com senha e o aviso no celular estão a decidir.*
 
-## F4 — Redefinir o código com o código de recuperação (computador) · CA-13.5, CA-13.6, CA-13.8
+## ~~F4 — Redefinir o código com o código de recuperação (computador) · CA-13.5, CA-13.6, CA-13.8~~
+
+*Superado em 21/12/2026 (ADR-0012): sem código de recuperação; a recuperação de senha passa pelo painel do superuser (`docs/spec/painel-administrativo.md`). Desenho abaixo é histórico.*
 
 ```mermaid
 flowchart TD
@@ -128,11 +136,11 @@ flowchart TD
 ```mermaid
 flowchart TD
   A[W01 Restaurar de um backup] --> B[W14 Passo 1: escolher o arquivo .rmbackup]
-  B --> C[Passo 2: código de recuperação]
+  B --> C[Passo 2: chave de decriptografia do backup, só com o Allan, ADR-0014]
   C --> D[Restaurando… barra de passos]
   D -->|deu certo| E[Fim: 'Dados de 26/11 às 05:00 restaurados.<br/>As fotos dos exercícios ficam em branco.']
   D -->|falhou| F[Erro com o que fazer + Cód. de erro BKP-2xx<br/>nada foi alterado]
-  E --> G[Tela travada → código de acesso do backup]
+  E --> G[Tela de login → usuário e senha]
 ```
 
 ## F6 — Marcar sem o computador e sincronizar · RF-11 CA-11.2, CA-11.3, CA-11.6, RF-17 CA-17.1
@@ -141,15 +149,15 @@ flowchart TD
 flowchart TD
   A[Celular sem o computador<br/>indicador W07: 'Sem o computador · última vez 07:58'] --> B[Marca presença / falta / exercício]
   B --> C[Aparece na hora + 'aguardando envio'<br/>contador no sino: 3]
-  C --> D{Computador apareceu na rede?}
+  C --> D{Servidor na nuvem respondeu?}
   D -->|não| E[Fica guardado sem prazo<br/>RN-03]
   E --> D
   D -->|sim| F[Envia sozinho POST /sync/push]
   F --> G[Indicador: 'Conectado ao computador · agora'<br/>'aguardando envio' some]
   F -->|houve conflito| H[F7 — aviso no computador]
   A -->|2 min sem alcançar o sistema| N[W15 Faixa NET-: passo exato para reconectar]
-  A -->|tenta cadastro / remarcação / programação| X[Mensagem: 'Isso só dá para fazer no computador'<br/>CA-11.5]
-  E -->|72 h sem envio que deu certo| S3[Celular: 'Este celular não sincroniza há 3 dias'<br/>Computador: 'O celular Android não sincroniza há 3 dias' — CA-17.4]
+  A -->|tenta cadastro / remarcação / programação| X[Mensagem: 'Isso só dá para fazer no computador'<br/>CA-11.5 — DECISÃO PENDENTE DO ALLAN sobre quais ações]
+  E -->|72 h sem envio que deu certo| S3[Celular: 'Este celular não sincroniza há 3 dias'<br/>Central do sistema: texto de T-07.11, 'O celular {nome} não sincroniza há 3 dias' — CA-17.4]
   S3 -->|próximo envio| G
 ```
 
@@ -216,37 +224,33 @@ flowchart TD
 
 - O celular não mostra avaliações anteriores nem evolução; a tela diz onde ver (N6).
 
-## F11 — Backup: configurar, testar e alerta · RF-14, RN-07, RN-08
+## F11 — Backup: configurar, testar e alerta · RF-14, RN-07, RN-08 (e-mail substituído pelo R2 em 21/12/2026, ADR-0014)
 
 ```mermaid
 flowchart TD
-  A[Configurações › Backup W12] --> B[E-mail + horário 05:00 sugerido]
+  A[Configurações › Backup W12] --> B[Horário 05:00 sugerido + destino Cloudflare R2, ADR-0014]
   B --> C[Salvar]
   C --> D[Enviar backup de teste<br/>POST /backup/run]
   D -->|deu certo| E['Backup de teste enviado às 10:42'<br/>último backup atualizado]
-  D -->|falhou| F[Mensagem + Cód. de erro BKP-xxx<br/>alerta vermelho em todas as telas]
+  D -->|falhou| F[Mensagem + Cód. de erro BKP-xxx<br/>alerta só no painel admin, decisão (f)]
   G[Backup do dia falhou] --> F
-  F --> H[Faixa: 'Alerta, estamos enfrentando problemas ao realizar o backup<br/>Cód. de erro BKP-101' · Ver detalhes]
+  F --> H[Painel admin · Saúde do sistema: 'Alerta, estamos enfrentando problemas ao realizar o backup<br/>Cód. de erro BKP-101' · Ver detalhes]
   H --> A
   F -.próximo backup que der certo.-> I[Alerta some sozinho RN-08]
-  A --> T[Senha do e-mail · Trocar]
-  T --> T1[W12b passo 1: código de recuperação<br/>'Só o Allan troca esta senha']
-  T1 -->|não confere| T1
-  T1 -->|confere| T2[W12b passo 2: senha nova do e-mail]
-  T2 --> T3['Senha do e-mail trocada. Envie um backup de teste para conferir.'] --> D
+  A --> T[Chave de decriptografia: fica só com o Allan, fora do servidor, ADR-0014]
 ```
 
-- **Ajuste da aprovação 3 (Allan, 29/11/2026):** a senha do e-mail de backup é só do Allan. O "Trocar"
+- ~~**Ajuste da aprovação 3 (Allan, 29/11/2026):** a senha do e-mail de backup é só do Allan. O "Trocar"
   continua na tela, mas pede o código de recuperação antes (que fica com o Allan). Erros seguem a
-  mesma espera crescente do código de recuperação (W06).
+  mesma espera crescente do código de recuperação (W06).~~ *(substituído em 21/12/2026: backup por e-mail saiu, ADR-0014; não há mais senha do e-mail nem código de recuperação.)*
 
 ## F12 — Avisos de ambiente · RF-16, RF-15 CA-15.4/15.5, RNF-06
 
 ```mermaid
 flowchart TD
-  A[Disco abaixo de 1 GB] --> B[Faixa na Visão geral e em Configurações<br/>DISK-xxx · 'Avise o Allan']
-  %% Em 20/12/2026: atualização por pendrive (ADR-0006) descartada; o fluxo de atualização na nuvem está em aberto (decisão do Allan)
-  C[Atualização (a definir na nuvem)] --> D{Deu certo?}
+  A[Disco abaixo de 1 GB] --> B[Só no painel admin, Saúde do sistema, decisão (f)<br/>DISK-xxx · 'Avise o Allan']
+  %% Em 20/12/2026: atualização por pendrive (ADR-0006) descartada; o fluxo de atualização na nuvem está em aberto
+  C[Atualização (a definir na nuvem) — DECISÃO PENDENTE DO ALLAN] --> D{Deu certo?}
   D -->|sim| E[W17 'Atualização concluída · versão 1.4.0']
   D -->|não| F[W17 'Voltamos para a versão 1.3.0. Seus dados estão como antes' · UPD-xxx]
   G[Celular percebe versão nova] --> H[Aviso discreto: 'App atualizado para a versão 1.4.0']
@@ -310,7 +314,7 @@ flowchart TD
 ```
 
 - Redefinir derruba as sessões da pessoa: a confirmação diz isso antes de agir (N5, S5).
-- Desbloquear não pede confirmação: é reversível e não expõe senha. Falha: T-19.9 com `ERRO-500`.
+- Desbloquear não pede confirmação: é reversível e não expõe senha. Falha: T-19.9 com `ERRO-500`. *[DECISÃO PENDENTE DO ALLAN: ERRO-500 não está no catálogo RN-06; ver docs/handoff/pendencias-de-decisao.md.]*
 
 ## F16 — Editar, desativar ou excluir · spec item 3 (Alterar e Excluir) · `updateAdminUser`, `deleteAdminUser`
 
@@ -318,7 +322,7 @@ flowchart TD
 flowchart TD
   A["W18 · Mais ações"] --> B{"A pessoa é você ou o último administrador?"}
   B -->|sim| C["Excluir e papel desabilitados · motivo visível T-19.11"]
-  B -->|não| D["T-19.12 Excluir nome? diz o que acontece"]
+  B -->|não| D["T-19.17 Excluir nome? digitar o usuário para confirmar (decisão de 22/12/2026; T-19.12 superado)"]
   D -->|Voltar| A
   D -->|Excluir · DELETE /admin/users/id| E{"Tinha histórico no sistema?"}
   E -->|não| F["T-19.12 'foi excluída'"]

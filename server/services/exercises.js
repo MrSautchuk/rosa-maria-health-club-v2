@@ -7,6 +7,15 @@ import { validateExercise } from '../../shared/domain/validation.js';
 export const PHOTO_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
+// B3: assinatura (magic bytes) de cada formato. O Content-Type que o navegador envia não basta:
+// o arquivo tem de ser mesmo do tipo declarado. WebP: "RIFF" no início e "WEBP" nos bytes 8 a 11.
+const PHOTO_SIGNATURES = {
+  'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  'image/png': (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+  'image/webp': (b) => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP',
+};
+const hasPhotoSignature = (buffer, mime) => PHOTO_SIGNATURES[mime]?.(buffer) === true;
+
 const clean = (d) => ({
   name: String(d.name ?? '').trim().replace(/\s+/g, ' '),
   category: String(d.category ?? '').trim(),
@@ -57,6 +66,7 @@ export function setExercisePhoto(db, uploadsDir, id, buffer, mime) {
   if (!ext) throw new AppError(415, 'Formato não suportado. Use JPG, PNG ou WebP.');
   if (!buffer?.length) throw new AppError(400, 'Arquivo vazio.');
   if (buffer.length > MAX_PHOTO_BYTES) throw new AppError(413, 'Foto muito grande (máximo 5 MB).');
+  if (!hasPhotoSignature(buffer, mime)) throw new AppError(415, 'Formato não suportado. Use JPG, PNG ou WebP.');
   fs.mkdirSync(uploadsDir, { recursive: true });
   const filename = `aparelho-${id}-${Date.now()}.${ext}`;
   try {

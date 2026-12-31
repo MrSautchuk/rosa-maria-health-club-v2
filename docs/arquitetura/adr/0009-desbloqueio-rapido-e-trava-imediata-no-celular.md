@@ -1,7 +1,5 @@
 # ADR-0009: Bloqueio do app com digital (como os apps de banco)
 
-**Status:** ACEITO (Allan, 20/12/2026: manter a digital; travar após 5 min fora do app (corrigido de 30 s no mesmo dia, para valer o que a spec já dizia); celular sem
-bloqueio de tela abre com aviso) · **Data:** 29/11/2026, reescrito em 20/12/2026 · **Requisitos:** CA-13.2, CA-13.3, RNF-07
 **Status:** ACEITO (decisão do Allan em 20/12/2026: manter a digital, travar depois de 5 min fora e
 abrir sem trava, com aviso fixo, no celular sem bloqueio de tela) · **Data:** 29/11/2026, reescrito em
 20/12/2026 · **Requisitos:** CA-13.2, CA-13.3, RNF-07

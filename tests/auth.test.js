@@ -78,7 +78,7 @@ describe('serviço de autenticação', () => {
 
     auth.changePassword(db, auth1.user.id, auth1.sessionId, {
       current_password: TEST_PASSWORD,
-      new_password: 'novasenha456',
+      new_password: 'Novasenha-456',
     });
 
     // Sessão atual continua ativa; outra sessão foi revogada.
@@ -89,7 +89,7 @@ describe('serviço de autenticação', () => {
     expect(auth.authenticateSession(db, s1.token)).toBeNull();
 
     // Nova sessão após wipe(db) (ex.: restaurar demonstração) mantém usuários intactos.
-    const s3 = auth.login(db, { username: 'rosa', password: 'novasenha456' });
+    const s3 = auth.login(db, { username: 'rosa', password: 'Novasenha-456' });
     wipe(db);
     expect(auth.listUsers(db)).toHaveLength(1);
     expect(auth.authenticateSession(db, s3.token)).toBeTruthy();

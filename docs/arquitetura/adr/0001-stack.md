@@ -26,12 +26,11 @@ roda no navegador, então é JavaScript em qualquer opção.
 ## Decisão
 
 **Opção A** (Allan, 29/11/2026). Dependências novas permitidas nesta rodada: **`dexie`** (banco do
-navegador), **`nodemailer`** (e-mail do backup) e **`multicast-dns`** (nome `rosamaria.local`). Todo o
+navegador), **`nodemailer`** (e-mail do backup) e **`multicast-dns`** (nome `rosamaria.local`). *(Superado em 20/12/2026: `nodemailer` e `multicast-dns` saíram com o backup por e-mail e a rede local; ver a revisão abaixo.)* Todo o
 resto vem do próprio Node (`node:crypto`, `node:zlib`, `node:sqlite`, `fs.statfs`) ou do navegador
 (Web Crypto, WebAuthn, IndexedDB). A lista fechada está em `docs/arquitetura/padroes.md`.
 
-Versão do Node fixada: **Node 22 LTS (≥ 22.13)**, levado em versão portátil no pacote do pendrive
-(ADR-0006). Isso evita depender do Node instalado no computador da Rosa.
+Versão do Node fixada: **Node 22 LTS (≥ 22.13)**. *(Superado em 20/12/2026: o Node não vai mais no pendrive; no servidor Oracle ele fica em `/opt/node22`, ver ADR-0013.)*
 
 ## Consequências
 
@@ -72,7 +71,7 @@ máquina da Oracle, não mais num computador da academia. Decisões do Allan:
   `npm run build`; em produção o Express entrega os arquivos prontos e a API.
 - Em produção: Node como serviço (systemd) + Caddy para HTTPS (certificado do Let's Encrypt) + SQLite
   em arquivo. Detalhes na lista do ADR-0013.
-- A pasta `deploy/` é de Docker e **não é usada**. Ignorar até ser removida ou reescrita.
+- Os arquivos Docker (`Dockerfile`, `.dockerignore`, `deploy/Caddyfile` e `deploy/docker-compose.yml`) não eram usados e **foram removidos em 23/12/2026** (decisão do Allan). A pasta usada é `deploy/oracle/`.
 - "Só rede local" e "R$ 0 por mês" (Contexto) deixam de valer: o sistema fica na internet e o backup
   vai para outra hospedagem (ADR-0014).
 

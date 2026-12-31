@@ -158,6 +158,136 @@ function migrateConflicts(db) {
   else rebuildConflicts(db);
 }
 
+// Trilha de auditoria e registro de erros do painel (painel-administrativo.md). Sem chave estrangeira
+// para users: a trilha tem de sobreviver à exclusão de um usuário. Nunca guardar senha, token, CPF ou saúde.
+const LOG_TABLES = `
+CREATE TABLE IF NOT EXISTS audit_log (
+  id             INTEGER PRIMARY KEY,
+  at             TEXT NOT NULL,
+  actor_user_id  INTEGER,
+  actor_username TEXT,   -- nulo quando o login falhou com usuário inexistente
+  actor_role     TEXT,
+  action         TEXT NOT NULL,
+  target_type    TEXT NOT NULL DEFAULT '',
+  target_id      TEXT NOT NULL DEFAULT '',
+  detail         TEXT NOT NULL DEFAULT '',
+  ip             TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS ix_audit_log_at ON audit_log(at);
+CREATE TABLE IF NOT EXISTS error_log (
+  id         INTEGER PRIMARY KEY,
+  at         TEXT NOT NULL,
+  code       TEXT NOT NULL,
+  request_id TEXT NOT NULL DEFAULT '',
+  user_id    INTEGER,
+  username   TEXT NOT NULL DEFAULT '',
+  role_code  TEXT,
+  route      TEXT NOT NULL DEFAULT '',
+  status     INTEGER NOT NULL,
+  detail     TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS ix_error_log_at ON error_log(at);
+`;
+
+// Ids que nunca voltam (decisão do Allan, 22/12/2026). Sem AUTOINCREMENT, o SQLite reaproveita o maior id livre:
+// ao excluir o último aluno, o próximo cadastro ganha o mesmo id, e uma operação offline antiga do celular cairia
+// no registro novo. Com AUTOINCREMENT, o SQLite guarda o maior id já usado (sqlite_sequence) e não o devolve.
+// Tabelas que a exclusão de aluno apaga (server/services/admin-students.js) e têm id próprio.
+const IDS_NUNCA_REAPROVEITADOS = [
+  'students', 'student_restrictions', 'anamnesis_invites', 'appointments', 'schedules', 'executions',
+  'execution_items', 'assessments', 'exercise_marks', 'sync_conflicts', 'notifications',
+];
+
+/**
+ * Recria uma tabela com a mesma estrutura, dados e índices (SQLite não altera a PK de tabela existente).
+ * `transformar` recebe o CREATE TABLE antigo e devolve o novo. A tabela nova é criada com outro nome, copiada,
+ * a antiga é apagada e a nova recebe o nome original. FK fica desligada fora da transação: apagar a tabela
+ * antiga não dispara ON DELETE CASCADE nas filhas. Se a contagem de linhas mudar, a transação é desfeita.
+ * `sequenciaMinima` ajusta o sqlite_sequence (só com AUTOINCREMENT) para ids já usados antes da migração.
+ */
+export function recriarTabela(db, tabela, transformar, sequenciaMinima = 0) {
+  const antiga = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(tabela)?.sql;
+  if (!antiga) throw new Error(`Migração: a tabela ${tabela} não existe.`);
+  const temp = `${tabela}_nova`;
+  const nova = transformar(antiga).replace(/^CREATE TABLE\s+"?\w+"?/i, `CREATE TABLE ${temp}`);
+  const indices = db.prepare(`SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL`)
+    .all(tabela).map((r) => r.sql);
+  const colunas = db.prepare(`PRAGMA table_info(${tabela})`).all().map((c) => c.name).join(', ');
+  const antes = db.prepare(`SELECT COUNT(*) AS n FROM ${tabela}`).get().n;
+  const fkAnterior = db.prepare('PRAGMA foreign_keys').get().foreign_keys;
+  db.exec('PRAGMA foreign_keys = OFF');
+  try {
+    db.exec('BEGIN');
+    db.exec(nova);
+    db.exec(`INSERT INTO ${temp} (${colunas}) SELECT ${colunas} FROM ${tabela}`);
+    if (/AUTOINCREMENT/i.test(nova)) {
+      // O maior id usado é o maior dos atuais ou o informado (ids já apagados antes da migração).
+      db.prepare('DELETE FROM sqlite_sequence WHERE name = ?').run(temp);
+      db.prepare(`INSERT INTO sqlite_sequence (name, seq)
+        VALUES (?, MAX(?, (SELECT COALESCE(MAX(id), 0) FROM ${temp})))`).run(temp, sequenciaMinima);
+    }
+    db.exec(`DROP TABLE ${tabela}`);
+    db.exec(`ALTER TABLE ${temp} RENAME TO ${tabela}`);
+    for (const sql of indices) db.exec(sql);
+    if (db.prepare(`SELECT COUNT(*) AS n FROM ${tabela}`).get().n !== antes) {
+      throw new Error(`Migração de ${tabela}: a quantidade de linhas mudou.`);
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  } finally {
+    db.exec(`PRAGMA foreign_keys = ${fkAnterior ? 'ON' : 'OFF'}`);
+  }
+}
+
+/** Acrescenta AUTOINCREMENT à PK id do CREATE TABLE. Erro se a tabela não tem essa PK (não deve acontecer). */
+function comAutoincrement(create) {
+  const pk = /\n(\s*)id(\s+)INTEGER PRIMARY KEY(?! AUTOINCREMENT)/;
+  if (!pk.test(create)) throw new Error('Migração de ids: PK id INTEGER PRIMARY KEY não encontrada.');
+  return create.replace(pk, '\n$1id$2INTEGER PRIMARY KEY AUTOINCREMENT');
+}
+
+/** Maior id de aluno já excluído, pela trilha de auditoria (a exclusão grava o id em target_id). */
+function maiorAlunoExcluido(db) {
+  const row = db.prepare(`SELECT MAX(CAST(target_id AS INTEGER)) AS m FROM audit_log
+    WHERE action = 'aluno_excluido' AND target_type = 'aluno'`).get();
+  return Number(row?.m ?? 0);
+}
+
+/** Recria as tabelas da lista que ainda não têm AUTOINCREMENT. Na segunda vez, não faz nada. */
+function garantirIdsNaoReaproveitados(db) {
+  for (const tabela of IDS_NUNCA_REAPROVEITADOS) {
+    const sql = db.prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?`).get(tabela)?.sql ?? '';
+    if (/AUTOINCREMENT/i.test(sql)) continue;
+    const semente = tabela === 'students' ? maiorAlunoExcluido(db) : 0;
+    recriarTabela(db, tabela, comAutoincrement, semente);
+  }
+}
+
+// Monitoramento do painel (24/12/2026): códigos de erro que o Allan mandou ignorar. O erro continua no log de Erros;
+// só deixa de contar no semáforo e de disparar aviso. Uma linha por código; "voltar a avisar" apaga a linha.
+const MONITOR_SQL = `
+CREATE TABLE IF NOT EXISTS monitor_ignored_codes (
+  code       TEXT PRIMARY KEY CHECK (length(code) BETWEEN 1 AND 32),
+  ignored_at TEXT NOT NULL,
+  ignored_by TEXT NOT NULL DEFAULT ''
+);
+`;
+
+// Versão do esquema, gravada em PRAGMA user_version (painel: "Versão do banco", via GET /system/status).
+// É um contador próprio, não um número de migração: as migrações de migrate() não são numeradas.
+// Passos: 1 = esquema completo das migrações deste arquivo (23/12/2026); 2 = tabela monitor_ignored_codes (24/12/2026);
+// 3 = devices.user_id, vínculo aparelho-profissional (24/12/2026).
+// Regra: quando uma mudança de estrutura entrar em migrate(), some 1 aqui no mesmo commit.
+export const SCHEMA_VERSION = 3;
+
+/** Grava a versão só se o banco estiver atrás: um app mais antigo não rebaixa um banco já atualizado. */
+function gravarVersaoDoEsquema(db) {
+  const atual = db.prepare('PRAGMA user_version').get().user_version;
+  if (atual < SCHEMA_VERSION) db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+}
+
 /** Aplica todas as migrações pendentes (papel de acesso RN-S4; troca de senha no primeiro acesso). */
 export function migrate(db) {
   // RN-S4: usuários antigos ganham 'personal' (a Rosa continua entrando).
@@ -165,12 +295,19 @@ export function migrate(db) {
     "TEXT NOT NULL DEFAULT 'personal' CHECK (role_code IN ('personal','nutritionist','superuser'))");
   // Primeiro acesso (decisão de 17/12/2026): 0 para quem já existia, para não trancar ninguém.
   addColumnIfMissing(db, 'users', 'must_change_password', 'INTEGER NOT NULL DEFAULT 0');
+  // Painel do superuser: contato de quem recebe a senha e último acesso (nulo até o primeiro login).
+  addColumnIfMissing(db, 'users', 'contact', "TEXT NOT NULL DEFAULT ''");
+  addColumnIfMissing(db, 'users', 'last_login_at', 'TEXT');
+  db.exec(LOG_TABLES);
   // ADR-0008: tabela de marcações por exercício (IF NOT EXISTS: roda em todo início sem efeito repetido).
   db.exec(EXERCISE_MARKS_SQL);
   // RF-17: central de avisos (tabela 0006 do modelo de dados).
   db.exec(NOTIFICATIONS_SQL);
   // ADR-0011: celulares conectados (tabela devices, modelo §4.5).
   db.exec(DEVICES_SQL);
+  // Vínculo aparelho-profissional (24/12/2026, SCHEMA_VERSION 3): profissional que usou o celular por último.
+  // NULL = sem vínculo. ADD COLUMN aceita REFERENCES porque o padrão é NULL; ao apagar o usuário, volta a NULL.
+  addColumnIfMissing(db, 'devices', 'user_id', 'INTEGER REFERENCES users(id) ON DELETE SET NULL');
   // ADR-0002 §1, §5 e §6: versão e autor da presença (conflito) e tabela de idempotência do envio.
   addColumnIfMissing(db, 'appointments', 'version', 'INTEGER NOT NULL DEFAULT 0');
   addColumnIfMissing(db, 'appointments', 'attendance_changed_by', 'TEXT');
@@ -181,4 +318,31 @@ export function migrate(db) {
   // ALTER ADD COLUMN não aceita UNIQUE: o índice parcial faz esse papel (só linhas com uid).
   addColumnIfMissing(db, 'assessments', 'uid', 'TEXT CHECK (uid IS NULL OR length(uid) = 36)');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_assessments_uid ON assessments(uid) WHERE uid IS NOT NULL');
+  // ADR-0014 / RF-14: histórico das execuções do backup e fotos de alunos já enviadas (incremental).
+  db.exec(BACKUP_SQL);
+  // Decisão de 22/12/2026: ids de aluno excluído nunca voltam (ver garantirIdsNaoReaproveitados).
+  garantirIdsNaoReaproveitados(db);
+  // Monitoramento (24/12/2026): códigos de erro ignorados pelo superuser (SCHEMA_VERSION 2).
+  db.exec(MONITOR_SQL);
+  gravarVersaoDoEsquema(db);
 }
+
+// Backup em outra hospedagem (ADR-0014). Uma linha por execução; photos_sent conta as fotos novas da execução.
+const BACKUP_SQL = `
+CREATE TABLE IF NOT EXISTS backup_runs (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  started_at  TEXT NOT NULL,
+  finished_at TEXT,
+  status      TEXT NOT NULL CHECK (status IN ('running','ok','failed')),
+  trigger     TEXT NOT NULL CHECK (trigger IN ('schedule','catch_up','manual')),
+  error_code  TEXT,
+  size_bytes  INTEGER,
+  photos_sent INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ix_backup_runs_started ON backup_runs(started_at);
+CREATE TABLE IF NOT EXISTS backup_photos (
+  rel_path   TEXT PRIMARY KEY,
+  sent_at    TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL
+);
+`;

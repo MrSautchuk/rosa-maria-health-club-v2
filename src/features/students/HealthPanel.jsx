@@ -18,7 +18,7 @@ import {
   validateAnamnesis,
   validateRestriction,
 } from '../../../shared/domain/health.js';
-import { formatDateBR, toISODate } from '../../../shared/domain/time.js';
+import { formatDateBR, formatDateTimeBR, toISODate } from '../../../shared/domain/time.js';
 
 const EMPTY_RESTRICTION = {
   title: '',
@@ -406,6 +406,12 @@ export function HealthPanel({ student, restrictions = [], anamnesisInvite = null
             <p className="small muted">Questionário configurável em Configurações e preenchível pelo aluno via WhatsApp.</p>
           </div>
           <div className="row" style={{ gap: 8 }}>
+            {/* LGPD art. 8º §2º: data/hora do aceite e versão do texto que o aluno leu (gravados no envio). */}
+            {student.extra?.anamnesis_consent ? (
+              <span className="tag tag-outline">
+                Consentimento em {formatDateTimeBR(student.extra.anamnesis_consent.accepted_at)} (texto {student.extra.anamnesis_consent.version})
+              </span>
+            ) : null}
             {anamnesis.submitted_by_student_at ? (
               <span className="tag tag-gold">Respondida pelo aluno em {formatDateBR(anamnesis.submitted_by_student_at.slice(0, 10))}</span>
             ) : anamnesisInvite?.status === 'pending' ? (
