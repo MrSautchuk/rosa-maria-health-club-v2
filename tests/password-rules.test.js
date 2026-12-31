@@ -25,12 +25,12 @@ beforeEach(() => {
 describe('regras de senha (função pura)', () => {
   it('recusa senha com menos de 10 caracteres e aceita com exatamente 10', () => {
     expect(findPasswordProblem('cafe-mana', 'rosa')).toMatch(/pelo menos 10 caracteres/);
-    expect(findPasswordProblem('cafe-manha', 'rosa')).toBeNull();
+    expect(findPasswordProblem('Cafe-manha', 'rosa')).toBeNull();
   });
 
   it('aceita até 128 caracteres e recusa 129', () => {
-    expect(findPasswordProblem('Ab3'.repeat(42) + 'Ab', 'rosa')).toBeNull();
-    expect(findPasswordProblem('Ab3'.repeat(43), 'rosa')).toMatch(/no máximo 128 caracteres/);
+    expect(findPasswordProblem('Ab#'.repeat(42) + 'Ab', 'rosa')).toBeNull();
+    expect(findPasswordProblem('Ab#'.repeat(43), 'rosa')).toMatch(/no máximo 128 caracteres/);
   });
 
   it('recusa senhas comuns, inclusive em maiúsculas', () => {
@@ -50,7 +50,7 @@ describe('regras de senha (função pura)', () => {
   });
 
   it('aceita uma senha forte e que não está na lista', () => {
-    expect(findPasswordProblem('cafe-da-manha-2026', 'rosa')).toBeNull();
+    expect(findPasswordProblem('Cafe-da-manha-2026', 'rosa')).toBeNull();
   });
 });
 
@@ -62,13 +62,13 @@ describe('regras aplicadas nos serviços de senha', () => {
   });
 
   it('createUser aceita senha forte e a conta entra normalmente', () => {
-    auth.createUser(db, { username: 'nova', password: 'cafe-da-manha-2026', name: 'Nova Conta' });
-    const result = auth.login(db, { username: 'nova', password: 'cafe-da-manha-2026' });
+    auth.createUser(db, { username: 'nova', password: 'Cafe-da-manha-2026', name: 'Nova Conta' });
+    const result = auth.login(db, { username: 'nova', password: 'Cafe-da-manha-2026' });
     expect(result.user.username).toBe('nova');
   });
 
   it('setUserPassword recusa senha comum', () => {
-    auth.createUser(db, { username: 'nova', password: 'cafe-da-manha-2026', name: 'Nova Conta' });
+    auth.createUser(db, { username: 'nova', password: 'Cafe-da-manha-2026', name: 'Nova Conta' });
     const err = errorOf(() => auth.setUserPassword(db, 'nova', 'rosamaria123'));
     expect(err.status).toBe(422);
     expect(err.extra.errors.password).toMatch(/muito comum/);
@@ -76,11 +76,11 @@ describe('regras aplicadas nos serviços de senha', () => {
 
   it('changePassword recusa nova senha igual ao usuário, no campo new_password', () => {
     // Usuário com 10 caracteres: só assim a nova senha pode ser igual ao nome e passar do tamanho.
-    auth.createUser(db, { username: 'rosa.maria', password: 'cafe-da-manha-2026', name: 'Rosa Maria' });
-    const { token, user } = auth.login(db, { username: 'rosa.maria', password: 'cafe-da-manha-2026' });
+    auth.createUser(db, { username: 'rosa.maria', password: 'Cafe-da-manha-2026', name: 'Rosa Maria' });
+    const { token, user } = auth.login(db, { username: 'rosa.maria', password: 'Cafe-da-manha-2026' });
     const { sessionId } = auth.authenticateSession(db, token);
     const err = errorOf(() => auth.changePassword(db, user.id, sessionId, {
-      current_password: 'cafe-da-manha-2026',
+      current_password: 'Cafe-da-manha-2026',
       new_password: 'Rosa.Maria',
     }));
     expect(err.extra.errors.new_password).toMatch(/não pode ser igual ao nome de usuário/);
@@ -133,9 +133,9 @@ describe('senha da conta inicial', () => {
   });
 
   it('senha forte do ambiente é usada e não volta no retorno', () => {
-    process.env.AUTH_DEFAULT_PASSWORD = 'cafe-da-manha-2026';
+    process.env.AUTH_DEFAULT_PASSWORD = 'Cafe-da-manha-2026';
     const result = auth.ensureDefaultUser(db);
     expect(result).toEqual({ created: true, username: 'rosa' });
-    expect(auth.login(db, { username: 'rosa', password: 'cafe-da-manha-2026' }).user.username).toBe('rosa');
+    expect(auth.login(db, { username: 'rosa', password: 'Cafe-da-manha-2026' }).user.username).toBe('rosa');
   });
 });

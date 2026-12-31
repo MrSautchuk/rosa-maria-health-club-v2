@@ -1,9 +1,10 @@
 // Autenticação por usuário/senha (scrypt + timingSafeEqual) e sessões opacas
 // com hash SHA-256. Sem cadastro público: contas criadas/gerenciadas pelo admin.
-import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { nowIso } from '../db.js';
 import { AppError, assertValid, notFound } from './errors.js';
 import { findPasswordProblem } from './password-policy.js';
+import { randomSecret } from './temporary-password.js';
 import { DEFAULT_ROLE_CODE, ROLE_CODES } from '../../shared/domain/permissions.js';
 import { SESSION_TTL_MS } from '../../shared/domain/session.js';
 import { assertNotBlocked, clearLoginFailures, recordLoginAttempt, recordLoginFailure } from './login-limiter.js';
@@ -115,17 +116,11 @@ export function setUserActive(db, username, active) {
   return { ok: true };
 }
 
-// Alfabeto da senha gerada: sem 0/O, 1/l/I, para a Rosa copiar do terminal sem confundir.
-const INITIAL_PASSWORD_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
 const INITIAL_PASSWORD_LENGTH = 20;
 
-// randomInt (e não resto de byte) porque o alfabeto não tem tamanho potência de 2: sem viés.
+// Senha da conta inicial: sem 0/O, 1/l/I (para copiar do terminal), com maiúscula e um símbolo (RN de senha).
 function generateInitialPassword() {
-  let password = '';
-  for (let i = 0; i < INITIAL_PASSWORD_LENGTH; i += 1) {
-    password += INITIAL_PASSWORD_ALPHABET[randomInt(INITIAL_PASSWORD_ALPHABET.length)];
-  }
-  return password;
+  return randomSecret(INITIAL_PASSWORD_LENGTH, { withSymbol: true });
 }
 
 /**

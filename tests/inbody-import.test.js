@@ -362,7 +362,7 @@ describe('configuração do mapeamento em /nutritionist/settings', () => {
   let nutri;
   beforeAll(() => {
     db = openDb(':memory:');
-    auth.createUser(db, { username: 'nutri', password: 'cafe-da-manha-2026', name: 'Nutri Ficticia', roleCode: 'nutritionist' });
+    auth.createUser(db, { username: 'nutri', password: 'Cafe-da-manha-2026', name: 'Nutri Ficticia', roleCode: 'nutritionist' });
     nutri = { id: db.prepare('SELECT id FROM users WHERE username = ?').get('nutri').id };
   });
 

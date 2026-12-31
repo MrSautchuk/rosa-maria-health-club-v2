@@ -49,7 +49,7 @@ describe('migração para a versão 3 (devices.user_id)', () => {
     let db = null;
     try {
       db = openDb(file);
-      auth.createUser(db, { username: 'rosa', password: 'cafe-da-manha-2026', name: 'Rosa Maria' });
+      auth.createUser(db, { username: 'rosa', password: 'Cafe-da-manha-2026', name: 'Rosa Maria' });
       registerDevice(db, { platform: 'android' });
       registerDevice(db, { platform: 'iphone' });
       const antes = db.prepare('SELECT id, name, token_hash, created_at, last_sync_at FROM devices ORDER BY name').all();

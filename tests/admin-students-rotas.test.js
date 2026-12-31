@@ -6,7 +6,7 @@ import { openDb } from '../server/db.js';
 import { createApp } from '../server/app.js';
 import * as auth from '../server/services/auth.js';
 
-const PASSWORD = 'cafe-da-manha-2026';
+const PASSWORD = 'Cafe-da-manha-2026';
 const NOME = 'Aluno Para Excluir';
 
 let db, server, base;

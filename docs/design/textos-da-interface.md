@@ -482,3 +482,15 @@ Texto completo da página `/privacidade` (cada seção é um título e um parág
 - **Mudanças nesta política:** Se esta política mudar de forma importante, avisaremos você antes de a mudança valer.
 
 Pendente de aprovação: todos os textos acima, inclusive a política inteira. Também fica pendente a revisão jurídica da base legal (a tutela da saúde, art. 11, II, f, costuma exigir procedimento de profissional de saúde) e o canal de aviso das mudanças.
+
+## T-35 — Regra de senha: maiúscula e caractere especial (aprovado por voz pelo Allan em 31/12/2026)
+
+Pedido de 31/12/2026 (ADR-0012). Valem na troca de senha (Configurações e primeiro acesso) e na criação ou redefinição de conta. Copiados de `shared/domain/regra-de-senha.js`. As mensagens T-35 abaixo são as novas; as de tamanho, senha comum e nome de usuário já existiam e continuam.
+
+| ID | Onde | Texto |
+| --- | --- | --- |
+| T-35.1 | Campo "Nova senha", dica abaixo do campo | Pelo menos 10 caracteres, com uma maiúscula e um caractere especial. |
+| T-35.2 | Nova senha sem nenhuma letra maiúscula (erro no campo) | A senha deve ter pelo menos uma letra maiúscula. |
+| T-35.3 | Nova senha sem caractere especial (erro no campo) | A senha deve ter pelo menos um caractere especial, como ! ? # @ ou %. |
+
+Regra para o texto de erro: aparece só o primeiro problema da senha, na ordem tamanho, máximo, senha comum, igual ao usuário, maiúscula, especial.

@@ -7,7 +7,7 @@ import { createApp } from '../server/app.js';
 import * as auth from '../server/services/auth.js';
 import { ROUTE_ROLES } from '../shared/domain/permissions.js';
 
-const PASSWORD = 'cafe-da-manha-2026';
+const PASSWORD = 'Cafe-da-manha-2026';
 let db;
 let server;
 let base;

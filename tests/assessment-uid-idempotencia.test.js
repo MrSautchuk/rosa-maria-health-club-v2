@@ -13,7 +13,7 @@ import { createMeasurementType, listAssessments } from '../server/services/asses
 import { pushOps } from '../server/services/sync-push.js';
 import { SYNC_FORMAT } from '../server/services/sync-snapshot.js';
 
-const PASSWORD = 'cafe-da-manha-2026';
+const PASSWORD = 'Cafe-da-manha-2026';
 
 let db;
 let server;

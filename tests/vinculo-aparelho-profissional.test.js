@@ -8,7 +8,7 @@ import * as auth from '../server/services/auth.js';
 import * as devices from '../server/services/devices.js';
 import { monitorDevices } from '../server/services/admin-monitor.js';
 
-const PASSWORD = 'cafe-da-manha-2026';
+const PASSWORD = 'Cafe-da-manha-2026';
 const NOW = new Date('2026-12-24T12:00:00.000Z');
 
 let db;

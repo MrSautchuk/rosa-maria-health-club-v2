@@ -9,7 +9,7 @@
 Duas coisas andaram em caminhos diferentes:
 
 - **O app já faz (17/12/2026):** login com usuário e senha (`POST /auth/login`), sessão no cookie
-  `rm_session`, senha com regras (10 a 128 caracteres, sem senha comum, diferente do usuário), troca de senha
+  `rm_session`, senha com regras (10 a 128 caracteres, com maiúscula e caractere especial, sem senha comum, diferente do usuário; ver "Regra de senha" abaixo), troca de senha
   obrigatória no primeiro acesso (`must_change_password`), três papéis (`personal`, `nutritionist`,
   `superuser`) conferidos por rota em `shared/domain/permissions.js`.
 - **O contrato e os ADRs 0002 a 0011 planejam:** código de acesso no computador (`POST /auth/setup`,
@@ -50,6 +50,14 @@ usa o quê.
 - Rotas de código (`/auth/setup`, `/auth/unlock`, `/auth/lock`, `/auth/verify`, `/auth/status`,
   `/auth/access-code/rotate`, `/auth/recover`) saíram de `docs/arquitetura/openapi.yaml`.
 - Senha provisória gerada pelo sistema, mostrada uma vez e trocada no primeiro acesso (AUTH-307).
+- **Regra de senha (decisão do Allan, 31/12/2026):** mínimo de 10 caracteres, máximo de 128, pelo menos
+  uma letra **maiúscula** e pelo menos um **caractere especial** (qualquer caractere que não seja letra
+  nem número; espaço não conta; letra acentuada conta como letra). Continuam: não ser senha comum e não ser
+  igual ao nome de usuário. A ordem de conferência e as mensagens estão em
+  `shared/domain/regra-de-senha.js` (função `findPasswordProblem`, usada pelo servidor e pelo navegador).
+  Vale só ao **criar ou trocar** senha: o login não muda, e quem já tem senha antiga continua entrando.
+  A senha provisória (16 caracteres com hífens) e a senha da conta inicial (20 caracteres) sempre atendem
+  à regra: o hífen dos grupos já é caractere especial, e a senha da conta inicial traz um símbolo explícito.
 - Desbloqueio rápido do celular (PIN/digital, card #32) fica para um ADR curto quando o celular for tratado.
 - Duração do acesso por senha: **30 dias contados desde o login**, sem renovar com o uso (decisão do Allan,
   21/12/2026). Depois disso a senha volta a ser pedida. Constante única: `shared/domain/session.js`. O token do

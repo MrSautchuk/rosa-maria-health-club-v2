@@ -11,7 +11,7 @@ import { health } from '../server/services/admin-health.js';
 import { purgeExpiredLogs, saveAdminSettings, readAdminSettings } from '../server/services/admin-settings.js';
 import { backupTime } from '../server/services/backup/index.js';
 
-const PASSWORD = 'cafe-da-manha-2026';
+const PASSWORD = 'Cafe-da-manha-2026';
 const DAY = 24 * 60 * 60 * 1000;
 let db;
 let server;

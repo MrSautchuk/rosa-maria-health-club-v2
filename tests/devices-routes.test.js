@@ -9,7 +9,7 @@ import { createApp } from '../server/app.js';
 import * as auth from '../server/services/auth.js';
 import { rolesForRoute } from '../shared/domain/permissions.js';
 
-const PASSWORD = 'cafe-da-manha-2026';
+const PASSWORD = 'Cafe-da-manha-2026';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let db;
 let server;

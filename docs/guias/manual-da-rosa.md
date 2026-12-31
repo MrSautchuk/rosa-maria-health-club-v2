@@ -38,7 +38,7 @@ Se algo não funcionar, veja a seção [Se a tela der erro](#se-a-tela-der-erro)
 - **Primeiro acesso:** a senha que o Allan passou é provisória. O sistema abre a tela
   **"Defina sua nova senha"**. Preencha os campos de senha (a nova, duas vezes, conforme a tela
   pedir) e toque em **Salvar e entrar**.
-  - A nova senha precisa ter pelo menos **10 caracteres**.
+  - A nova senha precisa ter pelo menos **10 caracteres**, com pelo menos **uma letra maiúscula** e pelo menos **um caractere especial** (como ! ? # @ ou %).
   - Não pode ser uma senha muito comum (como "senha1234") nem igual ao seu usuário.
 - Depois de entrar, o sistema **pede a senha de novo depois de 30 dias**, contados desde o último
   login com senha.

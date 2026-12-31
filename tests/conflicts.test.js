@@ -16,7 +16,7 @@ import {
 import { getAppointmentView } from '../server/services/appointments.js';
 import { CONFLICT_TEXT } from '../shared/domain/conflict-texts.js';
 
-const PASSWORD = 'cafe-da-manha-2026';
+const PASSWORD = 'Cafe-da-manha-2026';
 const SERVER_AT = '2026-12-20T10:00:00.000Z';
 const DEVICE_AT = '2026-12-20T11:00:00.000Z';
 

@@ -12,7 +12,7 @@ import { generateTemporaryPassword } from '../server/services/temporary-password
 import { findPasswordProblem } from '../server/services/password-policy.js';
 import { loginAndAudit } from '../server/services/login-audit.js';
 
-const PASSWORD = 'cafe-da-manha-2026';
+const PASSWORD = 'Cafe-da-manha-2026';
 const TEMP_FORMAT = /^[ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789]{4}(-[ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789]{4}){3}$/;
 
 let db, actor;

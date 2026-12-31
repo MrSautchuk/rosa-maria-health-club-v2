@@ -6,7 +6,7 @@ import * as auth from '../server/services/auth.js';
 import { listSessions } from '../server/services/admin-sessions.js';
 import { connectionLines, countConnectionsByRole } from '../server/services/admin-monitor.js';
 
-const PASSWORD = 'cafe-da-manha-2026';
+const PASSWORD = 'Cafe-da-manha-2026';
 
 describe('contagem de conexões por papel (funções puras)', () => {
   it('conta personal e nutricionista; superuser e alunos não entram na contagem por sessão', () => {

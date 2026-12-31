@@ -18,7 +18,7 @@ import { absenceTexts, targetRouteFor } from '../shared/domain/notifications.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const appSource = fs.readFileSync(path.join(ROOT, 'server/app.js'), 'utf8');
-const PASSWORD = 'cafe-da-manha-2026';
+const PASSWORD = 'Cafe-da-manha-2026';
 
 let db;
 

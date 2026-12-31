@@ -1,20 +1,21 @@
-// Troca de senha (Configurações e primeiro acesso). As mesmas regras e textos valem nas duas telas:
-// senha nova com pelo menos 10 caracteres e diferente da atual. O servidor confere de novo.
+// Troca de senha (Configurações e primeiro acesso). As duas telas usam as mesmas regras do servidor
+// (shared/domain/regra-de-senha.js) e a mesma dica. O servidor confere de novo.
 import { useState } from 'react';
 import { KeyRound } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../components/Toast.jsx';
 import { Field } from '../../components/ui.jsx';
+import { findPasswordProblem, PASSWORD_HINT } from '../../../shared/domain/regra-de-senha.js';
 
 const EMPTY = { current_password: '', new_password: '', confirm_password: '' };
 
 // Confere os campos no navegador antes de enviar (a mensagem do servidor, se vier, também aparece).
-function checkFields(v) {
+function checkFields(v, username) {
   const errs = {};
   if (!v.current_password) errs.current_password = 'Informe a senha atual.';
-  if (v.new_password.length < 10) errs.new_password = 'A nova senha deve ter pelo menos 10 caracteres.';
-  else if (v.new_password.length > 128) errs.new_password = 'A nova senha deve ter no máximo 128 caracteres.';
+  const problem = findPasswordProblem(v.new_password, username);
+  if (problem) errs.new_password = problem;
   if (v.confirm_password !== v.new_password) errs.confirm_password = 'As senhas não conferem.';
   return errs;
 }
@@ -22,13 +23,14 @@ function checkFields(v) {
 /** Estado e envio do formulário. onSaved roda depois que a senha foi trocada. */
 export function usePasswordForm(onSaved) {
   const toast = useToast();
+  const { user } = useAuth();
   const [v, setV] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
 
   async function save(e) {
     e.preventDefault();
-    const errs = checkFields(v);
+    const errs = checkFields(v, user?.username);
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
@@ -63,7 +65,7 @@ export function PasswordFields({ form }) {
             value={v.current_password} onChange={update('current_password')} />
         )}
       </Field>
-      <Field label="Nova senha" error={errors.new_password} hint="Pelo menos 10 caracteres.">
+      <Field label="Nova senha" error={errors.new_password} hint={PASSWORD_HINT}>
         {(a) => (
           <input {...a} className="input" type="password" autoComplete="new-password"
             value={v.new_password} onChange={update('new_password')} />
