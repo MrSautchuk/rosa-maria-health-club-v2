@@ -225,4 +225,4 @@ testes desses requisitos dependem dela.
 - **Mapeamento configurado:** a nutricionista pode informar, em Configurações > Balança InBody, o nome da coluna de cada campo. Coluna vazia usa o nome padrão do catálogo; coluna configurada que não existe na planilha usa o padrão e gera aviso; duas colunas com o mesmo nome não são aceitas.
 - **Chave anti-duplicidade:** aluno + data e hora do exame. O "ID" da planilha é só rótulo do exame e não entra na chave. Reimportar a mesma planilha não cria exame repetido, dentro do arquivo nem em relação ao que já existe.
 - **Bloqueios:** sem aluno escolhido, sem coluna de data, sem nenhuma coluna da balança (aba errada) ou com mais de um aluno na planilha, a importação não acontece e a resposta diz o motivo.
-- **Ainda não existe:** rota de envio e gravação dos exames (o portal da nutricionista ainda não foi iniciado).
+- **Ainda não existe:** rota de envio e gravação dos exames. A especificação atual do portal está em `docs/spec/portal-nutricionista.md`.

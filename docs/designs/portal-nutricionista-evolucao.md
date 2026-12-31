@@ -1,3 +1,7 @@
+> **Documento histórico do Antigravity; a spec atual é `docs/spec/portal-nutricionista.md`.**
+> Parte deste texto está desatualizada (RBAC, painel do superusuário, auditoria e papéis já foram feitos de outro jeito).
+> Não use para decidir: consulte a spec atual.
+
 # Portal da Nutricionista & Evolução Integrada — Rosa Maria Health Club
 
 * **Author:** Allan
