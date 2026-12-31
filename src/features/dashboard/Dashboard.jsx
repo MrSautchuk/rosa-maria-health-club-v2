@@ -8,6 +8,7 @@ import { api } from '../../lib/api.js';
 import { useToast } from '../../components/Toast.jsx';
 import { Async, PageHeader, EmptyState, RescheduleTag, Pips, initialsOf } from '../../components/ui.jsx';
 import { AreaTrendChart } from '../../components/LineChart.jsx';
+import { BirthdaysCard } from './BirthdaysCard.jsx';
 import { CONFLICT_TEXT } from '../../../shared/domain/conflict-texts.js';
 import { addDays, formatDateLong, formatDateBR, WEEKDAYS_SHORT, weekdayOf } from '../../../shared/domain/time.js';
 
@@ -247,6 +248,7 @@ export function Dashboard() {
               </section>
 
               <div className="stack">
+                <BirthdaysCard />
                 {d.anamnesis_renewals?.length > 0 && (
                   <section className="card" aria-labelledby="h-anamnesis-renewals">
                     <div className="card-head">

@@ -533,3 +533,33 @@ Pedido de 31/12/2026 (portal, fatia F1; decisões D3 e D4). Textos das telas `/n
 | T-36.30 | Auditoria (painel do administrador, T-20): ação gravada a cada abertura da ficha | Nutricionista abriu a ficha de um aluno |
 
 Regra: a auditoria grava só o id do aluno e nomes de campo, nunca valores (decisão D14). Os textos T-23 (configurações da nutricionista) e T-24 (tela em preparação) continuam valendo.
+
+## T-37 — Data de nascimento e aniversariantes (rascunho, aguardando aprovação do Allan)
+
+Pedido de 31/12/2026 (decisão do Allan). A data de nascimento é digitada pela personal no cadastro do aluno e a idade é calculada dela. A Visão Geral ganha o bloco "Aniversariantes". Não há aviso no sino: essa ideia foi descartada. O botão Parabéns abre o WhatsApp em nova aba, com a mensagem pronta.
+
+| ID | Onde | Texto |
+| --- | --- | --- |
+| T-37.1 | Cadastro e edição do aluno: rótulo do campo | Data de nascimento |
+| T-37.2 | Cadastro e edição do aluno: dica abaixo do campo | Usada para calcular a idade e os aniversários. |
+| T-37.3 | Cadastro e edição: erro do servidor no campo (data real e não futura) | Data de nascimento inválida. Use o formato AAAA-MM-DD. · A data de nascimento não pode ser no futuro. |
+| T-37.4 | Ficha do aluno (aba Dados): rótulo da data | Data de nascimento |
+| T-37.5 | Ficha do aluno: idade atual, sem data | não informada |
+| T-37.6 | Ficha do aluno: idade atual | 1 ano · {n} anos |
+| T-37.7 | Visão Geral: título do bloco | Aniversariantes |
+| T-37.8 | Visão Geral: subtítulo da primeira seção | Hoje |
+| T-37.9 | Visão Geral: subtítulo da segunda seção | Próximos 7 dias |
+| T-37.10 | Visão Geral: nenhum aniversariante em nenhuma das seções | Nenhum aniversariante hoje nem nos próximos 7 dias. |
+| T-37.11 | Visão Geral: seção Hoje vazia (outra seção tem alguém) | Ninguém faz aniversário hoje. |
+| T-37.12 | Visão Geral: seção Próximos 7 dias vazia (outra seção tem alguém) | Ninguém nos próximos 7 dias. |
+| T-37.13 | Visão Geral: idade que a pessoa faz no aniversário | Faz 1 ano · Faz {n} anos |
+| T-37.14 | Visão Geral: dia e mês, nos próximos 7 dias | {dd/mm} |
+| T-37.15 | Visão Geral: rótulo do dia, nos próximos 7 dias | Amanhã · Em {n} dias |
+| T-37.16 | Visão Geral: carregando o bloco | Carregando aniversariantes… |
+| T-37.17 | Visão Geral: falha ao carregar o bloco (o resto da tela continua) | Não deu para carregar os aniversariantes. Botão: Tentar de novo |
+| T-37.18 | Visão Geral: botão de parabéns, só em Hoje e só com telefone | Parabéns |
+| T-37.19 | Visão Geral: nome acessível do botão de parabéns (leitor de tela) | Parabéns para {nome} pelo WhatsApp (abre em nova aba) |
+| T-37.20 | Visão Geral: aniversariante de hoje sem telefone cadastrado | Sem telefone |
+| T-37.21 | Mensagem de parabéns (pré-preenchida no WhatsApp; {primeiro nome} é a primeira palavra do nome) | Parabéns, {primeiro nome}! Hoje é seu dia. A equipe da Rosa Maria Health Club deseja muita saúde e alegria! 🎉 |
+
+Regra: o link do WhatsApp usa o telefone só com dígitos, com 55 quando falta o DDI. Sem telefone nenhum, o botão não aparece. Com telefone sem DDD, o WhatsApp abre sem destinatário, para a personal escolher o contato. O bloco não é guardado no aparelho (a API de aniversariantes não entra no cache offline).

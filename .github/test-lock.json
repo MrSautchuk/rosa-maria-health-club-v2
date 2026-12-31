@@ -17,6 +17,7 @@
     "admin-students-rotas.test.js": "76022c4fa573232c463413e28801442117d37ad80b6abcca606809cdb0d6acdd",
     "admin.test.js": "411502edbd72322014a8b9f28736f79448d242f59e728cae451a6f1f740813b4",
     "aluno-data-nascimento.test.js": "1a1a51f3cb6f7a95ca1fd3f6c990a71d2306b36daa23fe9a71c8038e003ef109",
+    "aniversarios-front.test.js": "e792839866c0f4c65d443c0982a2a5fbba2d45be6f5a45fc1765c9c168740322",
     "aniversarios.test.js": "2c5d8ae425cdba49a23f0df87281fc7ebe7c3637566da929c7a9ee13f7c22c24",
     "api-contract.test.js": "0d63bac2d2e0e4db793574c4a94b34cf91ebee1981308a4cb26226841985eb16",
     "app-lock.test.js": "4608dcebb64a34bd9ba7a1f09ab999106b8036f098d1f6b96dd4b4f3d07939db",

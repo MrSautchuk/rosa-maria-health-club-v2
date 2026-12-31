@@ -6,6 +6,8 @@ import { api } from '../../lib/api.js';
 import { useToast } from '../../components/Toast.jsx';
 import { Async, PageHeader, ConfirmDialog, Dialog } from '../../components/ui.jsx';
 import { StudentForm } from './StudentForm.jsx';
+import { formatarData } from '../../lib/portal-nutri-formato.js';
+import { textoDaIdade } from '../../lib/aniversarios.js';
 import { SchedulePanel } from './SchedulePanel.jsx';
 import { StudentAttendance, StudentExecutions } from './StudentHistory.jsx';
 import { HealthPanel } from './HealthPanel.jsx';
@@ -128,6 +130,8 @@ export function StudentDetail() {
                 <dl className="stack-sm" style={{ margin: 0 }}>
                   <div><dt className="eyebrow">Nome completo</dt><dd style={{ margin: 0 }}>{student.name}</dd></div>
                   <div><dt className="eyebrow">Telefone</dt><dd style={{ margin: 0 }} className="num">{student.phone || '—'}</dd></div>
+                  <div><dt className="eyebrow">Data de nascimento</dt><dd style={{ margin: 0 }} className="num">{formatarData(student.birth_date)}</dd></div>
+                  <div><dt className="eyebrow">Idade</dt><dd style={{ margin: 0 }} className="num">{textoDaIdade(student.birth_date)}</dd></div>
                   <div><dt className="eyebrow">Observações</dt><dd style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{student.notes || '—'}</dd></div>
                 </dl>
                 <div><button className="btn btn-secondary" onClick={() => setEditing(true)}><Pencil aria-hidden="true" />Editar dados</button></div>
