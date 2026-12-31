@@ -43,6 +43,7 @@ tags:
   - name: Visão geral
   - name: Configurações
   - name: Alunos
+  - name: Nutricionista
   - name: Avaliações
   - name: Exercícios
   - name: Treinos
@@ -1639,6 +1640,7 @@ paths:
       summary: Cria aluno
       operationId: createStudent
       x-requirement: RF-02
+      description: "Aceita birth_date opcional (AAAA-MM-DD, data real, não futura). O código interno RM-XXXX é dado pelo servidor e volta na resposta; nunca é editável."
       requestBody:
         required: true
         content:
@@ -1694,6 +1696,7 @@ paths:
       summary: Edita ou inativa aluno
       operationId: updateStudent
       x-requirement: RF-02
+      description: "Aceita birth_date opcional (AAAA-MM-DD; vazio ou null limpa o campo). O código interno RM-XXXX não muda."
       parameters:
         - name: id
           in: path
@@ -3013,6 +3016,99 @@ paths:
           description: Seção desconhecida
         "422":
           description: Campos inválidos (nada é gravado); errors traz o campo
+  "/nutritionist/students":
+    get:
+      tags:
+        - Nutricionista
+      summary: Busca de aluno pela nutricionista (nome, código RM-XXXX ou telefone), só identificação
+      operationId: searchNutritionistStudents
+      x-requirement: "Portal da nutricionista, F1 (D3 e D4, 31/12/2026)"
+      x-roles: [nutritionist]
+      description: "Sem q: só alunos ativos. Com q: procura entre todos (inclusive inativos), sem acento nem diferença de maiúsculas. Código RM-XXXX, nome ou telefone (telefone só quando o termo tem dígitos e pontuação de telefone, com 3 dígitos ou mais). Ordem por nome, no máximo 30 itens. Não traz dado de saúde."
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 80
+          description: Nome, código RM-XXXX ou telefone (até 80 caracteres)
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    maxItems: 30
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - internal_code
+                        - name
+                        - phone
+                        - birth_date
+                        - active
+                      properties:
+                        id:
+                          type: integer
+                        internal_code:
+                          type: string
+                          pattern: "^RM-[0-9]{4,}$"
+                        name:
+                          type: string
+                        phone:
+                          type: string
+                        birth_date:
+                          type: [string, "null"]
+                          format: date
+                        active:
+                          type: boolean
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  "/nutritionist/students/{id}/health":
+    get:
+      tags:
+        - Nutricionista
+      summary: Ficha de saúde somente leitura (identificação, avaliações, anamnese, restrições)
+      operationId: getNutritionistStudentHealth
+      x-requirement: "Portal da nutricionista, F1 (D3 e D14, 31/12/2026)"
+      x-roles: [nutritionist]
+      description: "Somente leitura. Não traz notas livres da personal, fotos, treinos, agenda nem execuções. Cada leitura grava na trilha de auditoria (ação nutricionista_leu_ficha, só o id do aluno, nunca valores)."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Identificador numérico
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: object
+                description: "Chaves student, assessments, measurement_types, anamnesis, anamnesis_schema, parq_questions e restrictions"
+        "400":
+          description: Identificador inválido
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   "/admin/health":
     get:
       tags:
@@ -4279,7 +4375,9 @@ components:
                 type: integer
               name:
                 type: string
-          description: Só ativos, só nome (para a agenda e a avaliação offline)
+              internal_code:
+                type: string
+          description: Só ativos, nome e código RM (para a agenda e a avaliação offline)
         measurement_types:
           type: array
           items:

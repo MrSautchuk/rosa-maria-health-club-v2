@@ -40,7 +40,7 @@ function voltarParaVersao2(db) {
 
 describe('migração para a versão 3 (devices.user_id)', () => {
   it('a versão do esquema é 3', () => {
-    expect(SCHEMA_VERSION).toBe(3);
+    expect(SCHEMA_VERSION).toBe(4);
   });
 
   it('banco v2 com celulares sobe para v3 sem perder dados; user_id fica nulo', () => {
@@ -60,7 +60,7 @@ describe('migração para a versão 3 (devices.user_id)', () => {
 
       db = openDb(file);
       expect(colunas(db, 'devices')).toContain('user_id');
-      expect(versao(db)).toBe(3);
+      expect(versao(db)).toBe(4);
       const depois = db.prepare('SELECT id, name, token_hash, created_at, last_sync_at, user_id FROM devices ORDER BY name').all();
       expect(depois.map(({ user_id: _u, ...resto }) => resto)).toEqual(antes);
       expect(depois.every((row) => row.user_id === null)).toBe(true);
@@ -68,7 +68,7 @@ describe('migração para a versão 3 (devices.user_id)', () => {
 
       db = openDb(file);
       migrate(db);
-      expect(versao(db)).toBe(3);
+      expect(versao(db)).toBe(4);
       expect(db.prepare('SELECT COUNT(*) AS n FROM devices').get().n).toBe(2);
       // Volta ao modo de diário comum antes de fechar: sem arquivos -wal e -shm presos no Windows.
       db.exec('PRAGMA journal_mode = DELETE');

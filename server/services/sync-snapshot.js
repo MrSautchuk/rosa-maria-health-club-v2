@@ -81,7 +81,7 @@ export function buildSnapshot(db, device, now = new Date()) {
       WHERE a.date BETWEEN ? AND ? AND st.active = 1
       ORDER BY a.date, a.start_time, st.name COLLATE NOCASE`).all(from, to);
     const appointments = rows.map((row) => ({ date: row.date, ...projectAppointment(db, row) }));
-    const students = db.prepare('SELECT id, name FROM students WHERE active = 1 ORDER BY name COLLATE NOCASE').all();
+    const students = db.prepare('SELECT id, name, internal_code FROM students WHERE active = 1 ORDER BY name COLLATE NOCASE').all();
     const measurementTypes = db.prepare('SELECT id, name, unit FROM measurement_types WHERE active = 1 ORDER BY position, id').all();
     const at = nowIso();
     db.prepare('UPDATE devices SET last_sync_at = ?, last_seen_at = ? WHERE id = ?').run(at, at, device.id);

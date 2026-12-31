@@ -478,6 +478,19 @@ Decisão de 22/12/2026 (Allan): id de registro apagado não volta, para que uma 
 - Sem `AUTOINCREMENT`, o SQLite reaproveita o maior id livre: `users`, `exercises`, `blocks`, `block_items`, `schedule_blocks`, `measurement_types`, `assessment_values`, `audit_log`, `error_log`, `sessions`. Não se aplica a: `devices` (UUID), `settings` (chave), `backup_photos` (caminho), `session_feedback` e `appointment_item_overrides` (chave composta).
 - A decisão pede que o id não volte. Se vale também para `users`, `exercises`, `blocks`, `measurement_types`, `audit_log` e `error_log`: [DECISÃO PENDENTE DO ALLAN: estender a regra a estas tabelas; ver pendencias-de-decisao.md].
 
+## 4.16 Código interno e data de nascimento do aluno (SCHEMA_VERSION 4, 31/12/2026)
+
+Decisão D4 do portal da nutricionista (`docs/spec/portal-nutricionista.md`): sem CPF, o aluno tem o código `RM-XXXX`.
+
+| Coluna | Tipo | Regra |
+| --- | --- | --- |
+| `students.internal_code` | TEXT, único (`ux_students_internal_code`) | Formato `RM-` + número com 4 dígitos no mínimo (`RM-0001`, `RM-10000`). Nunca editável pela API. |
+| `students.birth_date` | TEXT NULL | Data ISO `AAAA-MM-DD`, data real, não futura. Vazio ou nulo limpa o campo. |
+
+- **Migração (`server/migrations.js`):** `addColumnIfMissing` para as duas colunas; depois `fillMissingInternalCodes` dá código a quem não tem, na ordem dos ids; por último o índice único. Rodar de novo não muda nada.
+- **Contador (`server/student-codes.js`):** o último número usado fica em `settings` (chave `student_code_last`). O próximo código é `max(contador, maior código atual) + 1`, dentro da mesma transação do INSERT em `createStudent`. Assim, o código de um aluno excluído nunca volta a ser usado.
+- **Onde aparece:** nas respostas de aluno (a linha inteira vai no `SELECT *`) e no snapshot do celular (`students`: id, nome, código e data de nascimento, só ativos).
+
 ## 10. Dúvidas para o Arquiteto
 
 - **D1.** ADR-0007 diz que migrations que recriam tabela "desligam e religam" `foreign_keys` dentro do

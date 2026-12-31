@@ -39,6 +39,8 @@ import { readAdminSettings, saveAdminSettings } from './services/admin-settings.
 import { listSessions, revokeSession } from './services/admin-sessions.js';
 import { getAdminMonitor, ignoreErrorCode, monitorDevices, restoreErrorCode } from './services/admin-monitor.js';
 import { readNutritionistSettings, saveNutritionistSection } from './services/nutritionist-settings.js';
+import { searchStudents } from './services/nutritionist-students.js';
+import { readStudentHealth } from './services/nutritionist-health.js';
 import { seedDemo, clearAll } from './seed.js';
 import { validateCapacity } from '../shared/domain/validation.js';
 import { assertValid } from './services/errors.js';
@@ -205,6 +207,10 @@ export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}
   // Configurações da nutricionista (/nutritionist/settings): cada conta vê só a sua. Senha: POST /auth/change-password.
   api.get('/nutritionist/settings', r((req) => readNutritionistSettings(db, req.user.id)));
   api.put('/nutritionist/settings/:section', r((req) => saveNutritionistSection(db, actorOf(req), req.params.section, req.body ?? {})));
+
+  // Portal da nutricionista (F1): busca de aluno e ficha de saúde somente leitura (só a nutricionista).
+  api.get('/nutritionist/students', r((req) => searchStudents(db, req.query.q)));
+  api.get('/nutritionist/students/:id/health', r((req) => readStudentHealth(db, actorOf(req), id(req))));
 
   // Central de avisos (RF-17, RF-18)
   api.get('/notifications', r((req) => listNotifications(db, req.query.status ?? 'open')));

@@ -149,6 +149,10 @@ export const ROUTE_ROLES = Object.freeze({
   // Configurações da nutricionista (perfil, balança, laudo, avisos): só a nutricionista.
   'GET /nutritionist/settings': NUTRITIONIST,
   'PUT /nutritionist/settings/{section}': NUTRITIONIST,
+
+  // Portal da nutricionista (F1): busca de aluno e ficha de saúde somente leitura. Personal e superuser: 403.
+  'GET /nutritionist/students': NUTRITIONIST,
+  'GET /nutritionist/students/{id}/health': NUTRITIONIST,
 });
 
 // Caminho depois de normalizado: só estes caracteres. Qualquer outro (%, ;, espaço, acento...) não

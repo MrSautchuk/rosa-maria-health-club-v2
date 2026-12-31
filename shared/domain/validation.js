@@ -1,8 +1,16 @@
 // Validações compartilhadas entre interface e servidor.
 // Cada função devolve um objeto { campo: mensagem }; vazio = válido.
-import { isValidTime, isValidDate } from './time.js';
+import { isValidTime, isValidDate, toISODate } from './time.js';
 
 const text = (v) => String(v ?? '').trim();
+
+// Data de nascimento (opcional, AAAA-MM-DD): tem de ser uma data real e não pode ser futura (decisão D4, 31/12/2026).
+function birthDateError(value) {
+  if (!value) return '';
+  if (!isValidDate(value)) return 'Data de nascimento inválida. Use o formato AAAA-MM-DD.';
+  if (value > toISODate()) return 'A data de nascimento não pode ser no futuro.';
+  return '';
+}
 
 export function validateStudent(data) {
   const e = {};
@@ -11,6 +19,8 @@ export function validateStudent(data) {
   const phone = text(data.phone);
   if (phone && !/^[\d\s()+-]{8,20}$/.test(phone)) e.phone = 'Telefone inválido. Ex.: (11) 98765-4321';
   if (text(data.notes).length > 2000) e.notes = 'Use no máximo 2000 caracteres.';
+  const birth = birthDateError(text(data.birth_date));
+  if (birth) e.birth_date = birth;
   return e;
 }
 

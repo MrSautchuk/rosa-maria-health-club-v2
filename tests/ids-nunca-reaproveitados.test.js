@@ -14,6 +14,8 @@ const ATOR = { id: 1, username: 'superuser', role_code: 'superuser' };
 // Põe a tabela no estado antigo (sem AUTOINCREMENT), como estava antes da migração.
 const envelhecer = (db, tabela) => recriarTabela(db, tabela, (sql) => sql.replace(' AUTOINCREMENT', ''));
 const sqlDe = (db, tabela) => db.prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?`).get(tabela).sql;
+// internal_code e birth_date vêm da migração 4 (portal da nutricionista): a comparação de dados ignora essas duas colunas.
+const semColunasNovas = ({ internal_code: _codigo, birth_date: _nascimento, ...resto }) => resto;
 
 describe('ids de aluno e atendimento nunca reaproveitados', () => {
   it('excluir o último aluno e cadastrar outro gera id diferente', () => {
@@ -47,7 +49,7 @@ describe('migração de ids com banco populado', () => {
       VALUES (?, '2026-12-22', '08:00', 50)`).run(ana).lastInsertRowid);
     db.prepare(`INSERT INTO assessments (student_id, date) VALUES (?, '2026-12-01')`).run(bia);
     const antes = {
-      students: db.prepare('SELECT * FROM students ORDER BY id').all(),
+      students: db.prepare('SELECT * FROM students ORDER BY id').all().map(semColunasNovas),
       appointments: db.prepare('SELECT * FROM appointments ORDER BY id').all(),
       assessments: db.prepare('SELECT * FROM assessments ORDER BY id').all(),
     };
@@ -57,7 +59,7 @@ describe('migração de ids com banco populado', () => {
     migrate(db);
 
     expect(TABELAS.every((t) => /AUTOINCREMENT/i.test(sqlDe(db, t)))).toBe(true);
-    expect(db.prepare('SELECT * FROM students ORDER BY id').all()).toEqual(antes.students);
+    expect(db.prepare('SELECT * FROM students ORDER BY id').all().map(semColunasNovas)).toEqual(antes.students);
     expect(db.prepare('SELECT * FROM appointments ORDER BY id').all()).toEqual(antes.appointments);
     expect(db.prepare('SELECT * FROM assessments ORDER BY id').all()).toEqual(antes.assessments);
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);

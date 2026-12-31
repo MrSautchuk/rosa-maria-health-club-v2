@@ -18,11 +18,14 @@ import {
 } from '../../shared/domain/evolution.js';
 import { listStudentRestrictions, activeRestrictionsByStudents, latestAnamnesisInvite } from './health.js';
 import { markHistoryForStudent } from './marks-queries.js';
+import { nextInternalCode } from '../student-codes.js';
 
+// Data de nascimento: vazio ou nulo limpa o campo (NULL no banco). O código RM-XXXX nunca é editado aqui.
 const clean = (data) => ({
   name: String(data.name ?? '').trim().replace(/\s+/g, ' '),
   phone: String(data.phone ?? '').trim(),
   notes: String(data.notes ?? '').trim(),
+  birth_date: String(data.birth_date ?? '').trim() || null,
 });
 
 function hydrate(row) {
@@ -60,12 +63,17 @@ export function getStudent(db, id) {
   return hydrate(row);
 }
 
+// O código RM-XXXX é dado na mesma transação do INSERT, então nunca se repete (decisão D4, 31/12/2026).
 export function createStudent(db, data) {
   const s = clean(data);
   assertValid(validateStudent(s));
-  const { lastInsertRowid } = db.prepare('INSERT INTO students (name, phone, notes, extra) VALUES (?, ?, ?, ?)')
-    .run(s.name, s.phone, s.notes, JSON.stringify(data.extra ?? {}));
-  return getStudent(db, Number(lastInsertRowid));
+  return tx(db, () => {
+    const internalCode = nextInternalCode(db);
+    const { lastInsertRowid } = db.prepare(`INSERT INTO students (internal_code, name, phone, notes, birth_date, extra)
+      VALUES (?, ?, ?, ?, ?, ?)`)
+      .run(internalCode, s.name, s.phone, s.notes, s.birth_date, JSON.stringify(data.extra ?? {}));
+    return getStudent(db, Number(lastInsertRowid));
+  });
 }
 
 export function updateStudent(db, id, data) {
@@ -74,8 +82,9 @@ export function updateStudent(db, id, data) {
   assertValid(validateStudent(s));
   const active = data.active === undefined ? current.active : !!data.active;
   return tx(db, () => {
-    db.prepare('UPDATE students SET name = ?, phone = ?, notes = ?, active = ?, extra = ?, updated_at = ? WHERE id = ?')
-      .run(s.name, s.phone, s.notes, active ? 1 : 0, JSON.stringify(data.extra ?? current.extra), nowIso(), id);
+    db.prepare(`UPDATE students SET name = ?, phone = ?, notes = ?, birth_date = ?, active = ?, extra = ?, updated_at = ?
+      WHERE id = ?`)
+      .run(s.name, s.phone, s.notes, s.birth_date, active ? 1 : 0, JSON.stringify(data.extra ?? current.extra), nowIso(), id);
     // Inativar encerra a programação futura, mas mantém todo o histórico.
     if (current.active && !active) {
       for (const sch of listSchedules(db).filter((x) => x.student_id === id)) endSchedule(db, sch.id);

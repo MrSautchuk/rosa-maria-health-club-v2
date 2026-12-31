@@ -1,5 +1,6 @@
 // Migrações leves do banco, chamadas por openDb (db.js). CREATE TABLE IF NOT EXISTS não acrescenta
 // coluna em banco que já existe, então cada passo confere a tabela antes de agir: rodar de novo não muda nada.
+import { fillMissingInternalCodes } from './student-codes.js';
 
 /** Acrescenta a coluna só se ainda não existe. */
 function addColumnIfMissing(db, table, column, definition) {
@@ -278,9 +279,10 @@ CREATE TABLE IF NOT EXISTS monitor_ignored_codes (
 // Versão do esquema, gravada em PRAGMA user_version (painel: "Versão do banco", via GET /system/status).
 // É um contador próprio, não um número de migração: as migrações de migrate() não são numeradas.
 // Passos: 1 = esquema completo das migrações deste arquivo (23/12/2026); 2 = tabela monitor_ignored_codes (24/12/2026);
-// 3 = devices.user_id, vínculo aparelho-profissional (24/12/2026).
+// 3 = devices.user_id, vínculo aparelho-profissional (24/12/2026); 4 = students.internal_code (RM-XXXX) e
+// students.birth_date (portal da nutricionista, decisão D4, 31/12/2026).
 // Regra: quando uma mudança de estrutura entrar em migrate(), some 1 aqui no mesmo commit.
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /** Grava a versão só se o banco estiver atrás: um app mais antigo não rebaixa um banco já atualizado. */
 function gravarVersaoDoEsquema(db) {
@@ -322,6 +324,12 @@ export function migrate(db) {
   db.exec(BACKUP_SQL);
   // Decisão de 22/12/2026: ids de aluno excluído nunca voltam (ver garantirIdsNaoReaproveitados).
   garantirIdsNaoReaproveitados(db);
+  // Portal da nutricionista (31/12/2026, SCHEMA_VERSION 4): código RM-XXXX e data de nascimento do aluno.
+  // ADD COLUMN não aceita UNIQUE: o código é preenchido primeiro e o índice único vem depois (NULL repetido vale no SQLite).
+  addColumnIfMissing(db, 'students', 'internal_code', 'TEXT');
+  addColumnIfMissing(db, 'students', 'birth_date', 'TEXT');
+  fillMissingInternalCodes(db);
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_students_internal_code ON students(internal_code)');
   // Monitoramento (24/12/2026): códigos de erro ignorados pelo superuser (SCHEMA_VERSION 2).
   db.exec(MONITOR_SQL);
   gravarVersaoDoEsquema(db);
