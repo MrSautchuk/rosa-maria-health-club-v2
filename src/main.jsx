@@ -11,6 +11,7 @@ import './styles/layout.css';
 import './styles/mobile.css';
 import './styles/auth.css';
 import './styles/admin.css';
+import './styles/nutricionista.css';
 import './styles/trava.css';
 import './styles/acessibilidade.css';
 import App from './App.jsx';

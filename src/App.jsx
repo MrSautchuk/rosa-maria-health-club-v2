@@ -37,6 +37,8 @@ import { IdleLockGate } from './features/lock/IdleLockGate.jsx';
 import { AdminRoutes } from './features/admin/AdminRoutes.jsx';
 import { NutricionistaSettingsPage } from './features/nutricionista/NutricionistaSettingsPage.jsx';
 import { PortalEmPreparacao } from './features/nutricionista/PortalEmPreparacao.jsx';
+import { AlunosPage } from './features/nutricionista/AlunosPage.jsx';
+import { FichaSaudePage } from './features/nutricionista/FichaSaudePage.jsx';
 import { AdminAtalho } from './features/admin/AdminAtalho.jsx';
 import { EmptyState, Brand, Monogram } from './components/ui.jsx';
 import { armazenamentoLocal } from './lib/armazenamento-local.js';
@@ -105,14 +107,20 @@ function AuthenticatedApp() {
   const isSuperuser = user?.role_code === 'superuser';
   const isNutricionista = user?.role_code === 'nutritionist';
   const paginaInicial = isSuperuser ? '/admin' : '/atendimento';
-  // Nutricionista sem portal (22/12/2026): nenhuma tela da Rosa é montada (sem SettingsProvider, sem casca,
-  // sem rotas de atendimento, agenda ou alunos). Qualquer endereço cai na tela "em preparação"; as configurações ficam acessíveis.
+  // Nutricionista (22/12/2026, portal F1 em 31/12/2026): nenhuma tela da Rosa é montada (sem SettingsProvider, sem casca
+  // do desktop, sem atendimento, agenda ou alunos da personal). Ela tem só as configurações, a busca de alunos e a ficha
+  // somente leitura. Qualquer outro endereço cai na tela "em preparação", que continua sendo a tela inicial.
   if (telaInicialDoPapel(user?.role_code) === TELA_PORTAL_EM_PREPARACAO) {
     return (
-      <Routes>
-        <Route path="nutricionista/configuracoes" element={<NutricionistaSettingsPage standalone />} />
-        <Route path="*" element={<PortalEmPreparacao framed={!isMobile} />} />
-      </Routes>
+      <>
+        <FocoNaTroca />
+        <Routes>
+          <Route path="nutricionista/configuracoes" element={<NutricionistaSettingsPage standalone />} />
+          <Route path="nutricionista/alunos" element={<AlunosPage framed={!isMobile} />} />
+          <Route path="nutricionista/alunos/:id" element={<FichaSaudePage framed={!isMobile} />} />
+          <Route path="*" element={<PortalEmPreparacao framed={!isMobile} />} />
+        </Routes>
+      </>
     );
   }
   return (

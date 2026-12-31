@@ -74,6 +74,7 @@
     "portal-nutri-busca.test.js": "776f76d20a6cfc93f0b8d8be27bda7c4e4dc1578a036552365b12687779e282b",
     "portal-nutri-codigo-aluno.test.js": "c3ee495c55f3164d7b5f794a626fa0ab571e636c095199b70c50c9ca2f10110c",
     "portal-nutri-ficha.test.js": "6cd6ea6490c61d69b7527382e0293bc38b05f79d69fad139798fe85ce35d3807",
+    "portal-nutri-formato.test.js": "0187fa23f66b748b200cc4c702bb353d0cc939ed2faa648cc8ea4a3d94e3d81a",
     "purge-cache-aluno.test.js": "fef4698e36c0fcafd60bd5a33389eabd8df26628e10f8809353aba56c6d4c912",
     "regra-de-senha.test.js": "1f94dfc4f110db9d83b70e91658c5d90a4f07b3f0c674a32ed1b1a168e8ff8ff",
     "require-role.test.js": "8f1f23af70976088d3461845a3c947d80f32d695ded186f750e8d4ad13d8beea",

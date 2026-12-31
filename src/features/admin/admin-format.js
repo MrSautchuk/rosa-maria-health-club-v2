@@ -32,6 +32,7 @@ export const ACTION_LABELS = {
   celular_revogado: 'Revogou um celular',
   erro_ignorado: 'Mandou ignorar um tipo de erro',
   erro_volta_a_avisar: 'Voltou a avisar de um tipo de erro',
+  nutricionista_leu_ficha: 'Nutricionista abriu a ficha de um aluno',
 };
 
 const toOptions = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));

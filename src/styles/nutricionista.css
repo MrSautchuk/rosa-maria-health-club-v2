@@ -1,0 +1,77 @@
+/* Portal da nutricionista (F1): casca com navegação, busca de alunos e ficha somente leitura.
+   Só usa tokens de tokens.css. Tamanhos em rem (acompanham a fonte do sistema); alvos de toque de 44 px. */
+
+.nutri-head { flex-wrap: wrap; gap: var(--s-3); }
+
+.nutri-nav { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.nutri-nav a,
+.nutri-nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-decoration: none;
+  cursor: pointer;
+}
+.nutri-nav a:hover,
+.nutri-nav button:hover { border-color: var(--text-muted); }
+
+.nutri-title { margin: 0 0 var(--s-2); font-size: var(--fs-xl); overflow-wrap: anywhere; }
+.nutri-title .tag { vertical-align: middle; margin-left: var(--s-2); }
+.nutri-subtitulo { margin: var(--s-4) 0 var(--s-2); font-size: var(--fs-md); }
+
+.nutri-busca { margin: var(--s-4) 0 var(--s-2); }
+.nutri-resumo { min-height: 1.5em; margin: 0 0 var(--s-3); }
+.nutri-aviso { margin: var(--s-3) 0; }
+
+.nutri-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+
+.nutri-aluno {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  min-height: 44px;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+.nutri-aluno:hover { border-color: var(--line-strong); background: var(--surface-elevated); }
+.nutri-aluno-nome { flex: 1 1 12rem; font-weight: 600; overflow-wrap: anywhere; }
+.nutri-aluno-dados { font-size: var(--fs-sm); overflow-wrap: anywhere; }
+
+.nutri-cabecalho { margin-bottom: var(--s-4); }
+.nutri-dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--s-3) var(--s-4);
+  margin: 0;
+}
+.nutri-dados dt { font-size: var(--fs-sm); color: var(--text-muted); }
+.nutri-dados dd { margin: 0; overflow-wrap: anywhere; }
+.nutri-perguntas { grid-template-columns: 1fr; }
+
+.nutri-card {
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.nutri-card .nutri-subtitulo { margin-top: 0; }
+.nutri-card p { margin: 0 0 var(--s-2); }
+
+@media (min-width: 720px) {
+  .nutri-perguntas { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+}

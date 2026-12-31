@@ -494,3 +494,42 @@ Pedido de 31/12/2026 (ADR-0012). Valem na troca de senha (Configurações e prim
 | T-35.3 | Nova senha sem caractere especial (erro no campo) | A senha deve ter pelo menos um caractere especial, como ! ? # @ ou %. |
 
 Regra para o texto de erro: aparece só o primeiro problema da senha, na ordem tamanho, máximo, senha comum, igual ao usuário, maiúscula, especial.
+
+## T-36 — Portal da nutricionista: busca de alunos e ficha somente leitura (rascunho, aguardando aprovação do Allan)
+
+Pedido de 31/12/2026 (portal, fatia F1; decisões D3 e D4). Textos das telas `/nutricionista/alunos` (busca) e `/nutricionista/alunos/:id` (ficha). A ficha é só leitura: não há texto de editar nem de excluir.
+
+| ID | Onde | Texto |
+| --- | --- | --- |
+| T-36.1 | Título da busca | Buscar aluno |
+| T-36.2 | Subtítulo da busca | Procure pelo nome, pelo código RM ou pelo telefone. |
+| T-36.3 | Campo da busca (rótulo e dica) | Buscar aluno. Dica: Nome, código RM-0001 ou telefone com DDD. |
+| T-36.4 | Resumo da busca, enquanto busca (anunciado ao leitor de tela) | Buscando alunos… |
+| T-36.5 | Resumo da busca, resultado | 1 aluno encontrado. · {n} alunos encontrados. · Nenhum aluno encontrado. |
+| T-36.6 | Resumo da busca, com 30 resultados (a lista pode estar cortada) | Mostrando até 30 alunos. Se não achou quem procura, refine a busca. |
+| T-36.7 | Busca sem resultado, com termo | Nenhum aluno encontrado. Confira a grafia, o código RM-0001 ou o telefone com DDD. |
+| T-36.8 | Busca sem resultado, sem termo | Nenhum aluno cadastrado. Os alunos aparecem aqui depois do cadastro pela personal. |
+| T-36.9 | Busca com falha (resumo e aviso) | Não deu para buscar os alunos. Verifique a conexão e tente de novo. Botão: Tentar de novo |
+| T-36.10 | Cartão do aluno (linha de dados) | RM-0001 · telefone, ou "Sem telefone" |
+| T-36.11 | Selo do aluno inativo | Inativo |
+| T-36.12 | Ficha: link de volta | Voltar para a busca |
+| T-36.13 | Ficha: rótulos da identificação | Código RM · Telefone · Data de nascimento · Idade |
+| T-36.14 | Ficha: campo sem valor | não informado (telefone) · não informada (data de nascimento e idade) |
+| T-36.15 | Ficha: idade | 1 ano · {n} anos |
+| T-36.16 | Link na tela "em preparação" (T-24), discreto | Buscar alunos |
+| T-36.17 | Ficha: carregando | Carregando a ficha… |
+| T-36.18 | Ficha: aluno não encontrado (404) | Aluno não encontrado. Ele pode ter sido removido. Volte à busca e procure de novo. Botão: Voltar para a busca |
+| T-36.19 | Ficha: falha ao abrir | Não deu para abrir a ficha. Verifique a conexão e tente de novo. Botão: Tentar de novo |
+| T-36.20 | Ficha: nomes das abas | Avaliações e medidas · Anamnese e PAR-Q · Restrições físicas |
+| T-36.21 | Avaliações: sem avaliação | Nenhuma avaliação registrada. Quando a personal registrar uma avaliação, ela aparece aqui. |
+| T-36.22 | Anamnese: data do PAR-Q | Preenchido em {data}. |
+| T-36.23 | Anamnese: PAR-Q não preenchido (cada pergunta mostra Não respondido) | PAR-Q ainda não preenchido. |
+| T-36.24 | Anamnese: aviso de PAR-Q positivo sem liberação médica | Há respostas positivas no PAR-Q e não há liberação médica. |
+| T-36.25 | Anamnese: pergunta que saiu do modelo atual | Pergunta fora do modelo atual |
+| T-36.26 | Restrições: sem restrição | Nenhuma restrição registrada. Restrições físicas do aluno aparecem aqui. |
+| T-36.27 | Restrições: exercícios contraindicados | Exercícios contraindicados: {nomes}. · nenhum marcado |
+| T-36.28 | Restrições: situação | Ativa · Inativa |
+| T-36.29 | Casca do portal: links e saída | Alunos · Configurações · Sair |
+| T-36.30 | Auditoria (painel do administrador, T-20): ação gravada a cada abertura da ficha | Nutricionista abriu a ficha de um aluno |
+
+Regra: a auditoria grava só o id do aluno e nomes de campo, nunca valores (decisão D14). Os textos T-23 (configurações da nutricionista) e T-24 (tela em preparação) continuam valendo.

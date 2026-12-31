@@ -76,12 +76,13 @@ export default defineConfig({
             // Leitura da API: rede primeiro; sem conexão, usa a última resposta salva (exceto /api/auth).
             // M7 (auditoria): nunca guardam resposta o admin, o superusuário (sistema e backup), a anamnese pública
             // (o token vai na URL), o painel (dashboard), os conflitos (trazem a avaliação rejeitada) e a saúde do aluno
-            // (/students: aluno, anamnese, restrições, avaliações, evolução). O atendimento offline usa só /day,
+            // (/students: aluno, anamnese, restrições, avaliações, evolução) nem a busca de alunos da nutricionista
+            // (/nutritionist/students: nome, telefone e a ficha). O atendimento offline usa só /day,
             // /appointments/{id}, /exercises e /measurement-types, além do /sync/snapshot (fora desta regra).
             // O workbox converte esta função em texto no service worker: por isso a regra fica aqui, sem import.
             urlPattern: ({ url, request }) =>
               url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/auth/') && request.method === 'GET' &&
-              !/^\/api\/(admin\/|system\/|backup|anamnesis-schema|public\/anamnesis|students(\/|$)|assessments\/|restrictions\/|conflicts(\/|$)|dashboard$)/.test(url.pathname),
+              !/^\/api\/(admin\/|system\/|backup|anamnesis-schema|public\/anamnesis|students(\/|$)|nutritionist\/students(\/|$)|assessments\/|restrictions\/|conflicts(\/|$)|dashboard$)/.test(url.pathname),
             handler: 'NetworkFirst',
             options: {
               cacheName: 'api',
