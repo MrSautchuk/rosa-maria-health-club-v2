@@ -5,6 +5,7 @@ import { foldName } from '../../shared/domain/confirm-name.js';
 import { internalCodeNumber } from '../../shared/domain/student-code.js';
 import { AppError } from './errors.js';
 
+// Quantos alunos a tela mostra. A busca pede um a mais para saber se há mais (has_more).
 const MAX_ITEMS = 30;
 const MAX_QUERY = 80;
 const MIN_PHONE_DIGITS = 3;
@@ -43,8 +44,8 @@ const toItem = (row) => ({
 
 /**
  * Lista de busca: com termo, procura entre todos (inclusive inativos); sem termo, só os ativos.
- * Ordem por nome e no máximo 30 itens.
- * @returns {{ items: object[] }}
+ * Ordem por nome e no máximo 30 itens. has_more diz se a busca tem mais que 30 (sem trazer os extras).
+ * @returns {{ items: object[], has_more: boolean }}
  */
 export function searchStudents(db, rawQuery) {
   const term = cleanQuery(rawQuery);
@@ -53,5 +54,9 @@ export function searchStudents(db, rawQuery) {
     ? rows.filter((row) => matches(row, term))
     : rows.filter((row) => row.active === 1);
   found.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-  return { items: found.slice(0, MAX_ITEMS).map(toItem) };
+  const page = found.slice(0, MAX_ITEMS + 1);
+  return {
+    items: page.slice(0, MAX_ITEMS).map(toItem),
+    has_more: page.length > MAX_ITEMS,
+  };
 }

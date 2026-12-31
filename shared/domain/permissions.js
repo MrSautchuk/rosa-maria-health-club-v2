@@ -57,6 +57,8 @@ export const ROUTE_ROLES = Object.freeze({
 
   // Alunos, saúde e avaliações.
   'GET /students': PERSONAL,
+  // Aniversariantes: só personal. Superusuário fica de fora porque a interseção com GET /students/{id} (personal) o barra.
+  'GET /students/birthdays': PERSONAL,
   'POST /students': PERSONAL,
   'GET /students/{id}': PERSONAL,
   'PUT /students/{id}': PERSONAL,

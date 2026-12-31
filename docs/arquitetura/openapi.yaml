@@ -1660,6 +1660,41 @@ paths:
           $ref: "#/components/responses/ValidationError"
         "500":
           $ref: "#/components/responses/ServerError"
+  "/students/birthdays":
+    get:
+      x-roles: [personal]
+      x-roles-nota: "Só personal. O superusuário fica de fora: a rota divide o caminho com GET /students/{id}, que é só personal (interseção em shared/domain/permissions.js)."
+      tags:
+        - Alunos
+      summary: Aniversariantes de hoje e dos próximos 7 dias
+      operationId: listBirthdays
+      x-requirement: "Controle de aniversário da Rosa (decisão de 31/12/2026)"
+      description: "Só alunos ativos com data de nascimento. today: fazem aniversário hoje. upcoming: fazem nos próximos 7 dias (amanhã até daqui a 7 dias, sem hoje). age é a idade que a pessoa faz nesse aniversário. 29/02 em ano que não é bissexto conta como 28/02. Ordem: mais próximo primeiro e, empatando, por nome."
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: object
+                required:
+                  - today
+                  - upcoming
+                properties:
+                  today:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Birthday"
+                  upcoming:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Birthday"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
   "/students/{id}":
     get:
       x-roles: [personal]
@@ -3042,7 +3077,11 @@ paths:
                 type: object
                 required:
                   - items
+                  - has_more
                 properties:
+                  has_more:
+                    type: boolean
+                    description: Há mais alunos além dos 30 devolvidos (a busca pede um a mais para saber)
                   items:
                     type: array
                     maxItems: 30
@@ -4330,6 +4369,34 @@ components:
         professional:
           $ref: "#/components/schemas/DeviceProfessional"
           description: Profissional do celular (nome e papel), ou nulo quando não há vínculo.
+    Birthday:
+      type: object
+      description: Aluno que faz aniversário hoje ou nos próximos 7 dias (sem dado de saúde)
+      required:
+        - id
+        - name
+        - birth_date
+        - age
+        - phone
+        - days_until
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        birth_date:
+          type: string
+          format: date
+        age:
+          type: integer
+          description: Idade que a pessoa faz no aniversário
+        phone:
+          type: string
+        days_until:
+          type: integer
+          minimum: 0
+          maximum: 7
+          description: Dias até o aniversário (0 = hoje)
     Snapshot:
       type: object
       required:
@@ -4377,7 +4444,11 @@ components:
                 type: string
               internal_code:
                 type: string
-          description: Só ativos, nome e código RM (para a agenda e a avaliação offline)
+              birth_date:
+                type: [string, "null"]
+                format: date
+                description: Data de nascimento AAAA-MM-DD (para o aviso de aniversário no celular); null se não foi informada
+          description: Só ativos, nome, código RM e data de nascimento (para a agenda, a avaliação offline e os aniversários)
         measurement_types:
           type: array
           items:

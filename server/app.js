@@ -40,6 +40,7 @@ import { listSessions, revokeSession } from './services/admin-sessions.js';
 import { getAdminMonitor, ignoreErrorCode, monitorDevices, restoreErrorCode } from './services/admin-monitor.js';
 import { readNutritionistSettings, saveNutritionistSection } from './services/nutritionist-settings.js';
 import { searchStudents } from './services/nutritionist-students.js';
+import { listBirthdays } from './services/birthdays.js';
 import { readStudentHealth } from './services/nutritionist-health.js';
 import { seedDemo, clearAll } from './seed.js';
 import { validateCapacity } from '../shared/domain/validation.js';
@@ -234,6 +235,8 @@ export function createApp(db, { uploadsDir, distDir, apkFile, backup = {} } = {}
   });
 
   // Alunos
+  // Aniversariantes antes de /students/:id, senão 'birthdays' seria lido como id.
+  api.get('/students/birthdays', r(() => listBirthdays(db)));
   api.get('/students', r(() => students.listStudents(db)));
   api.post('/students', r((req) => students.createStudent(db, req.body)));
   api.get('/students/:id', r((req) => students.studentOverview(db, id(req))));
